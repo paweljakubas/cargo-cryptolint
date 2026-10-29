@@ -1,0 +1,41 @@
+use std::path::PathBuf;
+
+use clap::Parser;
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "cargo-cryptolint",
+    bin_name = "cargo cryptolint",
+    version,
+    about = "Source-level cryptographic policy enforcement for Rust",
+    long_about = None
+)]
+pub struct Cli {
+    /// Package root or path to a Cargo.toml to scan.
+    #[arg(default_value = ".")]
+    pub path: PathBuf,
+
+    /// Path to a Cargo.toml (overrides PATH when set).
+    #[arg(long)]
+    pub manifest_path: Option<PathBuf>,
+
+    /// Include tests, examples, and benches in the scan.
+    #[arg(long)]
+    pub include_tests: bool,
+
+    /// Exclude paths matching a gitignore-style glob (repeatable).
+    #[arg(long = "exclude", value_name = "GLOB")]
+    pub exclude: Vec<String>,
+
+    /// Print every discovered source file with its parsed item count.
+    #[arg(long)]
+    pub debug_files: bool,
+
+    /// Suppress non-essential output.
+    #[arg(short, long)]
+    pub quiet: bool,
+
+    /// Increase verbosity (repeatable).
+    #[arg(short, long, action = clap::ArgAction::Count)]
+    pub verbose: u8,
+}

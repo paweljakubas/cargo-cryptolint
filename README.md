@@ -1,0 +1,62 @@
+# cargo-cryptolint
+
+Source-level cryptographic policy enforcement for Rust.
+
+> Status: **Sprint 0** — project skeleton, CLI, source discovery, and test harness.
+> No lint rules are implemented yet. Do not use in CI.
+
+## Why
+
+Existing Rust tooling is reactive or generic:
+
+- `cargo-audit` / `cargo-deny` flag known-vulnerable versions and licenses.
+- `clippy` and `semgrep` do not understand cryptographic policy.
+- Inventory scanners answer "what crates do we depend on", not "what crypto
+  are we actually using, and is it allowed here".
+
+`cargo-cryptolint` is intended to be a **deny-by-default, cargo-native policy
+gate**: catch new uses of weak cryptography in a pull request, with auditable
+allowlists (`reason`, `expires`, `ticket`) and standards references.
+
+## Scope (target v0.1.0)
+
+- Rust source scanning via `syn` (workspace/package aware).
+- Rules: MD5, SHA-1, DES, RC4, RSA < 2048, deprecated curves, `thread_rng`
+  for long-lived key material.
+- `cryptolint.toml` policy + profiles (`default`, `nist-sp-800-131a`,
+  `pqc-ready` stub).
+- Allowlist with justification and expiry.
+- Baseline/diff mode for pull requests.
+- Human, JSON, and SARIF output.
+
+## Non-goals for v0.1
+
+- MIR/type inference, full macro expansion, cross-crate alias resolution.
+- Auto-fix.
+- Network access or executing analyzed code.
+- Non-Rust languages.
+
+## Usage (current skeleton)
+
+```console
+$ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
+```
+
+Once installed as a cargo subcommand:
+
+```console
+$ cargo install --path .
+$ cargo cryptolint --debug-files
+```
+
+## Development
+
+```console
+$ cargo fmt --check
+$ cargo clippy --all-targets -- -D warnings
+$ cargo test --all-targets
+```
+
+## License
+
+Dual-licensed under MIT or Apache-2.0, at your option.
