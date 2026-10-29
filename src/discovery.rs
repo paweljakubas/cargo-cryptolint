@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use cargo_metadata::MetadataCommand;
@@ -9,7 +10,9 @@ use ignore::overrides::OverrideBuilder;
 #[derive(Debug, Clone)]
 pub struct DiscoveredFile {
     pub path: PathBuf,
+    pub relative_path: PathBuf,
     pub package: String,
+    pub dependencies: Arc<HashSet<String>>,
     pub is_test: bool,
     pub is_build_script: bool,
 }
@@ -42,6 +45,7 @@ pub fn discover(
             continue;
         };
 
+        let dependencies = Arc::new(package_dependencies(package));
         let overrides = build_overrides(root.as_std_path(), excludes)?;
 
         let mut builder = WalkBuilder::new(root);
@@ -98,7 +102,9 @@ pub fn discover(
 
             files.push(DiscoveredFile {
                 path: path.to_path_buf(),
+                relative_path: relative.to_path_buf(),
                 package: package.name.to_string(),
+                dependencies: Arc::clone(&dependencies),
                 is_test,
                 is_build_script,
             });
@@ -107,6 +113,19 @@ pub fn discover(
 
     files.sort_by(|left, right| left.path.cmp(&right.path));
     Ok(files)
+}
+
+fn package_dependencies(package: &cargo_metadata::Package) -> HashSet<String> {
+    let mut names = HashSet::new();
+
+    for dependency in &package.dependencies {
+        names.insert(dependency.name.replace('-', "_"));
+        if let Some(rename) = &dependency.rename {
+            names.insert(rename.replace('-', "_"));
+        }
+    }
+
+    names
 }
 
 fn build_overrides(

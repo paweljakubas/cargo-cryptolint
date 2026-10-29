@@ -2,8 +2,9 @@
 
 Source-level cryptographic policy enforcement for Rust.
 
-> Status: **Sprint 0** — project skeleton, CLI, source discovery, and test harness.
-> No lint rules are implemented yet. Do not use in CI.
+> Status: **Sprint 1** — skeleton, discovery, findings, fingerprints, human
+> reporter, and one rule (`weak-hash/md5`). Rule IDs are provisional.
+> Not ready for CI use.
 
 ## Why
 
@@ -39,6 +40,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 ## Usage (current skeleton)
 
 ```console
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 

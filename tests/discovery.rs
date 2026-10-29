@@ -17,7 +17,8 @@ fn debug_files_lists_fixture_sources() {
         .success()
         .stdout(contains("src/lib.rs"))
         .stdout(contains("(1 items)"))
-        .stdout(contains("scanned 1 files, parsed 1 (1 items), 0 errors"));
+        .stdout(contains("no findings"))
+        .stdout(contains("scanned 1 files, parsed 1, 0 errors"));
 }
 
 #[test]

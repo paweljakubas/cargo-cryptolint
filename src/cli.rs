@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long)]
     pub debug_files: bool,
 
+    /// Exit 0 even when deny-level findings are present.
+    #[arg(long)]
+    pub no_fail: bool,
+
     /// Suppress non-essential output.
     #[arg(short, long)]
     pub quiet: bool,

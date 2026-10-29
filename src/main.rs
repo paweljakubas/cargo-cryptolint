@@ -1,11 +1,12 @@
 use std::env;
 use std::ffi::OsString;
+use std::process::ExitCode;
 
 use clap::Parser;
 
 use cryptolint::cli::Cli;
 
-fn main() -> anyhow::Result<()> {
+fn main() -> ExitCode {
     let mut args: Vec<OsString> = env::args_os().collect();
 
     // `cargo cryptolint ...` invokes the binary as `cargo-cryptolint cryptolint ...`.
@@ -18,5 +19,12 @@ fn main() -> anyhow::Result<()> {
     }
 
     let cli = Cli::parse_from(args);
-    cryptolint::run(cli)
+
+    match cryptolint::run(cli) {
+        Ok(code) => ExitCode::from(code),
+        Err(error) => {
+            eprintln!("error: {error:#}");
+            ExitCode::from(2)
+        }
+    }
 }
