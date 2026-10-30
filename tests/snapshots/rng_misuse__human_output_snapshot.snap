@@ -1,0 +1,39 @@
+---
+source: tests/rng_misuse.rs
+expression: human_output(FIXTURE)
+---
+error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
+  --> src/weak.rs:4:13
+   |
+   4 |     let _ = thread_rng();
+     |             ^^^^^^^^^^^^
+     |
+     = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated across process forks or VM snapshots, breaking uniqueness assumptions for keys and nonces.
+     = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
+     = refs: Rust rand book: CSPRNGs, CWE-338
+     = fingerprint: blake3:e0569f06cda23a990ac2dba44731553a
+
+error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
+  --> src/weak.rs:8:13
+   |
+   8 |     let _ = rand::thread_rng();
+     |             ^^^^^^^^^^^^^^^^^^
+     |
+     = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated across process forks or VM snapshots, breaking uniqueness assumptions for keys and nonces.
+     = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
+     = refs: Rust rand book: CSPRNGs, CWE-338
+     = fingerprint: blake3:4322634c4d54faf6a26dbd05b29377fc
+
+error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
+  --> src/weak.rs:13:13
+   |
+  13 |     let _ = thread_rng();
+     |             ^^^^^^^^^^^^
+     |
+     = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated across process forks or VM snapshots, breaking uniqueness assumptions for keys and nonces.
+     = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
+     = refs: Rust rand book: CSPRNGs, CWE-338
+     = fingerprint: blake3:a2da3094fccc873c3f0c385e3ad66cf1
+
+3 finding(s): 3 deny, 0 warn, 0 info
+scanned 4 files, parsed 4, 0 errors

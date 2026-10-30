@@ -2,6 +2,7 @@ use crate::context::FileContext;
 use crate::finding::{Finding, Severity};
 
 pub mod path_scan;
+pub mod rng_misuse;
 pub mod weak_cipher;
 pub mod weak_curve;
 pub mod weak_hash;
@@ -21,6 +22,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &weak_cipher::RC4,
         &weak_curve::UNSAFE_CURVE,
         &weak_rsa::RSA_KEY_SIZE,
+        &rng_misuse::THREAD_RNG,
     ];
     RULES
 }

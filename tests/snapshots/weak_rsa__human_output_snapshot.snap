@@ -3,31 +3,31 @@ source: tests/weak_rsa.rs
 expression: human_output(FIXTURE)
 ---
 error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
-  --> src/small.rs:4:13
+  --> src/small.rs:5:13
    |
-   4 |     let _ = RsaPrivateKey::new(&mut rand::thread_rng(), 1024);
-     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   5 |     let _ = RsaPrivateKey::new(&mut OsRng, 1024);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      |
      = attack: Keys shorter than 2048 bits are factorable by modern hardware; NIST disallows RSA keys below 2048 bits since 2014.
      = help: Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP with >= 2048.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
-     = fingerprint: blake3:3682d65b4787518fd043253916f632a1
+     = fingerprint: blake3:dd53904643673772eb066fb9c8fa411a
 
 error[weak-rsa/key-size]: RSA key size 512 bits is below 2048
-  --> src/small.rs:8:13
+  --> src/small.rs:9:13
    |
-   8 |     let _ = rsa::RsaPrivateKey::new(&mut rand::thread_rng(), 512);
-     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   9 |     let _ = rsa::RsaPrivateKey::new(&mut OsRng, 512);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      |
      = attack: Keys shorter than 2048 bits are factorable by modern hardware; NIST disallows RSA keys below 2048 bits since 2014.
      = help: Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP with >= 2048.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
-     = fingerprint: blake3:690ea17b4e6ab3fd8feae218d851f76a
+     = fingerprint: blake3:f021ae0228a21c9954c12b792bb74ed5
 
 error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
-  --> src/small.rs:12:13
+  --> src/small.rs:13:13
    |
-  12 |     let _ = openssl::rsa::Rsa::generate(1024);
+  13 |     let _ = openssl::rsa::Rsa::generate(1024);
      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      |
      = attack: Keys shorter than 2048 bits are factorable by modern hardware; NIST disallows RSA keys below 2048 bits since 2014.
@@ -36,15 +36,15 @@ error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
      = fingerprint: blake3:6ae15337b7aee5b4ea5c8e828f8a4154
 
 warning[weak-rsa/key-size]: RSA key size cannot be statically verified; ensure it is at least 2048 bits
-  --> src/unknown.rs:4:13
+  --> src/unknown.rs:5:13
    |
-   4 |     let _ = RsaPrivateKey::new(&mut rand::thread_rng(), bits);
-     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   5 |     let _ = RsaPrivateKey::new(&mut OsRng, bits);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
      |
      = attack: A non-literal key size may be safe, but it cannot be verified statically. Sub-2048 RSA is deprecated.
      = help: Use a compile-time constant >= 2048, or enforce this at runtime with tests.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
-     = fingerprint: blake3:961f7f02fb2fe6cd45179c75ebd56009
+     = fingerprint: blake3:50f1456bd282def920490b6e7d1ed9c0
 
 4 finding(s): 3 deny, 1 warn, 0 info
 scanned 4 files, parsed 4, 0 errors
