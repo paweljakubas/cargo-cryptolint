@@ -10,6 +10,6 @@ pub trait Rule: Sync {
 }
 
 pub fn all() -> &'static [&'static dyn Rule] {
-    static RULES: &[&dyn Rule] = &[&weak_hash::MD5];
+    static RULES: &[&dyn Rule] = &[&weak_hash::MD5, &weak_hash::SHA1];
     RULES
 }

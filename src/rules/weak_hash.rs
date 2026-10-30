@@ -14,22 +14,46 @@ use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
 
-pub const MD5_RULE_ID: &str = "weak-hash/md5";
+#[derive(Clone, Copy)]
+pub struct WeakHash {
+    rule_id: &'static str,
+    crate_name: &'static str,
+    type_name: &'static str,
+    digest_method: &'static str,
+    message: &'static str,
+    attack: &'static str,
+    help: &'static str,
+    references: &'static [&'static str],
+}
 
-const MD5_MESSAGE: &str = "MD5 is cryptographically broken";
-const MD5_ATTACK: &str = "Collision attacks allow forged certificates, signatures, and integrity checks \
-     (for example SHAttered and Flame).";
-const MD5_HELP: &str =
-    "Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3; never use MD5 for authentication or integrity.";
-const MD5_REFERENCES: &[&str] = &["NIST SP 800-131A Rev. 2", "RFC 6151", "CWE-327"];
+pub static MD5: WeakHash = WeakHash {
+    rule_id: "weak-hash/md5",
+    crate_name: "md5",
+    type_name: "Md5",
+    digest_method: "md5",
+    message: "MD5 is cryptographically broken",
+    attack: "Collision attacks allow forged certificates, signatures, and integrity checks \
+             (for example SHAttered and Flame).",
+    help: "Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3; never use MD5 for authentication or \
+           integrity.",
+    references: &["NIST SP 800-131A Rev. 2", "RFC 6151", "CWE-327"],
+};
 
-pub struct Md5;
+pub static SHA1: WeakHash = WeakHash {
+    rule_id: "weak-hash/sha1",
+    crate_name: "sha1",
+    type_name: "Sha1",
+    digest_method: "sha1",
+    message: "SHA-1 is cryptographically broken",
+    attack: "Chosen-prefix collision attacks (for example SHAttered) allow forged artifacts. \
+             SHA-1 is deprecated for signatures, certificates, and integrity checks.",
+    help: "Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.",
+    references: &["NIST SP 800-131A Rev. 2", "SHAttered (2017)", "CWE-327"],
+};
 
-pub static MD5: Md5 = Md5;
-
-impl Rule for Md5 {
+impl Rule for WeakHash {
     fn id(&self) -> &'static str {
-        MD5_RULE_ID
+        self.rule_id
     }
 
     fn default_severity(&self) -> Severity {
@@ -37,17 +61,18 @@ impl Rule for Md5 {
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
-        let mut imports = ImportCollector::default();
+        let mut imports = ImportCollector::new(self);
         imports.visit_file(context.ast);
 
-        let mut visitor = Md5Visitor {
+        let mut visitor = WeakHashVisitor {
             context,
             findings,
+            rule: *self,
             item_path: Vec::new(),
             occurrences: HashMap::new(),
-            md5_import_root: imports.md5_import_root,
-            md5_type_names: imports.md5_type_names,
-            md5_glob: imports.md5_glob,
+            import_root: imports.import_root,
+            type_names: imports.type_names,
+            glob: imports.glob,
             local_names: top_level_local_names(context.ast),
         };
 
@@ -55,28 +80,28 @@ impl Rule for Md5 {
     }
 }
 
-struct Md5Visitor<'a, 'ast> {
+struct WeakHashVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
     findings: &'a mut Vec<Finding>,
+    rule: WeakHash,
     item_path: Vec<String>,
     occurrences: HashMap<(String, String), usize>,
-    md5_import_root: bool,
-    md5_type_names: HashSet<String>,
-    md5_glob: bool,
+    import_root: bool,
+    type_names: HashSet<String>,
+    glob: bool,
     local_names: HashSet<String>,
 }
 
-impl Md5Visitor<'_, '_> {
-    fn has_md5_dependency(&self) -> bool {
-        self.context.dependencies.contains("md5")
+impl WeakHashVisitor<'_, '_> {
+    fn has_dependency(&self, name: &str) -> bool {
+        self.context.dependencies.contains(name)
     }
 
     fn has_openssl_dependency(&self) -> bool {
-        self.context.dependencies.contains("openssl")
-            || self.context.dependencies.contains("openssl_sys")
+        self.has_dependency("openssl") || self.has_dependency("openssl_sys")
     }
 
-    fn is_md5_path(&self, path: &Path) -> bool {
+    fn is_weak_path(&self, path: &Path) -> bool {
         let Some(first_segment) = path.segments.first() else {
             return false;
         };
@@ -88,23 +113,27 @@ impl Md5Visitor<'_, '_> {
             .map(|segment| segment.ident.to_string())
             .collect();
 
-        let md5_crate = first == "md5"
-            && !self.local_names.contains("md5")
-            && (path.leading_colon.is_some() || self.md5_import_root || self.has_md5_dependency());
+        let crate_path = first == self.rule.crate_name
+            && !self.local_names.contains(self.rule.crate_name)
+            && (path.leading_colon.is_some()
+                || self.import_root
+                || self.has_dependency(self.rule.crate_name));
 
-        let md5_type = self.md5_type_names.contains(&first) && !self.local_names.contains(&first);
+        let type_path = self.type_names.contains(&first) && !self.local_names.contains(&first);
 
-        let md5_glob = self.md5_glob && first == "Md5" && !self.local_names.contains("Md5");
+        let glob_path = self.glob
+            && first == self.rule.type_name
+            && !self.local_names.contains(self.rule.type_name);
 
-        let message_digest = self.has_openssl_dependency()
+        let openssl_path = self.has_openssl_dependency()
             && segments.len() >= 2
             && segments[segments.len() - 2] == "MessageDigest"
             && segments
                 .last()
-                .is_some_and(|segment| segment.as_str() == "md5")
+                .is_some_and(|segment| segment.as_str() == self.rule.digest_method)
             && !self.local_names.contains("MessageDigest");
 
-        md5_crate || md5_type || md5_glob || message_digest
+        crate_path || type_path || glob_path || openssl_path
     }
 
     fn current_item_path(&self) -> String {
@@ -135,8 +164,9 @@ impl Md5Visitor<'_, '_> {
             *value
         };
 
+        let rule = self.rule;
         let fingerprint = fingerprint(
-            MD5_RULE_ID,
+            rule.rule_id,
             self.context.package,
             self.context.path,
             &item_path,
@@ -145,12 +175,12 @@ impl Md5Visitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: MD5_RULE_ID,
+            rule_id: rule.rule_id,
             severity: Severity::Deny,
-            message: MD5_MESSAGE.to_string(),
-            attack: MD5_ATTACK,
-            help: MD5_HELP,
-            references: MD5_REFERENCES,
+            message: rule.message.to_string(),
+            attack: rule.attack,
+            help: rule.help,
+            references: rule.references,
             location,
             snippet,
             fingerprint,
@@ -158,9 +188,9 @@ impl Md5Visitor<'_, '_> {
     }
 }
 
-impl<'ast> Visit<'ast> for Md5Visitor<'_, 'ast> {
+impl<'ast> Visit<'ast> for WeakHashVisitor<'_, 'ast> {
     fn visit_path(&mut self, node: &'ast Path) {
-        if self.is_md5_path(node) {
+        if self.is_weak_path(node) {
             self.emit(node.span());
         }
 
@@ -216,49 +246,65 @@ impl<'ast> Visit<'ast> for Md5Visitor<'_, 'ast> {
     }
 }
 
-#[derive(Default)]
-struct ImportCollector {
-    md5_import_root: bool,
-    md5_type_names: HashSet<String>,
-    md5_glob: bool,
+struct ImportCollector<'spec> {
+    spec: &'spec WeakHash,
+    import_root: bool,
+    type_names: HashSet<String>,
+    glob: bool,
 }
 
-impl<'ast> Visit<'ast> for ImportCollector {
+impl<'spec> ImportCollector<'spec> {
+    fn new(spec: &'spec WeakHash) -> Self {
+        Self {
+            spec,
+            import_root: false,
+            type_names: HashSet::new(),
+            glob: false,
+        }
+    }
+}
+
+impl<'ast, 'spec> Visit<'ast> for ImportCollector<'spec> {
     fn visit_item_use(&mut self, node: &'ast ItemUse) {
-        if uses_md5_crate(&node.tree) {
-            self.md5_import_root = true;
-            collect_md5_names(&node.tree, &mut self.md5_type_names, &mut self.md5_glob);
+        if uses_crate(&node.tree, self.spec.crate_name) {
+            self.import_root = true;
+            collect_names(
+                &node.tree,
+                self.spec.type_name,
+                &mut self.type_names,
+                &mut self.glob,
+            );
         }
 
         syn::visit::visit_item_use(self, node);
     }
 }
 
-fn uses_md5_crate(tree: &UseTree) -> bool {
+fn uses_crate(tree: &UseTree, crate_name: &str) -> bool {
     match tree {
-        UseTree::Path(path) => path.ident == "md5",
-        UseTree::Group(group) => group.items.iter().any(uses_md5_crate),
+        UseTree::Path(path) => path.ident == crate_name,
+        UseTree::Group(group) => group.items.iter().any(|item| uses_crate(item, crate_name)),
         UseTree::Name(_) | UseTree::Rename(_) | UseTree::Glob(_) => false,
     }
 }
 
-fn collect_md5_names(tree: &UseTree, names: &mut HashSet<String>, glob: &mut bool) {
+fn collect_names(tree: &UseTree, type_name: &str, names: &mut HashSet<String>, glob: &mut bool) {
     match tree {
-        UseTree::Path(path) => collect_md5_names(&path.tree, names, glob),
+        UseTree::Path(path) => collect_names(&path.tree, type_name, names, glob),
         UseTree::Name(name) => {
-            if name.ident == "Md5" {
+            if name.ident == type_name {
                 names.insert(name.ident.to_string());
             }
         }
         UseTree::Rename(rename) => {
-            if rename.ident == "Md5" {
+            if rename.ident == type_name {
                 names.insert(rename.rename.to_string());
             }
         }
         UseTree::Glob(_) => *glob = true,
         UseTree::Group(group) => {
             for item in &group.items {
-                collect_md5_names(item, names, glob);
+                collect_names(item, type_name, names, glob);
             }
         }
     }

@@ -1,0 +1,11 @@
+[package]
+name = "weak-hash-sha1-fixture"
+version = "0.0.0"
+edition = "2021"
+
+# Standalone workspace so this fixture is not treated as part of the parent package.
+[workspace]
+
+[dependencies]
+sha1 = "0.10"
+openssl = "0.10"
