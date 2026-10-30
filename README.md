@@ -55,6 +55,34 @@ $ cargo install --path .
 $ cargo cryptolint --debug-files
 ```
 
+## CI integration
+
+See [`.github/workflows/cryptolint.yml`](.github/workflows/cryptolint.yml) for a
+ready-to-use GitHub Actions workflow. It builds `cargo-cryptolint` from source,
+runs the scan as a PR gate, and uploads the SARIF output as an artifact.
+
+```yaml
+- name: Run cargo-cryptolint
+  run: cargo run --
+
+- name: Generate SARIF
+  if: always()
+  run: cargo run -- --format sarif > cargo-cryptolint.sarif
+
+- name: Upload SARIF artifact
+  if: always()
+  uses: actions/upload-artifact@v4
+  with:
+    name: cargo-cryptolint.sarif
+    path: cargo-cryptolint.sarif
+```
+
+For diff-only gating, store a baseline SARIF artifact and run:
+
+```console
+$ cargo run -- --format sarif --baseline baseline/cargo-cryptolint.sarif
+```
+
 ## Development
 
 ```console

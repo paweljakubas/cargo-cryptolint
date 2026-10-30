@@ -1,0 +1,62 @@
+name: cargo-cryptolint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  scan:
+    name: Crypto policy scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+
+      # Run the tool from source. Once published, replace with:
+      #   cargo install cargo-cryptolint
+      #   cargo cryptolint
+      - name: Run cargo-cryptolint
+        run: cargo run --
+
+      - name: Generate SARIF
+        if: always()
+        run: cargo run -- --format sarif > cargo-cryptolint.sarif
+
+      - name: Upload SARIF artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-cryptolint.sarif
+          path: cargo-cryptolint.sarif
+          if-no-files-found: ignore
+
+  # Example of a PR gate that only fails on *new* findings compared to the
+  # default branch. Uncomment and adapt once you have a baseline SARIF file
+  # committed or stored as a workflow artifact.
+  #
+  # diff-scan:
+  #   name: New findings only
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: dtolnay/rust-toolchain@stable
+  #     - uses: Swatinem/rust-cache@v2
+  #     - name: Download baseline SARIF
+  #       uses: actions/download-artifact@v4
+  #       with:
+  #         name: cargo-cryptolint.sarif
+  #         path: baseline
+  #     - name: Run diff scan
+  #       run: cargo run -- --format sarif --baseline baseline/cargo-cryptolint.sarif
