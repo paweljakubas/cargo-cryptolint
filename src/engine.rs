@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -18,7 +19,7 @@ pub struct ScanOutcome {
     pub findings: Vec<Finding>,
 }
 
-pub fn scan(cli: &Cli, config: &Config) -> Result<ScanOutcome> {
+pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> Result<ScanOutcome> {
     let manifest = resolve_manifest(&cli.path, cli.manifest_path.as_deref())?;
     let files = discovery::discover(manifest.as_deref(), cli.include_tests, &cli.exclude)?;
 
@@ -85,6 +86,10 @@ pub fn scan(cli: &Cli, config: &Config) -> Result<ScanOutcome> {
     }
 
     findings.retain(|finding| !config.is_allowed(finding));
+
+    if let Some(baseline) = baseline {
+        findings.retain(|finding| !baseline.contains(&finding.fingerprint));
+    }
 
     findings.sort_by(|left, right| {
         left.location

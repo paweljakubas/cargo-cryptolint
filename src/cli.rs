@@ -23,6 +23,10 @@ pub struct Cli {
     #[arg(short, long, value_name = "PATH")]
     pub config: Option<PathBuf>,
 
+    /// Path to a previous SARIF run to use as a baseline. Only new findings are reported.
+    #[arg(long, value_name = "PATH")]
+    pub baseline: Option<PathBuf>,
+
     /// Include tests, examples, and benches in the scan.
     #[arg(long)]
     pub include_tests: bool,

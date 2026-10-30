@@ -1,3 +1,4 @@
+pub mod baseline;
 pub mod cli;
 pub mod config;
 pub mod context;
@@ -17,7 +18,12 @@ use crate::finding::Severity;
 
 pub fn run(cli: Cli) -> Result<u8> {
     let config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
-    let outcome = engine::scan(&cli, &config)?;
+    let baseline = cli
+        .baseline
+        .as_deref()
+        .map(baseline::load_fingerprints)
+        .transpose()?;
+    let outcome = engine::scan(&cli, &config, baseline.as_ref())?;
 
     if !cli.quiet {
         match cli.format {
