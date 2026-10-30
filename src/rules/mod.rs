@@ -3,6 +3,7 @@ use crate::finding::{Finding, Severity};
 
 pub mod path_scan;
 pub mod weak_cipher;
+pub mod weak_curve;
 pub mod weak_hash;
 pub mod weak_rsa;
 
@@ -18,6 +19,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &weak_hash::SHA1,
         &weak_cipher::DES,
         &weak_cipher::RC4,
+        &weak_curve::UNSAFE_CURVE,
         &weak_rsa::RSA_KEY_SIZE,
     ];
     RULES
