@@ -1,4 +1,5 @@
 pub mod cli;
+pub mod config;
 pub mod context;
 pub mod discovery;
 pub mod engine;
@@ -11,10 +12,12 @@ pub mod span;
 use anyhow::Result;
 
 use crate::cli::Cli;
+use crate::config::Config;
 use crate::finding::Severity;
 
 pub fn run(cli: Cli) -> Result<u8> {
-    let outcome = engine::scan(&cli)?;
+    let config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
+    let outcome = engine::scan(&cli, &config)?;
 
     if !cli.quiet {
         print!("{}", report::human::render(&outcome.findings));

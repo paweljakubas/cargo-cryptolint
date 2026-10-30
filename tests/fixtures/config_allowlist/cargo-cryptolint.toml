@@ -1,0 +1,9 @@
+[rules]
+"weak-hash/md5" = "warn"
+
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/legacy.rs"
+reason = "Legacy test data"
+expires = "2099-12-31"
+ticket = "SEC-42"

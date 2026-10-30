@@ -1,0 +1,8 @@
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/thread-rng" = "deny"

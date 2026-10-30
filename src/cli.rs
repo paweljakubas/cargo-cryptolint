@@ -19,6 +19,10 @@ pub struct Cli {
     #[arg(long)]
     pub manifest_path: Option<PathBuf>,
 
+    /// Path to a cargo-cryptolint.toml config file.
+    #[arg(short, long, value_name = "PATH")]
+    pub config: Option<PathBuf>,
+
     /// Include tests, examples, and benches in the scan.
     #[arg(long)]
     pub include_tests: bool,

@@ -21,10 +21,13 @@ path = "src/main.rs"
 anyhow = "1"
 blake3 = "1"
 cargo_metadata = "0.19"
+chrono = { version = "0.4.45", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
 ignore = "0.4"
 proc-macro2 = { version = "1", features = ["span-locations"] }
+serde = { version = "1.0.229", features = ["derive"] }
 syn = { version = "2", features = ["full", "visit", "extra-traits"] }
+toml = "1.1.8"
 
 [dev-dependencies]
 assert_cmd = "2"

@@ -1,0 +1,2 @@
+[rules]
+"weak-hash/md5" = "off"

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 use anyhow::Result;
 
 use crate::cli::Cli;
+use crate::config::Config;
 use crate::context::FileContext;
 use crate::discovery;
 use crate::finding::Finding;
@@ -17,7 +18,7 @@ pub struct ScanOutcome {
     pub findings: Vec<Finding>,
 }
 
-pub fn scan(cli: &Cli) -> Result<ScanOutcome> {
+pub fn scan(cli: &Cli, config: &Config) -> Result<ScanOutcome> {
     let manifest = resolve_manifest(&cli.path, cli.manifest_path.as_deref())?;
     let files = discovery::discover(manifest.as_deref(), cli.include_tests, &cli.exclude)?;
 
@@ -68,9 +69,22 @@ pub fn scan(cli: &Cli) -> Result<ScanOutcome> {
         };
 
         for rule in rules::all() {
+            if !config.is_enabled(rule.id()) {
+                continue;
+            }
+
+            let start = findings.len();
             rule.check(&context, &mut findings);
+            if let Some(configured) = config.rules.get(rule.id()).copied() {
+                let severity = configured.to_severity();
+                for finding in &mut findings[start..] {
+                    finding.severity = severity;
+                }
+            }
         }
     }
+
+    findings.retain(|finding| !config.is_allowed(finding));
 
     findings.sort_by(|left, right| {
         left.location

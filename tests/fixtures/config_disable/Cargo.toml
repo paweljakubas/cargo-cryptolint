@@ -1,0 +1,11 @@
+[package]
+name = "config-disable-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+md5 = "0.7"
+sha1 = "0.10"
+openssl = "0.10"
