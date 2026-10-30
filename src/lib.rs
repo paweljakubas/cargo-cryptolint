@@ -11,7 +11,7 @@ pub mod span;
 
 use anyhow::Result;
 
-use crate::cli::Cli;
+use crate::cli::{Cli, OutputFormat};
 use crate::config::Config;
 use crate::finding::Severity;
 
@@ -20,11 +20,18 @@ pub fn run(cli: Cli) -> Result<u8> {
     let outcome = engine::scan(&cli, &config)?;
 
     if !cli.quiet {
-        print!("{}", report::human::render(&outcome.findings));
-        println!(
-            "scanned {} files, parsed {}, {} errors",
-            outcome.files_scanned, outcome.parsed, outcome.parse_errors
-        );
+        match cli.format {
+            OutputFormat::Human => {
+                print!("{}", report::human::render(&outcome.findings));
+                println!(
+                    "scanned {} files, parsed {}, {} errors",
+                    outcome.files_scanned, outcome.parsed, outcome.parse_errors
+                );
+            }
+            OutputFormat::Sarif => {
+                print!("{}", report::sarif::render(&outcome.findings));
+            }
+        }
     }
 
     let has_deny = outcome
