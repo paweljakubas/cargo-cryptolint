@@ -6,7 +6,7 @@ const FIXTURE: &str = "tests/fixtures/weak_hash_md5/Cargo.toml";
 
 #[test]
 fn detects_md5_and_fails_by_default() {
-    assert_detects(FIXTURE, &["weak-hash/md5"], 3);
+    assert_detects(FIXTURE, &["weak-hash/md5"], 3, 0, 0);
 }
 
 #[test]

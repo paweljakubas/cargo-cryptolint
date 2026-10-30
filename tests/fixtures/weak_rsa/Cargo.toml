@@ -1,0 +1,12 @@
+[package]
+name = "weak-rsa-fixture"
+version = "0.0.0"
+edition = "2021"
+
+# Standalone workspace so this fixture is not treated as part of the parent package.
+[workspace]
+
+[dependencies]
+rsa = "0.9"
+openssl = "0.10"
+rand = "0.8"

@@ -6,7 +6,7 @@ const FIXTURE: &str = "tests/fixtures/weak_cipher/Cargo.toml";
 
 #[test]
 fn detects_weak_ciphers_and_fails_by_default() {
-    assert_detects(FIXTURE, &["weak-cipher/des", "weak-cipher/rc4"], 6);
+    assert_detects(FIXTURE, &["weak-cipher/des", "weak-cipher/rc4"], 6, 0, 0);
 }
 
 #[test]

@@ -16,7 +16,8 @@ pub fn human_output(manifest: &str) -> String {
     String::from_utf8(output.stdout).expect("stdout should be utf-8")
 }
 
-pub fn assert_detects(manifest: &str, rule_ids: &[&str], count: usize) {
+pub fn assert_detects(manifest: &str, rule_ids: &[&str], deny: usize, warn: usize, info: usize) {
+    let total = deny + warn + info;
     let mut assert = cryptolint()
         .args(["--manifest-path", manifest])
         .assert()
@@ -31,7 +32,7 @@ pub fn assert_detects(manifest: &str, rule_ids: &[&str], count: usize) {
         .stdout(contains("= help:"))
         .stdout(contains("= fingerprint: blake3:"))
         .stdout(contains(format!(
-            "{count} finding(s): {count} deny, 0 warn, 0 info"
+            "{total} finding(s): {deny} deny, {warn} warn, {info} info"
         )));
 
     let stdout =

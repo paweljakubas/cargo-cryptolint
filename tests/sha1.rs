@@ -6,7 +6,7 @@ const FIXTURE: &str = "tests/fixtures/weak_hash_sha1/Cargo.toml";
 
 #[test]
 fn detects_sha1_and_fails_by_default() {
-    assert_detects(FIXTURE, &["weak-hash/sha1"], 3);
+    assert_detects(FIXTURE, &["weak-hash/sha1"], 3, 0, 0);
 }
 
 #[test]

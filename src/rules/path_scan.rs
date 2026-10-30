@@ -326,7 +326,7 @@ fn collect_names(
     }
 }
 
-fn top_level_local_names(file: &syn::File) -> HashSet<String> {
+pub fn top_level_local_names(file: &syn::File) -> HashSet<String> {
     let mut names = HashSet::new();
 
     for item in &file.items {

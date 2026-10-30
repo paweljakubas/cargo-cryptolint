@@ -4,6 +4,7 @@ use crate::finding::{Finding, Severity};
 pub mod path_scan;
 pub mod weak_cipher;
 pub mod weak_hash;
+pub mod weak_rsa;
 
 pub trait Rule: Sync {
     fn id(&self) -> &'static str;
@@ -17,6 +18,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &weak_hash::SHA1,
         &weak_cipher::DES,
         &weak_cipher::RC4,
+        &weak_rsa::RSA_KEY_SIZE,
     ];
     RULES
 }
