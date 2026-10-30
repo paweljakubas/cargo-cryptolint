@@ -1,0 +1,72 @@
+---
+source: tests/weak_cipher.rs
+expression: human_output(FIXTURE)
+---
+error[weak-cipher/des]: DES and 3DES are insecure
+  --> src/des.rs:5:13
+   |
+   5 |     let _ = Des::new_from_slice(key);
+     |             ^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: 56-bit DES keys are brute-forceable, and 3DES has known meet-in-the-middle weaknesses (for example Sweet32).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: NIST SP 800-131A Rev. 2, CWE-327, Sweet32 (2016)
+     = fingerprint: blake3:49219d27b8f6eb6d68fbdd5000550577
+
+error[weak-cipher/des]: DES and 3DES are insecure
+  --> src/des.rs:9:13
+   |
+   9 |     let _ = des::Des::new_from_slice(key);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: 56-bit DES keys are brute-forceable, and 3DES has known meet-in-the-middle weaknesses (for example Sweet32).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: NIST SP 800-131A Rev. 2, CWE-327, Sweet32 (2016)
+     = fingerprint: blake3:a0b2caea616aa9d99391121ed53ea022
+
+error[weak-cipher/des]: DES and 3DES are insecure
+  --> src/des.rs:13:13
+   |
+  13 |     let _ = openssl::symm::Cipher::des_cbc();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: 56-bit DES keys are brute-forceable, and 3DES has known meet-in-the-middle weaknesses (for example Sweet32).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: NIST SP 800-131A Rev. 2, CWE-327, Sweet32 (2016)
+     = fingerprint: blake3:3a772023e2ac09d71147e00bc0d657bd
+
+error[weak-cipher/rc4]: RC4 is cryptographically broken
+  --> src/rc4.rs:4:13
+   |
+   4 |     let _ = Rc4::new_from_slice(key);
+     |             ^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Keystream biases allow plaintext recovery (for example Bar Mitzvah and RC4 NOMORE).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: RFC 7465, CWE-327, RC4 NOMORE (2015)
+     = fingerprint: blake3:f16abe0b5a1a557ac55d1367252b338f
+
+error[weak-cipher/rc4]: RC4 is cryptographically broken
+  --> src/rc4.rs:8:13
+   |
+   8 |     let _ = rc4::Rc4::new_from_slice(key);
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Keystream biases allow plaintext recovery (for example Bar Mitzvah and RC4 NOMORE).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: RFC 7465, CWE-327, RC4 NOMORE (2015)
+     = fingerprint: blake3:0e6f4a299703b2edb5c25174dd34cd54
+
+error[weak-cipher/rc4]: RC4 is cryptographically broken
+  --> src/rc4.rs:12:13
+   |
+  12 |     let _ = openssl::symm::Cipher::rc4();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Keystream biases allow plaintext recovery (for example Bar Mitzvah and RC4 NOMORE).
+     = help: Use AES-GCM (aes-gcm) or ChaCha20-Poly1305 (chacha20poly1305).
+     = refs: RFC 7465, CWE-327, RC4 NOMORE (2015)
+     = fingerprint: blake3:a82c6e8c95562737dec5c8d1e43c31cd
+
+6 finding(s): 6 deny, 0 warn, 0 info
+scanned 4 files, parsed 4, 0 errors

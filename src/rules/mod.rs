@@ -1,6 +1,8 @@
 use crate::context::FileContext;
 use crate::finding::{Finding, Severity};
 
+pub mod path_scan;
+pub mod weak_cipher;
 pub mod weak_hash;
 
 pub trait Rule: Sync {
@@ -10,6 +12,11 @@ pub trait Rule: Sync {
 }
 
 pub fn all() -> &'static [&'static dyn Rule] {
-    static RULES: &[&dyn Rule] = &[&weak_hash::MD5, &weak_hash::SHA1];
+    static RULES: &[&dyn Rule] = &[
+        &weak_hash::MD5,
+        &weak_hash::SHA1,
+        &weak_cipher::DES,
+        &weak_cipher::RC4,
+    ];
     RULES
 }

@@ -3,8 +3,9 @@
 Source-level cryptographic policy enforcement for Rust.
 
 > Status: **Sprint 1** — skeleton, discovery, findings, fingerprints, human
-> reporter, and two rules (`weak-hash/md5`, `weak-hash/sha1`). Rule IDs are
-> provisional. Not ready for CI use.
+> reporter, and four rules (`weak-hash/md5`, `weak-hash/sha1`,
+> `weak-cipher/des`, `weak-cipher/rc4`). Rule IDs are provisional. Not ready
+> for CI use.
 
 ## Why
 

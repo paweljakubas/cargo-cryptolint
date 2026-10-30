@@ -1,0 +1,12 @@
+[package]
+name = "weak-cipher-fixture"
+version = "0.0.0"
+edition = "2021"
+
+# Standalone workspace so this fixture is not treated as part of the parent package.
+[workspace]
+
+[dependencies]
+des = "0.8"
+rc4 = "0.1"
+openssl = "0.10"
