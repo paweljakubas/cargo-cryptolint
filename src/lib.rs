@@ -17,6 +17,15 @@ use crate::config::Config;
 use crate::finding::Severity;
 
 pub fn run(cli: Cli) -> Result<u8> {
+    if cli.init {
+        let path = std::path::Path::new("cargo-cryptolint.toml");
+        config::write_default(path)?;
+        if !cli.quiet {
+            println!("Created {}", path.display());
+        }
+        return Ok(0);
+    }
+
     let config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
     let baseline = cli
         .baseline

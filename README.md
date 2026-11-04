@@ -49,10 +49,17 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format 
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 
+Generate a starter policy file:
+
+```console
+$ cargo run -- --init
+```
+
 Once installed as a cargo subcommand:
 
 ```console
 $ cargo install --path .
+$ cargo cryptolint --init
 $ cargo cryptolint --debug-files
 ```
 

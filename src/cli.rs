@@ -27,6 +27,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub baseline: Option<PathBuf>,
 
+    /// Write a starter cargo-cryptolint.toml in the current directory and exit.
+    #[arg(long)]
+    pub init: bool,
+
     /// Include tests, examples, and benches in the scan.
     #[arg(long)]
     pub include_tests: bool,

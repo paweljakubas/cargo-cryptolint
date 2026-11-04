@@ -6,6 +6,45 @@ use anyhow::{Context, Result};
 use serde::Deserialize;
 
 use crate::finding::{Finding, Severity};
+use crate::rules;
+
+pub fn default_toml() -> String {
+    let mut lines = vec![
+        "# cargo-cryptolint policy file".to_string(),
+        "#".to_string(),
+        "# Rule severity: deny | warn | info | off".to_string(),
+        "".to_string(),
+        "[rules]".to_string(),
+    ];
+
+    for rule in rules::all() {
+        let severity = match rule.default_severity() {
+            Severity::Deny => "deny",
+            Severity::Warn => "warn",
+            Severity::Info => "info",
+        };
+        lines.push(format!("{} = {:?}", rule.id(), severity));
+    }
+
+    lines.extend([
+        "".to_string(),
+        "# Allowlist a finding with justification and expiry (YYYY-MM-DD).".to_string(),
+        "#".to_string(),
+        "# [[allowlist]]".to_string(),
+        "# rule = \"weak-hash/md5\"".to_string(),
+        "# path = \"tests/fixtures/\"".to_string(),
+        "# reason = \"Only used in test fixtures\"".to_string(),
+        "# expires = \"2026-12-31\"".to_string(),
+        "# ticket = \"SEC-123\"".to_string(),
+    ]);
+
+    lines.join("\n") + "\n"
+}
+
+pub fn write_default(path: &Path) -> Result<()> {
+    fs::write(path, default_toml())
+        .with_context(|| format!("cannot write default config to {}", path.display()))
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
