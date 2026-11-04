@@ -55,7 +55,57 @@ items or `#[test]`-annotated functions when test code is excluded.
 ## bls
 
 Repository: `/home/pawel/Work/cardano-foundation/bls`
-Remote: `https://github.com/cardano-foundation/bls` (author's work lives in
-`groth16-prover` and `trusted-setup` subdirectories).
+Remote: `https://github.com/cardano-foundation/bls`
 
-*Scan pending — to be done in the next dogfooding step.*
+The author's work lives in the `groth16-prover` crate and the
+`clis/trusted-setup` workspace.
+
+### Commands
+
+```console
+cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/groth16-prover/Cargo.toml --no-fail
+cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/Cargo.toml --no-fail
+cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
+```
+
+### Findings summary
+
+| Crate                        | Files scanned | Findings | Rule |
+|------------------------------|--------------|----------|------|
+| groth16-prover               | 26           | 1        | `rng-misuse/thread-rng` |
+| clis/trusted-setup           | 21           | 31       | `rng-misuse/thread-rng` |
+| clis/trusted-setup/macros    | 1            | 0        | — |
+
+### Observations
+
+- All 32 findings are `rand::thread_rng()` calls.
+- `groth16-prover`: a single call in `src/bin/benchmark_large_circuit.rs`.
+- `trusted-setup`: 31 calls spread across ceremony/phase2 code, especially
+  `src/backend.rs` (11), `src/ceremony.rs`, `src/phase2.rs`, `src/prover.rs`,
+  and the CLI drivers.
+- No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
+  curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
+
+### Recommended action
+
+1. Audit `trusted-setup/src/backend.rs`: 11 `thread_rng()` calls in a single
+   file suggests a common helper or repeated pattern that should be centralized
+   on `OsRng`.
+2. For `groth16-prover/src/bin/benchmark_large_circuit.rs`, replace with
+   `OsRng` or allowlist as benchmark-only.
+3. Consider adding an allowlist for test-only RNG usage with a short expiry and
+  ticket reference.
+
+## Cross-repo totals (so far)
+
+| Repository | Findings | Rule |
+|------------|----------|------|
+| nova-slim  | 41       | `rng-misuse/thread-rng` |
+| bls        | 32       | `rng-misuse/thread-rng` |
+
+## Tool improvement noted
+
+`cargo-cryptolint` currently excludes files under `tests/` when `--include-tests`
+is not set, but it still scans `#[test]` functions and `#[cfg(test)]` blocks
+inside `src/lib.rs`. A future improvement is to optionally skip `#[cfg(test)]`
+items or `#[test]`-annotated functions when test code is excluded.
