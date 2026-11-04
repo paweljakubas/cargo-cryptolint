@@ -7,3 +7,4 @@
 "weak-curve/unsafe-curve" = "deny"
 "rng-misuse/thread-rng" = "deny"
 "rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "warn"

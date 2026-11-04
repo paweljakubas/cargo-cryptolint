@@ -3,6 +3,7 @@ use crate::finding::{Finding, Severity};
 
 pub mod missing_cryptorng;
 pub mod path_scan;
+pub mod predictable_nonce;
 pub mod rng_misuse;
 pub mod weak_cipher;
 pub mod weak_curve;
@@ -25,6 +26,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &weak_rsa::RSA_KEY_SIZE,
         &rng_misuse::THREAD_RNG,
         &missing_cryptorng::MISSING_CRYPTORNG_BOUND,
+        &predictable_nonce::PREDICTABLE_NONCE,
     ];
     RULES
 }
