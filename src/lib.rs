@@ -34,6 +34,9 @@ pub fn run(cli: Cli) -> Result<u8> {
                     outcome.files_scanned, outcome.parsed, outcome.parse_errors
                 );
             }
+            OutputFormat::Json => {
+                print!("{}", report::json::render(&outcome.findings, &outcome));
+            }
             OutputFormat::Sarif => {
                 print!("{}", report::sarif::render(&outcome.findings));
             }

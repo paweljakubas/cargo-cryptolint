@@ -61,6 +61,8 @@ pub enum OutputFormat {
     /// Human-readable, clippy-style diagnostics.
     #[default]
     Human,
+    /// Plain JSON report.
+    Json,
     /// SARIF v2.1.0 JSON.
     Sarif,
 }

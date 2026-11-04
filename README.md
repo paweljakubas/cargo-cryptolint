@@ -43,6 +43,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 
 ```console
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format json
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif --baseline previous.sarif.json
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
