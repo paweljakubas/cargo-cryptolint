@@ -5,6 +5,7 @@ pub mod missing_cryptorng;
 pub mod path_scan;
 pub mod predictable_nonce;
 pub mod rng_misuse;
+pub mod secret_lifecycle;
 pub mod weak_cipher;
 pub mod weak_curve;
 pub mod weak_hash;
@@ -27,6 +28,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &rng_misuse::THREAD_RNG,
         &missing_cryptorng::MISSING_CRYPTORNG_BOUND,
         &predictable_nonce::PREDICTABLE_NONCE,
+        &secret_lifecycle::INSECURE_DEBUG,
     ];
     RULES
 }

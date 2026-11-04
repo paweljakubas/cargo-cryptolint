@@ -3,11 +3,12 @@
 Source-level cryptographic policy enforcement for Rust.
 
 > Status: **Sprint 1** — skeleton, discovery, findings, fingerprints, human
-> reporter, and nine rules (`weak-hash/md5`, `weak-hash/sha1`,
+> reporter, and ten rules (`weak-hash/md5`, `weak-hash/sha1`,
 > `weak-cipher/des`, `weak-cipher/rc4`, `weak-rsa/key-size`,
 > `weak-curve/unsafe-curve`, `rng-misuse/thread-rng`,
-> `rng-misuse/missing-cryptorng-bound`, `rng-misuse/predictable-nonce`). Rule
-> IDs are provisional. Not ready for CI use.
+> `rng-misuse/missing-cryptorng-bound`, `rng-misuse/predictable-nonce`,
+> `secret-lifecycle/insecure-debug`). Rule IDs are provisional. Not ready for
+> CI use.
 
 ## Why
 
