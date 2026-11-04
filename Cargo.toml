@@ -1,6 +1,6 @@
 [package]
 name = "cargo-cryptolint"
-version = "0.1.0-dev"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Source-level cryptographic policy enforcement for Rust"
@@ -28,7 +28,7 @@ proc-macro2 = { version = "1", features = ["span-locations"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 syn = { version = "2", features = ["full", "visit", "extra-traits"] }
-toml = "1.1.8"
+toml = "0.8"
 
 [dev-dependencies]
 assert_cmd = "2"

@@ -14,7 +14,7 @@ fn json_output_contains_expected_fields() {
 
     let stdout = String::from_utf8(output.stdout).expect("stdout should be utf-8");
 
-    assert!(stdout.contains("\"version\": \"0.1.0-dev\""));
+    assert!(stdout.contains("\"version\": \"0.1.0\""));
     assert!(stdout.contains("\"findings\""));
     assert!(stdout.contains("\"rule_id\": \"weak-hash/md5\""));
     assert!(stdout.contains("\"severity\": \"deny\""));

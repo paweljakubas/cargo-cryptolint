@@ -2,13 +2,9 @@
 
 Source-level cryptographic policy enforcement for Rust.
 
-> Status: **Sprint 1** — skeleton, discovery, findings, fingerprints, human
-> reporter, and ten rules (`weak-hash/md5`, `weak-hash/sha1`,
-> `weak-cipher/des`, `weak-cipher/rc4`, `weak-rsa/key-size`,
-> `weak-curve/unsafe-curve`, `rng-misuse/thread-rng`,
-> `rng-misuse/missing-cryptorng-bound`, `rng-misuse/predictable-nonce`,
-> `secret-lifecycle/insecure-debug`). Rule IDs are provisional. Not ready for
-> CI use.
+> Status: **v0.1.0 pre-release** — ten rules, policy config, allowlist,
+> SARIF/JSON/baseline output, and a GitHub Actions example. Rule IDs are still
+> provisional.
 
 ## Why
 
@@ -57,7 +53,17 @@ Generate a starter policy file:
 $ cargo run -- --init
 ```
 
-Once installed as a cargo subcommand:
+## Installation
+
+From crates.io (once published):
+
+```console
+$ cargo install cargo-cryptolint
+$ cargo cryptolint --init
+$ cargo cryptolint
+```
+
+From source:
 
 ```console
 $ cargo install --path .
