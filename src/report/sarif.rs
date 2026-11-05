@@ -4,6 +4,7 @@ use serde::Serialize;
 
 use crate::engine::ScanOutcome;
 use crate::finding::{Finding, Severity};
+use crate::report::SCHEMA_VERSION;
 use crate::rules;
 
 #[derive(Serialize)]
@@ -21,6 +22,14 @@ struct Run {
     tool: Tool,
     results: Vec<Result>,
     invocations: Vec<Invocation>,
+    #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
+    cargo_cryptolint: Option<RunProperties>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RunProperties {
+    schema_version: &'static str,
 }
 
 #[derive(Serialize)]
@@ -35,6 +44,14 @@ struct Driver {
     name: &'static str,
     version: &'static str,
     rules: Vec<ReportingDescriptor>,
+    #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
+    cargo_cryptolint: Option<DriverProperties>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct DriverProperties {
+    schema_version: &'static str,
 }
 
 #[derive(Serialize)]
@@ -52,6 +69,14 @@ struct ReportingDescriptor {
 #[serde(rename_all = "camelCase")]
 struct RuleProperties {
     standards: &'static [&'static str],
+    #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
+    cargo_cryptolint: Option<RuleCargoProperties>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RuleCargoProperties {
+    schema_version: &'static str,
 }
 
 #[derive(Serialize)]
@@ -122,7 +147,14 @@ struct ResultProperties {
     help: &'static str,
     references: Vec<&'static str>,
     standards: &'static [&'static str],
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(rename = "cargoCryptolint")]
+    cargo_cryptolint: CargoCryptolintProperties,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CargoCryptolintProperties {
+    schema_version: &'static str,
     allowed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_reason: Option<String>,
@@ -130,10 +162,6 @@ struct ResultProperties {
     allow_ticket: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_expires: Option<String>,
-}
-
-fn is_false(value: &bool) -> bool {
-    !value
 }
 
 #[derive(Serialize)]
@@ -151,6 +179,9 @@ pub fn render(outcome: &ScanOutcome) -> String {
             short_description: None,
             properties: Some(RuleProperties {
                 standards: rule.standards(),
+                cargo_cryptolint: Some(RuleCargoProperties {
+                    schema_version: SCHEMA_VERSION,
+                }),
             }),
         })
         .collect();
@@ -171,12 +202,18 @@ pub fn render(outcome: &ScanOutcome) -> String {
                     name: "cargo-cryptolint",
                     version: env!("CARGO_PKG_VERSION"),
                     rules,
+                    cargo_cryptolint: Some(DriverProperties {
+                        schema_version: SCHEMA_VERSION,
+                    }),
                 },
             },
             results,
             invocations: vec![Invocation {
                 execution_successful: true,
             }],
+            cargo_cryptolint: Some(RunProperties {
+                schema_version: SCHEMA_VERSION,
+            }),
         }],
     };
 
@@ -227,10 +264,13 @@ fn to_result(finding: &Finding, allowed: bool) -> Result {
             help: finding.help,
             references: finding.references.to_vec(),
             standards: rules::standards_for(finding.rule_id),
-            allowed,
-            allow_reason: finding.allow_reason.clone(),
-            allow_ticket: finding.allow_ticket.clone(),
-            allow_expires: finding.allow_expires.clone(),
+            cargo_cryptolint: CargoCryptolintProperties {
+                schema_version: SCHEMA_VERSION,
+                allowed,
+                allow_reason: finding.allow_reason.clone(),
+                allow_ticket: finding.allow_ticket.clone(),
+                allow_expires: finding.allow_expires.clone(),
+            },
         },
     }
 }

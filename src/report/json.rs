@@ -3,14 +3,32 @@ use serde_json::Value;
 
 use crate::engine::ScanOutcome;
 use crate::finding::Finding;
-use crate::rules::standards_for;
+use crate::report::SCHEMA_VERSION;
+use crate::rules;
 
 #[derive(Serialize)]
 struct JsonReport {
     version: &'static str,
+    schema_version: &'static str,
+    metadata: Metadata,
     findings: Vec<Value>,
     allowed: Vec<Value>,
     summary: Summary,
+}
+
+#[derive(Serialize)]
+struct Metadata {
+    name: &'static str,
+    version: &'static str,
+    schema_version: &'static str,
+    rules: Vec<RuleMetadata>,
+}
+
+#[derive(Serialize)]
+struct RuleMetadata {
+    id: &'static str,
+    default_severity: &'static str,
+    standards: &'static [&'static str],
 }
 
 #[derive(Serialize)]
@@ -28,6 +46,22 @@ pub fn render(outcome: &ScanOutcome) -> String {
     let findings = serialize_findings(&outcome.findings);
     let allowed = serialize_findings(&outcome.allowed);
 
+    let rules = rules::all()
+        .iter()
+        .map(|rule| RuleMetadata {
+            id: rule.id(),
+            default_severity: severity_label(rule.default_severity()),
+            standards: rule.standards(),
+        })
+        .collect();
+
+    let metadata = Metadata {
+        name: "cargo-cryptolint",
+        version: env!("CARGO_PKG_VERSION"),
+        schema_version: SCHEMA_VERSION,
+        rules,
+    };
+
     let summary = Summary {
         files_scanned: outcome.files_scanned,
         parsed: outcome.parsed,
@@ -40,6 +74,8 @@ pub fn render(outcome: &ScanOutcome) -> String {
 
     let report = JsonReport {
         version: env!("CARGO_PKG_VERSION"),
+        schema_version: SCHEMA_VERSION,
+        metadata,
         findings,
         allowed,
         summary,
@@ -57,7 +93,7 @@ fn serialize_findings(findings: &[Finding]) -> Vec<Value> {
             if let Some(obj) = value.as_object_mut() {
                 obj.insert(
                     "standards".to_string(),
-                    serde_json::to_value(standards_for(finding.rule_id))
+                    serde_json::to_value(rules::standards_for(finding.rule_id))
                         .expect("standards serialization should not fail"),
                 );
             }
@@ -67,11 +103,7 @@ fn serialize_findings(findings: &[Finding]) -> Vec<Value> {
 }
 
 fn count(findings: &[Value], severity: crate::finding::Severity) -> usize {
-    let label = match severity {
-        crate::finding::Severity::Deny => "deny",
-        crate::finding::Severity::Warn => "warn",
-        crate::finding::Severity::Info => "info",
-    };
+    let label = severity_label(severity);
 
     findings
         .iter()
@@ -82,4 +114,12 @@ fn count(findings: &[Value], severity: crate::finding::Severity) -> usize {
                 .is_some_and(|s| s == label)
         })
         .count()
+}
+
+fn severity_label(severity: crate::finding::Severity) -> &'static str {
+    match severity {
+        crate::finding::Severity::Deny => "deny",
+        crate::finding::Severity::Warn => "warn",
+        crate::finding::Severity::Info => "info",
+    }
 }

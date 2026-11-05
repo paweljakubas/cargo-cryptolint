@@ -20,7 +20,7 @@ Existing Rust tooling is reactive or generic:
 gate**: catch new uses of weak cryptography in a pull request, with auditable
 allowlists (`reason`, `expires`, `ticket`) and standards references.
 
-## Scope (target v0.1.0)
+## Current scope
 
 - Rust source scanning via `syn` (workspace/package aware).
 - Rules: MD5, SHA-1, DES, RC4, RSA < 2048, deprecated curves, `thread_rng`
@@ -29,9 +29,9 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
-- Human, JSON, and SARIF output.
+- Human, JSON, and SARIF output with a stable, versioned JSON schema.
 
-## Non-goals for v0.1
+## Non-goals
 
 - MIR/type inference, full macro expansion, cross-crate alias resolution.
 - Auto-fix.
@@ -133,6 +133,14 @@ $ cargo run -- --baseline baseline/cargo-cryptolint.baseline
 ```
 
 SARIF baselines are also supported for compatibility.
+
+## Output schemas
+
+JSON reports include a `schema_version` field and a `metadata` block listing
+every rule. The JSON schema is published in
+[`schemas/cargo-cryptolint-report-0.1.0.json`](schemas/cargo-cryptolint-report-0.1.0.json).
+SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
+remains compatible with generic SARIF consumers.
 
 ## Development
 

@@ -80,10 +80,17 @@ fn sarif_report_marks_allowed_result_as_suppressed() {
 
     let result = &results[0];
     assert_eq!(result["level"].as_str(), Some("none"));
-    assert_eq!(result["properties"]["allowed"].as_bool(), Some(true));
     assert_eq!(
-        result["properties"]["allowReason"].as_str(),
+        result["properties"]["cargoCryptolint"]["allowed"].as_bool(),
+        Some(true)
+    );
+    assert_eq!(
+        result["properties"]["cargoCryptolint"]["allowReason"].as_str(),
         Some("Legacy compatibility; tracked for removal")
+    );
+    assert_eq!(
+        result["properties"]["cargoCryptolint"]["schemaVersion"].as_str(),
+        Some("0.1.0")
     );
 
     let suppressions = result["suppressions"]
