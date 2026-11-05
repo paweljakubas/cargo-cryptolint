@@ -22,6 +22,8 @@ fn json_output_contains_expected_fields() {
     assert!(stdout.contains("\"deny\": 3"));
     assert!(stdout.contains("\"warn\": 0"));
     assert!(stdout.contains("\"info\": 0"));
+    assert!(stdout.contains("\"standards\""));
+    assert!(stdout.contains("\"NIST-SP-800-131A\""));
 }
 
 #[test]

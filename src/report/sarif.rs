@@ -43,6 +43,14 @@ struct ReportingDescriptor {
     name: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     short_description: Option<Message>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    properties: Option<RuleProperties>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RuleProperties {
+    standards: &'static [&'static str],
 }
 
 #[derive(Serialize)]
@@ -102,6 +110,7 @@ struct ResultProperties {
     attack: &'static str,
     help: &'static str,
     references: Vec<&'static str>,
+    standards: &'static [&'static str],
 }
 
 #[derive(Serialize)]
@@ -117,6 +126,9 @@ pub fn render(findings: &[Finding]) -> String {
             id: rule.id(),
             name: rule.id(),
             short_description: None,
+            properties: Some(RuleProperties {
+                standards: rule.standards(),
+            }),
         })
         .collect();
 
@@ -172,6 +184,7 @@ fn to_result(finding: &Finding) -> Result {
             attack: finding.attack,
             help: finding.help,
             references: finding.references.to_vec(),
+            standards: rules::standards_for(finding.rule_id),
         },
     }
 }

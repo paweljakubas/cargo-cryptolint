@@ -1,0 +1,14 @@
+# NIST SP 800-131A policy profile
+# Disallows legacy cryptographic algorithms that NIST has deprecated or disallowed.
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/predictable-nonce" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"

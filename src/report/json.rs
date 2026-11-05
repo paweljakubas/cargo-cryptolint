@@ -1,12 +1,14 @@
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::engine::ScanOutcome;
 use crate::finding::Finding;
+use crate::rules::standards_for;
 
 #[derive(Serialize)]
-struct JsonReport<'a> {
+struct JsonReport {
     version: &'static str,
-    findings: &'a [Finding],
+    findings: Vec<Value>,
     summary: Summary,
 }
 
@@ -21,13 +23,29 @@ struct Summary {
 }
 
 pub fn render(findings: &[Finding], outcome: &ScanOutcome) -> String {
+    let findings: Vec<Value> = findings
+        .iter()
+        .map(|finding| {
+            let mut value =
+                serde_json::to_value(finding).expect("finding serialization should not fail");
+            if let Some(obj) = value.as_object_mut() {
+                obj.insert(
+                    "standards".to_string(),
+                    serde_json::to_value(standards_for(finding.rule_id))
+                        .expect("standards serialization should not fail"),
+                );
+            }
+            value
+        })
+        .collect();
+
     let summary = Summary {
         files_scanned: outcome.files_scanned,
         parsed: outcome.parsed,
         parse_errors: outcome.parse_errors,
-        deny: count(findings, crate::finding::Severity::Deny),
-        warn: count(findings, crate::finding::Severity::Warn),
-        info: count(findings, crate::finding::Severity::Info),
+        deny: count(findings.as_slice(), crate::finding::Severity::Deny),
+        warn: count(findings.as_slice(), crate::finding::Severity::Warn),
+        info: count(findings.as_slice(), crate::finding::Severity::Info),
     };
 
     let report = JsonReport {
@@ -39,9 +57,20 @@ pub fn render(findings: &[Finding], outcome: &ScanOutcome) -> String {
     serde_json::to_string_pretty(&report).expect("JSON serialization should not fail")
 }
 
-fn count(findings: &[Finding], severity: crate::finding::Severity) -> usize {
+fn count(findings: &[Value], severity: crate::finding::Severity) -> usize {
+    let label = match severity {
+        crate::finding::Severity::Deny => "deny",
+        crate::finding::Severity::Warn => "warn",
+        crate::finding::Severity::Info => "info",
+    };
+
     findings
         .iter()
-        .filter(|finding| finding.severity == severity)
+        .filter(|value| {
+            value
+                .get("severity")
+                .and_then(|s| s.as_str())
+                .is_some_and(|s| s == label)
+        })
         .count()
 }

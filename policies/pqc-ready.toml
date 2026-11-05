@@ -1,0 +1,19 @@
+# PQC-ready policy profile
+# Flags classical non-PQC key establishment and signatures as warnings during
+# a post-quantum migration assessment.
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/predictable-nonce" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"
+
+# Future PQC migration rules (not yet implemented):
+# "pqc/classical-kem" = "warn"
+# "pqc/classical-signature" = "warn"

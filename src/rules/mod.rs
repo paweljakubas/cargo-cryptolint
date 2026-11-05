@@ -1,6 +1,22 @@
 use crate::context::FileContext;
 use crate::finding::{Finding, Severity};
 
+pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
+    match rule_id {
+        "weak-hash/md5" => &["NIST-SP-800-131A", "RFC-6151", "CWE-327"],
+        "weak-hash/sha1" => &["NIST-SP-800-131A", "SHAttered", "CWE-327"],
+        "weak-cipher/des" => &["NIST-SP-800-131A", "CWE-327", "Sweet32"],
+        "weak-cipher/rc4" => &["RFC-7465", "CWE-327", "RC4-NOMORE"],
+        "weak-rsa/key-size" => &["NIST-SP-800-131A", "CWE-326"],
+        "weak-curve/unsafe-curve" => &["NIST-SP-800-131A", "RFC-8422", "CWE-327"],
+        "rng-misuse/thread-rng" => &["Rust-rand-book", "CWE-338"],
+        "rng-misuse/missing-cryptorng-bound" => &["Rust-rand-book", "CWE-338"],
+        "rng-misuse/predictable-nonce" => &["CWE-323", "CWE-329"],
+        "secret-lifecycle/insecure-debug" => &["CWE-532", "CWE-319"],
+        _ => &[],
+    }
+}
+
 pub mod missing_cryptorng;
 pub mod path_scan;
 pub mod predictable_nonce;
@@ -14,6 +30,11 @@ pub mod weak_rsa;
 pub trait Rule: Sync {
     fn id(&self) -> &'static str;
     fn default_severity(&self) -> Severity;
+
+    fn standards(&self) -> &'static [&'static str] {
+        standards_for(self.id())
+    }
+
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>);
 }
 

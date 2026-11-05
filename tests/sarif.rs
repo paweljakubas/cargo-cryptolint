@@ -25,6 +25,8 @@ fn sarif_output_contains_expected_fields() {
     assert!(stdout.contains("\"attack\""));
     assert!(stdout.contains("\"help\""));
     assert!(stdout.contains("\"references\""));
+    assert!(stdout.contains("\"standards\""));
+    assert!(stdout.contains("\"NIST-SP-800-131A\""));
 }
 
 #[test]
