@@ -1,0 +1,9 @@
+[package]
+name = "ffi-crypto-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+openssl-sys = "0.9"

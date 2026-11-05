@@ -2,9 +2,9 @@
 
 Source-level cryptographic policy enforcement for Rust.
 
-> Status: **v0.1.0 pre-release** — eleven rules, policy config, allowlist,
-> SARIF/JSON/baseline output, standards mapping, policy profiles, and a GitHub
-> Actions example. Rule IDs are still provisional.
+> Status: **v0.1.0 pre-release** — twelve rules, policy config, allowlist,
+> SARIF/JSON/baseline output, standards mapping, policy profiles, FFI crypto
+> visibility, and a GitHub Actions example. Rule IDs are still provisional.
 
 ## Why
 

@@ -14,10 +14,12 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "rng-misuse/predictable-nonce" => &["CWE-323", "CWE-329"],
         "secret-lifecycle/insecure-debug" => &["CWE-532", "CWE-319"],
         "pqc/classical-algorithm" => &["NIST-PQC", "CWE-1240"],
+        "ffi-crypto/openssl-weak-symbol" => &["CWE-327", "NIST-SP-800-131A"],
         _ => &[],
     }
 }
 
+pub mod ffi_crypto;
 pub mod missing_cryptorng;
 pub mod path_scan;
 pub mod pqc_readiness;
@@ -53,6 +55,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &predictable_nonce::PREDICTABLE_NONCE,
         &secret_lifecycle::INSECURE_DEBUG,
         &pqc_readiness::CLASSICAL_ALGORITHM,
+        &ffi_crypto::OPENSSL_FFI,
     ];
     RULES
 }
