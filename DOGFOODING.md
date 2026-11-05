@@ -18,12 +18,12 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary
+### Findings summary (v0.2.0)
 
-| Crate   | Files scanned | Findings | Rule |
-|---------|--------------|----------|------|
-| prover  | 19           | 41       | `rng-misuse/thread-rng` |
-| cli     | 10           | 0        | — |
+| Crate   | Files scanned | Deny | Warn | Rule |
+|---------|--------------|------|------|------|
+| prover  | 19           | 41   | 0    | `rng-misuse/thread-rng` |
+| cli     | 10           | 0    | 0    | — |
 
 ### Observations
 
@@ -68,21 +68,23 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary
+### Findings summary (v0.2.0)
 
-| Crate                        | Files scanned | Findings | Rule |
-|------------------------------|--------------|----------|------|
-| groth16-prover               | 26           | 1        | `rng-misuse/thread-rng` |
-| clis/trusted-setup           | 21           | 31       | `rng-misuse/thread-rng` |
-| clis/trusted-setup/macros    | 1            | 0        | — |
+| Crate                        | Files scanned | Deny | Warn | Rule |
+|------------------------------|--------------|------|------|------|
+| groth16-prover               | 26           | 1    | 0    | `rng-misuse/thread-rng` |
+| clis/trusted-setup           | 21           | 31   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
+| clis/trusted-setup/macros    | 1            | 0    | 0    | — |
 
 ### Observations
 
-- All 32 findings are `rand::thread_rng()` calls.
+- 32 `rng-misuse/thread-rng` findings are `rand::thread_rng()` calls.
 - `groth16-prover`: a single call in `src/bin/benchmark_large_circuit.rs`.
 - `trusted-setup`: 31 calls spread across ceremony/phase2 code, especially
   `src/backend.rs` (11), `src/ceremony.rs`, `src/phase2.rs`, `src/prover.rs`,
   and the CLI drivers.
+- `trusted-setup` also has one `rng-misuse/missing-cryptorng-bound` warning:
+  a generic RNG parameter that is not bounded by `CryptoRng`.
 - No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
   curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
 
@@ -96,12 +98,12 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 3. Consider adding an allowlist for test-only RNG usage with a short expiry and
   ticket reference.
 
-## Cross-repo totals (so far)
+## Cross-repo totals (v0.2.0)
 
-| Repository | Findings | Rule |
-|------------|----------|------|
-| nova-slim  | 41       | `rng-misuse/thread-rng` |
-| bls        | 32       | `rng-misuse/thread-rng` |
+| Repository | Deny | Warn | Rules |
+|------------|------|------|-------|
+| nova-slim  | 41   | 0    | `rng-misuse/thread-rng` |
+| bls        | 32   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
 
 ## Tool improvement noted
 
