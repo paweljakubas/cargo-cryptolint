@@ -2,11 +2,6 @@
 
 Source-level cryptographic policy enforcement for Rust.
 
-> Status: **v0.1.0 pre-release** — fifteen rules, policy config, allowlist,
-> SARIF/JSON/baseline output, standards mapping, policy profiles, FFI crypto
-> visibility, secret lifecycle checks, and a GitHub Actions example. Rule IDs are
-> still provisional.
-
 ## Why
 
 Existing Rust tooling is reactive or generic:
@@ -32,12 +27,14 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
 
-## Non-goals
+## Planned features
 
-- MIR/type inference, full macro expansion, cross-crate alias resolution.
-- Auto-fix.
-- Network access or executing analyzed code.
-- Non-Rust languages.
+- Compiled rule-pack SDK for high-performance custom rules.
+- Cross-crate alias and trait-bound analysis.
+- Auto-fix suggestions for straightforward cryptographic replacements.
+- IDE/LSIF integration and GitHub Advanced Security SARIF upload.
+- Additional policy profiles (FIPS 140-3, BSI).
+- Secret-flow / taint analysis for key material.
 
 ## Usage (current skeleton)
 
