@@ -8,8 +8,16 @@ use crate::cli::Cli;
 use crate::config::Config;
 use crate::context::FileContext;
 use crate::discovery;
-use crate::finding::Finding;
+use crate::finding::{Finding, Severity};
 use crate::rules;
+use crate::rules::Rule;
+
+#[derive(Debug)]
+pub struct RuleSummary {
+    pub id: String,
+    pub default_severity: Severity,
+    pub standards: &'static [&'static str],
+}
 
 #[derive(Debug)]
 pub struct ScanOutcome {
@@ -18,11 +26,26 @@ pub struct ScanOutcome {
     pub parse_errors: usize,
     pub findings: Vec<Finding>,
     pub allowed: Vec<Finding>,
+    pub extra_rules: Vec<RuleSummary>,
 }
 
-pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> Result<ScanOutcome> {
+pub fn scan(
+    cli: &Cli,
+    config: &Config,
+    extra_rules: &[&dyn Rule],
+    baseline: Option<&HashSet<String>>,
+) -> Result<ScanOutcome> {
     let manifest = resolve_manifest(&cli.path, cli.manifest_path.as_deref())?;
     let files = discovery::discover(manifest.as_deref(), cli.include_tests, &cli.exclude)?;
+
+    let extra_rule_summaries: Vec<RuleSummary> = extra_rules
+        .iter()
+        .map(|rule| RuleSummary {
+            id: rule.id().to_string(),
+            default_severity: rule.default_severity(),
+            standards: rule.standards(),
+        })
+        .collect();
 
     let mut parsed = 0usize;
     let mut parse_errors = 0usize;
@@ -72,7 +95,11 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
             dependencies: file.dependencies.as_ref(),
         };
 
-        for rule in rules::all() {
+        for rule in rules::all()
+            .iter()
+            .copied()
+            .chain(extra_rules.iter().copied())
+        {
             if !config.is_enabled(rule.id()) {
                 continue;
             }
@@ -107,7 +134,7 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
             .cmp(&right.location.path)
             .then(left.location.line.cmp(&right.location.line))
             .then(left.location.column.cmp(&right.location.column))
-            .then(left.rule_id.cmp(right.rule_id))
+            .then(left.rule_id.cmp(&right.rule_id))
     });
     allowed.sort_by(|left, right| {
         left.location
@@ -115,7 +142,7 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
             .cmp(&right.location.path)
             .then(left.location.line.cmp(&right.location.line))
             .then(left.location.column.cmp(&right.location.column))
-            .then(left.rule_id.cmp(right.rule_id))
+            .then(left.rule_id.cmp(&right.rule_id))
     });
 
     Ok(ScanOutcome {
@@ -124,6 +151,7 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
         parse_errors,
         findings: findings_active,
         allowed,
+        extra_rules: extra_rule_summaries,
     })
 }
 

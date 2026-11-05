@@ -26,7 +26,7 @@ struct Metadata {
 
 #[derive(Serialize)]
 struct RuleMetadata {
-    id: &'static str,
+    id: String,
     default_severity: &'static str,
     standards: &'static [&'static str],
 }
@@ -46,14 +46,19 @@ pub fn render(outcome: &ScanOutcome) -> String {
     let findings = serialize_findings(&outcome.findings);
     let allowed = serialize_findings(&outcome.allowed);
 
-    let rules = rules::all()
+    let mut rules: Vec<RuleMetadata> = rules::all()
         .iter()
         .map(|rule| RuleMetadata {
-            id: rule.id(),
+            id: rule.id().to_string(),
             default_severity: severity_label(rule.default_severity()),
             standards: rule.standards(),
         })
         .collect();
+    rules.extend(outcome.extra_rules.iter().map(|rule| RuleMetadata {
+        id: rule.id.clone(),
+        default_severity: severity_label(rule.default_severity),
+        standards: rule.standards,
+    }));
 
     let metadata = Metadata {
         name: "cargo-cryptolint",
@@ -93,7 +98,7 @@ fn serialize_findings(findings: &[Finding]) -> Vec<Value> {
             if let Some(obj) = value.as_object_mut() {
                 obj.insert(
                     "standards".to_string(),
-                    serde_json::to_value(rules::standards_for(finding.rule_id))
+                    serde_json::to_value(rules::standards_for(&finding.rule_id))
                         .expect("standards serialization should not fail"),
                 );
             }

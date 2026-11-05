@@ -74,15 +74,17 @@ impl PredictableNonceVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "rng-misuse/predictable-nonce",
+            rule_id: "rng-misuse/predictable-nonce".to_string(),
             severity: Severity::Warn,
             message: "Predictable nonce/IV (all-zero or constant) detected".to_string(),
             attack: "Reusing or using predictable nonces/IVs breaks confidentiality and \
                      authentication for stream ciphers, AEADs, and MACs (for example AES-GCM \
-                     nonce reuse leads to plaintext recovery).",
+                     nonce reuse leads to plaintext recovery)."
+                .to_string(),
             help: "Generate nonces with a CSPRNG or use a sequential counter with a unique \
-                   per-key/base value; never use all-zero nonces.",
-            references: &["CWE-323", "CWE-329"],
+                   per-key/base value; never use all-zero nonces."
+                .to_string(),
+            references: vec!["CWE-323".to_string(), "CWE-329".to_string()],
             location,
             snippet,
             fingerprint,

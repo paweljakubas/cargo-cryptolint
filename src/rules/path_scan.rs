@@ -181,12 +181,12 @@ impl PathVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: meta.rule_id,
+            rule_id: meta.rule_id.to_string(),
             severity: meta.severity,
             message: meta.message.to_string(),
-            attack: meta.attack,
-            help: meta.help,
-            references: meta.references,
+            attack: meta.attack.to_string(),
+            help: meta.help.to_string(),
+            references: meta.references.iter().map(|&r| r.to_string()).collect(),
             location,
             snippet,
             fingerprint,

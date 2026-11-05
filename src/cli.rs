@@ -35,6 +35,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH|NAME")]
     pub policy: Option<String>,
 
+    /// Path to a TOML rule pack defining additional custom rules.
+    #[arg(long, value_name = "PATH")]
+    pub rules_pack: Option<PathBuf>,
+
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]
     pub init: bool,

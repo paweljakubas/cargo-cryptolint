@@ -233,12 +233,12 @@ impl RsaVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "weak-rsa/key-size",
+            rule_id: "weak-rsa/key-size".to_string(),
             severity,
             message,
-            attack,
-            help,
-            references,
+            attack: attack.to_string(),
+            help: help.to_string(),
+            references: references.iter().map(|&r| r.to_string()).collect(),
             location,
             snippet,
             fingerprint,

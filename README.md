@@ -27,6 +27,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   for long-lived key material.
 - `cargo-cryptolint.toml` project policy + reusable policy files/profiles
   (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
+- External TOML rule packs for organization-specific or experimental rules.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
@@ -49,6 +50,7 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --baselin
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy my-org-crypto-policy.toml
+$ cargo run -- --manifest-path tests/fixtures/rules_pack/Cargo.toml --rules-pack tests/fixtures/rules_pack/pack.toml
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 
@@ -84,6 +86,43 @@ expires = "2026-12-31"
 ```console
 $ cargo cryptolint --policy my-org-crypto-policy.toml
 ```
+
+### External rule packs
+
+Add custom rules without recompiling `cargo-cryptolint` by loading a TOML rule
+pack with `--rules-pack <path>`. Each rule can match by AST path (`crate` +
+`type`) or by a regular expression over the source text.
+
+```toml
+name = "my-org-pack"
+version = "0.1.0"
+
+[[rules]]
+id = "my-org/no-md5"
+severity = "deny"
+message = "MD5 is not allowed in production code"
+attack = "Collision attacks allow forged artifacts."
+help = "Use SHA-256 or BLAKE3."
+references = ["CWE-327"]
+
+[rules.matches.path]
+crate = "md5"
+type = "Md5"
+
+[[rules]]
+id = "my-org/no-deprecated-api"
+severity = "warn"
+message = "Deprecated crypto API call"
+
+[rules.matches.regex]
+pattern = "deprecated_crypto::"
+```
+
+```console
+$ cargo cryptolint --rules-pack my-org-rules.toml
+```
+
+Rule packs are reported in JSON/SARIF metadata alongside built-in rules.
 
 ## Installation
 

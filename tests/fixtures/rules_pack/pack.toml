@@ -1,0 +1,25 @@
+name = "demo-pack"
+version = "0.1.0"
+
+[[rules]]
+id = "demo/no-md5-path"
+severity = "warn"
+message = "MD5 type usage detected by pack rule"
+attack = "Collision attacks allow forged certificates, signatures, and integrity checks."
+help = "Use SHA-256, SHA-3, or BLAKE3 instead of MD5."
+references = ["CWE-327"]
+
+[rules.matches.path]
+crate = "md5"
+type = "Md5"
+
+[[rules]]
+id = "demo/md5-compute-regex"
+severity = "deny"
+message = "md5::compute call detected by regex pack rule"
+attack = "Collision attacks allow forged certificates, signatures, and integrity checks."
+help = "Use SHA-256, SHA-3, or BLAKE3 instead of MD5."
+references = ["CWE-327"]
+
+[rules.matches.regex]
+pattern = "md5::compute"

@@ -235,12 +235,17 @@ impl<'a, 'ast> LifecycleVisitor<'a, 'ast> {
         );
 
         self.findings.push(Finding {
-            rule_id: self.check.rule_id(),
+            rule_id: self.check.rule_id().to_string(),
             severity: Severity::Warn,
             message: self.check.message(name),
-            attack: self.check.attack(),
-            help: self.check.help(),
-            references: self.check.references(),
+            attack: self.check.attack().to_string(),
+            help: self.check.help().to_string(),
+            references: self
+                .check
+                .references()
+                .iter()
+                .map(|&r| r.to_string())
+                .collect(),
             location,
             snippet,
             fingerprint,

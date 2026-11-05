@@ -136,14 +136,20 @@ impl WeakCurveVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "weak-curve/unsafe-curve",
+            rule_id: "weak-curve/unsafe-curve".to_string(),
             severity: Severity::Deny,
             message: format!("Elliptic curve {curve} is considered weak or deprecated"),
             attack: "Small-order curves are vulnerable to Pollard rho and MOV attacks; NIST and \
-                     BSI deprecate or disallow curves below ~256 bits for most use cases.",
+                     BSI deprecate or disallow curves below ~256 bits for most use cases."
+                .to_string(),
             help: "Use NIST P-256/P-384/P-521, Curve25519, or secp256k1 only if explicitly \
-                   required.",
-            references: &["NIST SP 800-131A Rev. 2", "RFC 8422", "CWE-327"],
+                   required."
+                .to_string(),
+            references: vec![
+                "NIST SP 800-131A Rev. 2".to_string(),
+                "RFC 8422".to_string(),
+                "CWE-327".to_string(),
+            ],
             location,
             snippet,
             fingerprint,

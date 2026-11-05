@@ -137,15 +137,17 @@ impl ThreadRngVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "rng-misuse/thread-rng",
+            rule_id: "rng-misuse/thread-rng".to_string(),
             severity: Severity::Deny,
             message: "thread_rng is not suitable for keys or nonces".to_string(),
             attack: "ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated \
                      across process forks or VM snapshots, breaking uniqueness assumptions for \
-                     keys and nonces.",
+                     keys and nonces."
+                .to_string(),
             help: "Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and \
-                   nonces.",
-            references: &["Rust rand book: CSPRNGs", "CWE-338"],
+                   nonces."
+                .to_string(),
+            references: vec!["Rust rand book: CSPRNGs".to_string(), "CWE-338".to_string()],
             location,
             snippet,
             fingerprint,

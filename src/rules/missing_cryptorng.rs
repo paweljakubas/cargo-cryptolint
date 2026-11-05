@@ -144,15 +144,17 @@ impl MissingCryptoRngVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "rng-misuse/missing-cryptorng-bound",
+            rule_id: "rng-misuse/missing-cryptorng-bound".to_string(),
             severity: Severity::Warn,
             message: "RNG parameter lacks a CryptoRng bound".to_string(),
             attack: "A generic RNG bounded only by Rng or RngCore can be satisfied by a \
                      non-cryptographic RNG, leading to weak keys or nonces if callers pass a \
-                     predictable generator.",
+                     predictable generator."
+                .to_string(),
             help: "Add CryptoRng to the bound, for example R: Rng + CryptoRng or \
-                   R: RngCore + CryptoRng.",
-            references: &["Rust rand book: CSPRNGs", "CWE-338"],
+                   R: RngCore + CryptoRng."
+                .to_string(),
+            references: vec!["Rust rand book: CSPRNGs".to_string(), "CWE-338".to_string()],
             location,
             snippet,
             fingerprint,

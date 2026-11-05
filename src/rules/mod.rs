@@ -24,6 +24,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
 
 pub mod ffi_crypto;
 pub mod missing_cryptorng;
+pub mod pack;
 pub mod path_scan;
 pub mod pqc_readiness;
 pub mod predictable_nonce;
@@ -35,7 +36,7 @@ pub mod weak_hash;
 pub mod weak_rsa;
 
 pub trait Rule: Sync {
-    fn id(&self) -> &'static str;
+    fn id(&self) -> &str;
     fn default_severity(&self) -> Severity;
 
     fn standards(&self) -> &'static [&'static str] {

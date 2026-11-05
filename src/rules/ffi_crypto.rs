@@ -177,15 +177,17 @@ impl OpenSslFfiVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "ffi-crypto/openssl-weak-symbol",
+            rule_id: "ffi-crypto/openssl-weak-symbol".to_string(),
             severity: Severity::Warn,
             message: format!("OpenSSL/BoringSSL FFI call: {message}"),
             attack: "FFI crypto calls bypass Rust-level linting and policy enforcement. \
                      Weak or deprecated symbols can be introduced without review, and key \
-                     sizes or curves may not match organizational policy.",
+                     sizes or curves may not match organizational policy."
+                .to_string(),
             help: "Prefer vetted Rust crypto crates; if FFI is required, audit every symbol, \
-                   key size, and curve, and add an allowlist entry with justification.",
-            references: &["CWE-327", "NIST SP 800-131A Rev. 2"],
+                   key size, and curve, and add an allowlist entry with justification."
+                .to_string(),
+            references: vec!["CWE-327".to_string(), "NIST SP 800-131A Rev. 2".to_string()],
             location,
             snippet,
             fingerprint,

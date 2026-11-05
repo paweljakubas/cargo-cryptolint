@@ -33,12 +33,24 @@ pub fn run(cli: Cli) -> Result<u8> {
         config = Config::merge(policy_config, config);
     }
 
+    let rules_pack = cli
+        .rules_pack
+        .as_deref()
+        .map(rules::pack::RulesPack::load)
+        .transpose()?;
+    let pack_rules: Vec<_> = rules_pack
+        .as_ref()
+        .map(|pack| pack.rules())
+        .unwrap_or_default();
+    let pack_refs: Vec<&dyn rules::Rule> =
+        pack_rules.iter().map(|r| r as &dyn rules::Rule).collect();
+
     let baseline = cli
         .baseline
         .as_deref()
         .map(baseline::load_fingerprints)
         .transpose()?;
-    let outcome = engine::scan(&cli, &config, baseline.as_ref())?;
+    let outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref())?;
 
     if let Some(path) = &cli.write_baseline {
         let fingerprints: Vec<String> = outcome

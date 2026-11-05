@@ -116,17 +116,23 @@ impl ClassicalAlgorithmVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "pqc/classical-algorithm",
+            rule_id: "pqc/classical-algorithm".to_string(),
             severity: Severity::Warn,
             message: format!(
                 "Classical (pre-quantum) algorithm {name} may need a PQC migration plan"
             ),
-            attack: "Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve \
+            attack:
+                "Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve \
                      DH. NIST recommends migrating to PQC algorithms (ML-KEM, ML-DSA, SLH-DSA) \
-                     for long-term data.",
+                     for long-term data."
+                    .to_string(),
             help: "Audit usage and plan migration to ML-KEM for key establishment and \
-                   ML-DSA/SLH-DSA for signatures where the quantum threat matters.",
-            references: &["NIST PQC standardization", "CWE-1240"],
+                   ML-DSA/SLH-DSA for signatures where the quantum threat matters."
+                .to_string(),
+            references: vec![
+                "NIST PQC standardization".to_string(),
+                "CWE-1240".to_string(),
+            ],
             location,
             snippet,
             fingerprint,

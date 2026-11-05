@@ -31,12 +31,12 @@ pub struct Location {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Finding {
-    pub rule_id: &'static str,
+    pub rule_id: String,
     pub severity: Severity,
     pub message: String,
-    pub attack: &'static str,
-    pub help: &'static str,
-    pub references: &'static [&'static str],
+    pub attack: String,
+    pub help: String,
+    pub references: Vec<String>,
     pub location: Location,
     pub snippet: String,
     pub fingerprint: String,
@@ -57,12 +57,12 @@ fn is_false(value: &bool) -> bool {
 impl Default for Finding {
     fn default() -> Self {
         Self {
-            rule_id: "",
+            rule_id: String::new(),
             severity: Severity::Info,
             message: String::new(),
-            attack: "",
-            help: "",
-            references: &[],
+            attack: String::new(),
+            help: String::new(),
+            references: Vec::new(),
             location: Location {
                 path: PathBuf::new(),
                 line: 0,

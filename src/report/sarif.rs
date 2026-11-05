@@ -57,8 +57,8 @@ struct DriverProperties {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ReportingDescriptor {
-    id: &'static str,
-    name: &'static str,
+    id: String,
+    name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     short_description: Option<Message>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -88,7 +88,7 @@ struct Message {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Result {
-    rule_id: &'static str,
+    rule_id: String,
     level: &'static str,
     message: Message,
     locations: Vec<Location>,
@@ -143,9 +143,9 @@ struct Snippet {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ResultProperties {
-    attack: &'static str,
-    help: &'static str,
-    references: Vec<&'static str>,
+    attack: String,
+    help: String,
+    references: Vec<String>,
     standards: &'static [&'static str],
     #[serde(rename = "cargoCryptolint")]
     cargo_cryptolint: CargoCryptolintProperties,
@@ -174,8 +174,8 @@ pub fn render(outcome: &ScanOutcome) -> String {
     let rules: Vec<ReportingDescriptor> = rules::all()
         .iter()
         .map(|rule| ReportingDescriptor {
-            id: rule.id(),
-            name: rule.id(),
+            id: rule.id().to_string(),
+            name: rule.id().to_string(),
             short_description: None,
             properties: Some(RuleProperties {
                 standards: rule.standards(),
@@ -234,7 +234,7 @@ fn to_result(finding: &Finding, allowed: bool) -> Result {
     };
 
     Result {
-        rule_id: finding.rule_id,
+        rule_id: finding.rule_id.clone(),
         level: if allowed {
             "none"
         } else {
@@ -260,10 +260,10 @@ fn to_result(finding: &Finding, allowed: bool) -> Result {
         fingerprints,
         suppressions,
         properties: ResultProperties {
-            attack: finding.attack,
-            help: finding.help,
-            references: finding.references.to_vec(),
-            standards: rules::standards_for(finding.rule_id),
+            attack: finding.attack.clone(),
+            help: finding.help.clone(),
+            references: finding.references.clone(),
+            standards: rules::standards_for(&finding.rule_id),
             cargo_cryptolint: CargoCryptolintProperties {
                 schema_version: SCHEMA_VERSION,
                 allowed,
