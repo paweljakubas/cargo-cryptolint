@@ -149,6 +149,7 @@ impl ThreadRngVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

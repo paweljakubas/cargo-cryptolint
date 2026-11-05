@@ -37,17 +37,20 @@ pub fn run(cli: Cli) -> Result<u8> {
     if !cli.quiet {
         match cli.format {
             OutputFormat::Human => {
-                print!("{}", report::human::render(&outcome.findings));
+                print!(
+                    "{}",
+                    report::human::render(&outcome.findings, &outcome.allowed)
+                );
                 println!(
                     "scanned {} files, parsed {}, {} errors",
                     outcome.files_scanned, outcome.parsed, outcome.parse_errors
                 );
             }
             OutputFormat::Json => {
-                print!("{}", report::json::render(&outcome.findings, &outcome));
+                print!("{}", report::json::render(&outcome));
             }
             OutputFormat::Sarif => {
-                print!("{}", report::sarif::render(&outcome.findings));
+                print!("{}", report::sarif::render(&outcome));
             }
         }
     }

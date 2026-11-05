@@ -40,4 +40,42 @@ pub struct Finding {
     pub location: Location,
     pub snippet: String,
     pub fingerprint: String,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub allowed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_ticket: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_expires: Option<String>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
+}
+
+impl Default for Finding {
+    fn default() -> Self {
+        Self {
+            rule_id: "",
+            severity: Severity::Info,
+            message: String::new(),
+            attack: "",
+            help: "",
+            references: &[],
+            location: Location {
+                path: PathBuf::new(),
+                line: 0,
+                column: 0,
+                end_line: 0,
+                end_column: 0,
+            },
+            snippet: String::new(),
+            fingerprint: String::new(),
+            allowed: false,
+            allow_reason: None,
+            allow_ticket: None,
+            allow_expires: None,
+        }
+    }
 }

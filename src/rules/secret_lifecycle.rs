@@ -244,6 +244,7 @@ impl<'a, 'ast> LifecycleVisitor<'a, 'ast> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

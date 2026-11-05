@@ -156,6 +156,7 @@ impl MissingCryptoRngVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

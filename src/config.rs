@@ -137,6 +137,10 @@ impl Config {
     }
 
     pub fn is_allowed(&self, finding: &Finding) -> bool {
+        self.allowing_entry(finding).is_some()
+    }
+
+    pub fn allowing_entry(&self, finding: &Finding) -> Option<&AllowlistEntry> {
         let today = chrono::Local::now().date_naive();
 
         for entry in &self.allowlist {
@@ -155,10 +159,10 @@ impl Config {
                 }
             }
 
-            return true;
+            return Some(entry);
         }
 
-        false
+        None
     }
 }
 

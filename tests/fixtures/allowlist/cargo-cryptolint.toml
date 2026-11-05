@@ -1,0 +1,9 @@
+[rules]
+"weak-hash/md5" = "deny"
+
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/lib.rs"
+reason = "Legacy compatibility; tracked for removal"
+expires = "2027-12-31"
+ticket = "SEC-42"

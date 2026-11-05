@@ -86,6 +86,7 @@ impl PredictableNonceVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 

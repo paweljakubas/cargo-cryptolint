@@ -189,6 +189,7 @@ impl OpenSslFfiVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

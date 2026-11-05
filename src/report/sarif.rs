@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use crate::engine::ScanOutcome;
 use crate::finding::{Finding, Severity};
 use crate::rules;
 
@@ -67,7 +68,17 @@ struct Result {
     message: Message,
     locations: Vec<Location>,
     fingerprints: HashMap<&'static str, String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    suppressions: Option<Vec<Suppression>>,
     properties: ResultProperties,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Suppression {
+    kind: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    justification: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -111,6 +122,18 @@ struct ResultProperties {
     help: &'static str,
     references: Vec<&'static str>,
     standards: &'static [&'static str],
+    #[serde(default, skip_serializing_if = "is_false")]
+    allowed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allow_reason: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allow_ticket: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allow_expires: Option<String>,
+}
+
+fn is_false(value: &bool) -> bool {
+    !value
 }
 
 #[derive(Serialize)]
@@ -119,7 +142,7 @@ struct Invocation {
     execution_successful: bool,
 }
 
-pub fn render(findings: &[Finding]) -> String {
+pub fn render(outcome: &ScanOutcome) -> String {
     let rules: Vec<ReportingDescriptor> = rules::all()
         .iter()
         .map(|rule| ReportingDescriptor {
@@ -132,7 +155,12 @@ pub fn render(findings: &[Finding]) -> String {
         })
         .collect();
 
-    let results: Vec<Result> = findings.iter().map(to_result).collect();
+    let mut results: Vec<Result> = outcome
+        .findings
+        .iter()
+        .map(|f| to_result(f, false))
+        .collect();
+    results.extend(outcome.allowed.iter().map(|f| to_result(f, true)));
 
     let sarif = Sarif {
         schema: "https://json.schemastore.org/sarif-2.1.0.json",
@@ -155,13 +183,26 @@ pub fn render(findings: &[Finding]) -> String {
     serde_json::to_string_pretty(&sarif).expect("SARIF serialization should not fail")
 }
 
-fn to_result(finding: &Finding) -> Result {
+fn to_result(finding: &Finding, allowed: bool) -> Result {
     let mut fingerprints = HashMap::new();
     fingerprints.insert("blake3", finding.fingerprint.clone());
 
+    let suppressions = if allowed {
+        Some(vec![Suppression {
+            kind: "external",
+            justification: finding.allow_reason.clone(),
+        }])
+    } else {
+        None
+    };
+
     Result {
         rule_id: finding.rule_id,
-        level: level(finding.severity),
+        level: if allowed {
+            "none"
+        } else {
+            level(finding.severity)
+        },
         message: Message {
             text: finding.message.clone(),
         },
@@ -180,11 +221,16 @@ fn to_result(finding: &Finding) -> Result {
             },
         }],
         fingerprints,
+        suppressions,
         properties: ResultProperties {
             attack: finding.attack,
             help: finding.help,
             references: finding.references.to_vec(),
             standards: rules::standards_for(finding.rule_id),
+            allowed,
+            allow_reason: finding.allow_reason.clone(),
+            allow_ticket: finding.allow_ticket.clone(),
+            allow_expires: finding.allow_expires.clone(),
         },
     }
 }

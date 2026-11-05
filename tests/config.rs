@@ -28,8 +28,12 @@ fn discovers_config_beside_manifest() {
         .success()
         .stdout(contains("warning[weak-hash/md5]"))
         .stdout(contains("src/lib.rs"))
-        .stdout(contains("1 finding(s): 0 deny, 1 warn, 0 info"))
-        .stdout(contains("src/legacy.rs").not());
+        .stdout(contains("Allowed by policy"))
+        .stdout(contains("allowed[weak-hash/md5]"))
+        .stdout(contains("src/legacy.rs"))
+        .stdout(contains(
+            "1 finding(s): 0 deny, 1 warn, 0 info; 1 allowed by policy",
+        ));
 }
 
 #[test]

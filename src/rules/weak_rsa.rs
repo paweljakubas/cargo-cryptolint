@@ -242,6 +242,7 @@ impl RsaVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

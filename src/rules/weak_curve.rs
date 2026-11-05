@@ -147,6 +147,7 @@ impl WeakCurveVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            ..Default::default()
         });
     }
 }

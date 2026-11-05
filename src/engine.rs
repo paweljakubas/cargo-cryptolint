@@ -17,6 +17,7 @@ pub struct ScanOutcome {
     pub parsed: usize,
     pub parse_errors: usize,
     pub findings: Vec<Finding>,
+    pub allowed: Vec<Finding>,
 }
 
 pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> Result<ScanOutcome> {
@@ -26,6 +27,8 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
     let mut parsed = 0usize;
     let mut parse_errors = 0usize;
     let mut findings = Vec::new();
+    let mut findings_active = Vec::new();
+    let mut allowed = Vec::new();
 
     for file in &files {
         let source = match fs::read_to_string(&file.path) {
@@ -85,13 +88,28 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
         }
     }
 
-    findings.retain(|finding| !config.is_allowed(finding));
-
-    if let Some(baseline) = baseline {
-        findings.retain(|finding| !baseline.contains(&finding.fingerprint));
+    for finding in findings {
+        if let Some(entry) = config.allowing_entry(&finding) {
+            let mut allowed_finding = finding;
+            allowed_finding.allowed = true;
+            allowed_finding.allow_reason = entry.reason.clone();
+            allowed_finding.allow_ticket = entry.ticket.clone();
+            allowed_finding.allow_expires = entry.expires.clone();
+            allowed.push(allowed_finding);
+        } else if baseline.is_none_or(|set| !set.contains(&finding.fingerprint)) {
+            findings_active.push(finding);
+        }
     }
 
-    findings.sort_by(|left, right| {
+    findings_active.sort_by(|left, right| {
+        left.location
+            .path
+            .cmp(&right.location.path)
+            .then(left.location.line.cmp(&right.location.line))
+            .then(left.location.column.cmp(&right.location.column))
+            .then(left.rule_id.cmp(right.rule_id))
+    });
+    allowed.sort_by(|left, right| {
         left.location
             .path
             .cmp(&right.location.path)
@@ -104,7 +122,8 @@ pub fn scan(cli: &Cli, config: &Config, baseline: Option<&HashSet<String>>) -> R
         files_scanned: files.len(),
         parsed,
         parse_errors,
-        findings,
+        findings: findings_active,
+        allowed,
     })
 }
 

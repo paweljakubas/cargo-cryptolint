@@ -1,0 +1,9 @@
+[package]
+name = "allowlist-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+md5 = "0.7"

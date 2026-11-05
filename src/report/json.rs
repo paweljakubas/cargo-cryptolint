@@ -9,6 +9,7 @@ use crate::rules::standards_for;
 struct JsonReport {
     version: &'static str,
     findings: Vec<Value>,
+    allowed: Vec<Value>,
     summary: Summary,
 }
 
@@ -20,10 +21,35 @@ struct Summary {
     deny: usize,
     warn: usize,
     info: usize,
+    allowed: usize,
 }
 
-pub fn render(findings: &[Finding], outcome: &ScanOutcome) -> String {
-    let findings: Vec<Value> = findings
+pub fn render(outcome: &ScanOutcome) -> String {
+    let findings = serialize_findings(&outcome.findings);
+    let allowed = serialize_findings(&outcome.allowed);
+
+    let summary = Summary {
+        files_scanned: outcome.files_scanned,
+        parsed: outcome.parsed,
+        parse_errors: outcome.parse_errors,
+        deny: count(&findings, crate::finding::Severity::Deny),
+        warn: count(&findings, crate::finding::Severity::Warn),
+        info: count(&findings, crate::finding::Severity::Info),
+        allowed: allowed.len(),
+    };
+
+    let report = JsonReport {
+        version: env!("CARGO_PKG_VERSION"),
+        findings,
+        allowed,
+        summary,
+    };
+
+    serde_json::to_string_pretty(&report).expect("JSON serialization should not fail")
+}
+
+fn serialize_findings(findings: &[Finding]) -> Vec<Value> {
+    findings
         .iter()
         .map(|finding| {
             let mut value =
@@ -37,24 +63,7 @@ pub fn render(findings: &[Finding], outcome: &ScanOutcome) -> String {
             }
             value
         })
-        .collect();
-
-    let summary = Summary {
-        files_scanned: outcome.files_scanned,
-        parsed: outcome.parsed,
-        parse_errors: outcome.parse_errors,
-        deny: count(findings.as_slice(), crate::finding::Severity::Deny),
-        warn: count(findings.as_slice(), crate::finding::Severity::Warn),
-        info: count(findings.as_slice(), crate::finding::Severity::Info),
-    };
-
-    let report = JsonReport {
-        version: env!("CARGO_PKG_VERSION"),
-        findings,
-        summary,
-    };
-
-    serde_json::to_string_pretty(&report).expect("JSON serialization should not fail")
+        .collect()
 }
 
 fn count(findings: &[Value], severity: crate::finding::Severity) -> usize {
