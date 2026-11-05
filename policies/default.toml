@@ -9,4 +9,8 @@
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "rng-misuse/predictable-nonce" = "warn"
 "secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
 "pqc/classical-algorithm" = "warn"
+"ffi-crypto/openssl-weak-symbol" = "warn"

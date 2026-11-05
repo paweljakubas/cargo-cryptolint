@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{ItemEnum, ItemStruct, ItemUnion};
+use syn::{Attribute, ItemEnum, ItemStruct, ItemUnion};
 
 use crate::context::FileContext;
 use crate::finding::{Finding, Severity};
@@ -12,8 +12,14 @@ use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
 
 pub static INSECURE_DEBUG: InsecureDebug = InsecureDebug;
+pub static INSECURE_CLONE: InsecureClone = InsecureClone;
+pub static INSECURE_DISPLAY: InsecureDisplay = InsecureDisplay;
+pub static MISSING_ZEROIZE: MissingZeroize = MissingZeroize;
 
 pub struct InsecureDebug;
+pub struct InsecureClone;
+pub struct InsecureDisplay;
+pub struct MissingZeroize;
 
 impl Rule for InsecureDebug {
     fn id(&self) -> &'static str {
@@ -25,63 +31,169 @@ impl Rule for InsecureDebug {
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
-        let mut visitor = InsecureDebugVisitor {
-            context,
-            findings,
-            item_path: Vec::new(),
-            occurrences: HashMap::new(),
-        };
-
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Debug);
         visitor.visit_file(context.ast);
     }
 }
 
-struct InsecureDebugVisitor<'a, 'ast> {
+impl Rule for InsecureClone {
+    fn id(&self) -> &'static str {
+        "secret-lifecycle/insecure-clone"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Clone);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for InsecureDisplay {
+    fn id(&self) -> &'static str {
+        "secret-lifecycle/insecure-display"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Display);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for MissingZeroize {
+    fn id(&self) -> &'static str {
+        "secret-lifecycle/missing-zeroize"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Zeroize);
+        visitor.visit_file(context.ast);
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Check {
+    Debug,
+    Clone,
+    Display,
+    Zeroize,
+}
+
+impl Check {
+    fn trait_name(self) -> &'static str {
+        match self {
+            Check::Debug => "Debug",
+            Check::Clone => "Clone",
+            Check::Display => "Display",
+            Check::Zeroize => "Zeroize",
+        }
+    }
+
+    fn rule_id(self) -> &'static str {
+        match self {
+            Check::Debug => "secret-lifecycle/insecure-debug",
+            Check::Clone => "secret-lifecycle/insecure-clone",
+            Check::Display => "secret-lifecycle/insecure-display",
+            Check::Zeroize => "secret-lifecycle/missing-zeroize",
+        }
+    }
+
+    fn message(self, name: &str) -> String {
+        match self {
+            Check::Debug => {
+                format!("Type {name} derives Debug; secret-like types should not be logged")
+            }
+            Check::Clone => format!(
+                "Type {name} derives Clone; secret-like types should avoid implicit duplication"
+            ),
+            Check::Display => {
+                format!("Type {name} derives Display; secret-like types should not be printable")
+            }
+            Check::Zeroize => format!(
+                "Type {name} does not derive Zeroize or ZeroizeOnDrop; secret material may linger in memory"
+            ),
+        }
+    }
+
+    fn attack(self) -> &'static str {
+        match self {
+            Check::Debug | Check::Display => {
+                "Accidental logging or serialization of secret material can leak keys in logs, \
+                 crash reports, or telemetry."
+            }
+            Check::Clone => {
+                "Implicit Clone makes it easy to duplicate secret material, increasing the \
+                 surface area for leaks."
+            }
+            Check::Zeroize => {
+                "Without explicit zeroization, secret keys and seeds may remain in memory after \
+                 drop, readable by memory-dump or side-channel attacks."
+            }
+        }
+    }
+
+    fn help(self) -> &'static str {
+        match self {
+            Check::Debug => "Remove Debug or implement a redacted Debug manually.",
+            Check::Clone => "Avoid deriving Clone; use explicit, audited duplication if needed.",
+            Check::Display => "Do not implement Display for secret types; return a redacted label.",
+            Check::Zeroize => "Derive Zeroize or ZeroizeOnDrop, or call zeroize() in Drop.",
+        }
+    }
+
+    fn references(self) -> &'static [&'static str] {
+        match self {
+            Check::Debug => &["CWE-532", "CWE-319"],
+            Check::Clone => &["CWE-319"],
+            Check::Display => &["CWE-532", "CWE-319"],
+            Check::Zeroize => &["CWE-316"],
+        }
+    }
+}
+
+struct LifecycleVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
     findings: &'a mut Vec<Finding>,
     item_path: Vec<String>,
     occurrences: HashMap<(String, String), usize>,
+    check: Check,
 }
 
-impl InsecureDebugVisitor<'_, '_> {
-    fn is_secret_like(name: &str) -> bool {
-        let lower = name.to_lowercase();
-        lower.contains("secret")
-            || lower.contains("privatekey")
-            || lower.contains("privkey")
-            || lower.contains("password")
-            || lower.contains("seed")
-            || lower.contains("mnemonic")
+impl<'a, 'ast> LifecycleVisitor<'a, 'ast> {
+    fn new(context: &'a FileContext<'ast>, findings: &'a mut Vec<Finding>, check: Check) -> Self {
+        Self {
+            context,
+            findings,
+            item_path: Vec::new(),
+            occurrences: HashMap::new(),
+            check,
+        }
     }
 
-    fn derives_debug(attrs: &[syn::Attribute]) -> bool {
-        for attr in attrs {
-            if !attr.path().is_ident("derive") {
-                continue;
-            }
-            let Some(list) = attr.meta.require_list().ok() else {
-                continue;
-            };
-            if list
-                .tokens
-                .to_string()
-                .split(',')
-                .any(|part| part.trim() == "Debug")
-            {
-                return true;
-            }
-        }
-
-        false
-    }
-
-    fn check_item(&mut self, span: Span, name: &str, attrs: &[syn::Attribute]) {
-        if !Self::is_secret_like(name) {
+    fn check_item(&mut self, span: Span, name: &str, attrs: &[Attribute]) {
+        if !is_secret_like(name) {
             return;
         }
-        if !Self::derives_debug(attrs) {
+
+        let should_flag = match self.check {
+            Check::Zeroize => !derives(attrs, "Zeroize") && !derives(attrs, "ZeroizeOnDrop"),
+            _ => derives(attrs, self.check.trait_name()),
+        };
+
+        if !should_flag {
             return;
         }
+
         self.emit(span, name);
     }
 
@@ -114,7 +226,7 @@ impl InsecureDebugVisitor<'_, '_> {
         };
 
         let fingerprint = fingerprint(
-            "secret-lifecycle/insecure-debug",
+            self.check.rule_id(),
             self.context.package,
             self.context.path,
             &item_path,
@@ -123,14 +235,12 @@ impl InsecureDebugVisitor<'_, '_> {
         );
 
         self.findings.push(Finding {
-            rule_id: "secret-lifecycle/insecure-debug",
+            rule_id: self.check.rule_id(),
             severity: Severity::Warn,
-            message: format!("Type {name} derives Debug; secret-like types should not be logged"),
-            attack: "Accidental logging or serialization of secret material can leak keys in \
-                     logs, crash reports, or telemetry.",
-            help: "Remove Debug, implement a redacted Debug manually, or use zeroize/secrecy \
-                   patterns.",
-            references: &["CWE-532", "CWE-319"],
+            message: self.check.message(name),
+            attack: self.check.attack(),
+            help: self.check.help(),
+            references: self.check.references(),
             location,
             snippet,
             fingerprint,
@@ -138,7 +248,7 @@ impl InsecureDebugVisitor<'_, '_> {
     }
 }
 
-impl<'ast> Visit<'ast> for InsecureDebugVisitor<'_, 'ast> {
+impl<'ast> Visit<'ast> for LifecycleVisitor<'_, 'ast> {
     fn visit_item_struct(&mut self, node: &'ast ItemStruct) {
         self.item_path.push(format!("struct {}", node.ident));
         self.check_item(node.span(), &node.ident.to_string(), &node.attrs);
@@ -165,4 +275,35 @@ impl<'ast> Visit<'ast> for InsecureDebugVisitor<'_, 'ast> {
         syn::visit::visit_item_mod(self, node);
         self.item_path.pop();
     }
+}
+
+fn is_secret_like(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.contains("secret")
+        || lower.contains("privatekey")
+        || lower.contains("privkey")
+        || lower.contains("password")
+        || lower.contains("seed")
+        || lower.contains("mnemonic")
+}
+
+fn derives(attrs: &[Attribute], trait_name: &str) -> bool {
+    for attr in attrs {
+        if !attr.path().is_ident("derive") {
+            continue;
+        }
+        let Some(list) = attr.meta.require_list().ok() else {
+            continue;
+        };
+        if list
+            .tokens
+            .to_string()
+            .split(',')
+            .any(|part| part.trim() == trait_name)
+        {
+            return true;
+        }
+    }
+
+    false
 }
