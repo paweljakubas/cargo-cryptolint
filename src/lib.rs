@@ -34,6 +34,23 @@ pub fn run(cli: Cli) -> Result<u8> {
         .transpose()?;
     let outcome = engine::scan(&cli, &config, baseline.as_ref())?;
 
+    if let Some(path) = &cli.write_baseline {
+        let fingerprints: Vec<String> = outcome
+            .findings
+            .iter()
+            .map(|finding| finding.fingerprint.clone())
+            .collect();
+        baseline::write_fingerprints(path, &fingerprints)?;
+        if !cli.quiet {
+            println!(
+                "Wrote {} fingerprint(s) to {}",
+                fingerprints.len(),
+                path.display()
+            );
+        }
+        return Ok(0);
+    }
+
     if !cli.quiet {
         match cli.format {
             OutputFormat::Human => {

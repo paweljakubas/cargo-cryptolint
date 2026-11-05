@@ -45,6 +45,8 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format json
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif --baseline previous.sarif.json
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --baseline fingerprints.txt
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 
@@ -94,11 +96,14 @@ runs the scan as a PR gate, and uploads the SARIF output as an artifact.
     path: cargo-cryptolint.sarif
 ```
 
-For diff-only gating, store a baseline SARIF artifact and run:
+For diff-only gating, store a baseline and run:
 
 ```console
-$ cargo run -- --format sarif --baseline baseline/cargo-cryptolint.sarif
+$ cargo run -- --write-baseline baseline/cargo-cryptolint.baseline
+$ cargo run -- --baseline baseline/cargo-cryptolint.baseline
 ```
+
+SARIF baselines are also supported for compatibility.
 
 ## Development
 

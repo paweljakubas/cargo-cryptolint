@@ -23,9 +23,13 @@ pub struct Cli {
     #[arg(short, long, value_name = "PATH")]
     pub config: Option<PathBuf>,
 
-    /// Path to a previous SARIF run to use as a baseline. Only new findings are reported.
+    /// Path to a previous SARIF or fingerprint-per-line baseline. Only new findings are reported.
     #[arg(long, value_name = "PATH")]
     pub baseline: Option<PathBuf>,
+
+    /// Write fingerprints for the current active findings to a compact text baseline and exit.
+    #[arg(long, value_name = "PATH")]
+    pub write_baseline: Option<PathBuf>,
 
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]

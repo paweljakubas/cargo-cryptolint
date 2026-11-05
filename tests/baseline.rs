@@ -35,6 +35,105 @@ fn baseline_suppresses_known_findings() {
 }
 
 #[test]
+fn text_baseline_suppresses_known_findings() {
+    let baseline = NamedTempFile::new().expect("temp file");
+
+    let first = cryptolint()
+        .args(["--manifest-path", FIXTURE, "--format", "json", "--no-fail"])
+        .output()
+        .expect("first run should succeed");
+    let first_report: serde_json::Value =
+        serde_json::from_slice(&first.stdout).expect("valid json");
+    let fingerprints: Vec<String> = first_report["findings"]
+        .as_array()
+        .expect("findings array")
+        .iter()
+        .map(|f| {
+            f["fingerprint"]
+                .as_str()
+                .expect("fingerprint string")
+                .to_string()
+        })
+        .collect();
+
+    let mut text = String::from("# baseline\n");
+    for fp in &fingerprints {
+        text.push_str(fp);
+        text.push('\n');
+    }
+    fs::write(baseline.path(), text).expect("write baseline");
+
+    let second = cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "json",
+            "--baseline",
+            baseline.path().to_str().unwrap(),
+            "--no-fail",
+        ])
+        .output()
+        .expect("second run should succeed");
+
+    let second_report: serde_json::Value =
+        serde_json::from_slice(&second.stdout).expect("valid json");
+    assert!(
+        second_report["findings"]
+            .as_array()
+            .expect("findings array")
+            .is_empty()
+    );
+}
+
+#[test]
+fn write_baseline_creates_compact_fingerprint_file() {
+    let baseline = NamedTempFile::new().expect("temp file");
+
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--write-baseline",
+            baseline.path().to_str().unwrap(),
+            "--no-fail",
+        ])
+        .output()
+        .expect("write-baseline run should succeed");
+
+    let content = fs::read_to_string(baseline.path()).expect("read baseline");
+    assert!(content.contains("# cargo-cryptolint baseline"));
+    assert!(content.contains("One fingerprint per line"));
+    assert!(content.contains("blake3:"));
+    assert_eq!(
+        content.lines().filter(|l| l.starts_with("blake3:")).count(),
+        3
+    );
+
+    let second = cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "json",
+            "--baseline",
+            baseline.path().to_str().unwrap(),
+            "--no-fail",
+        ])
+        .output()
+        .expect("second run should succeed");
+
+    let second_report: serde_json::Value =
+        serde_json::from_slice(&second.stdout).expect("valid json");
+    assert!(
+        second_report["findings"]
+            .as_array()
+            .expect("findings array")
+            .is_empty()
+    );
+}
+
+#[test]
 fn baseline_reports_only_new_findings() {
     let baseline = NamedTempFile::new().expect("temp file");
 
