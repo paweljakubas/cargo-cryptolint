@@ -31,6 +31,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub write_baseline: Option<PathBuf>,
 
+    /// Policy file or built-in profile name to apply before project config.
+    #[arg(long, value_name = "PATH|NAME")]
+    pub policy: Option<String>,
+
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]
     pub init: bool,

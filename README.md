@@ -25,8 +25,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Rust source scanning via `syn` (workspace/package aware).
 - Rules: MD5, SHA-1, DES, RC4, RSA < 2048, deprecated curves, `thread_rng`
   for long-lived key material.
-- `cryptolint.toml` policy + profiles (`default`, `nist-sp-800-131a`,
-  `pqc-ready` stub).
+- `cargo-cryptolint.toml` project policy + reusable policy files/profiles
+  (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output.
@@ -47,6 +47,8 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format 
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif --baseline previous.sarif.json
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-baseline fingerprints.txt
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy my-org-crypto-policy.toml
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 
@@ -54,6 +56,33 @@ Generate a starter policy file:
 
 ```console
 $ cargo run -- --init
+```
+
+### Reusable policies
+
+Use `--policy <path>` to load a shared organizational policy, or `--policy
+<profile>` to select a built-in profile (`default`, `nist-sp-800-131a`,
+`pqc-ready`). Policies compose with `extends` and are merged with the project
+`cargo-cryptolint.toml`, so a central security team can publish defaults while
+individual projects add allowlist exceptions.
+
+```toml
+# my-org-crypto-policy.toml
+extends = "nist-sp-800-131a"
+
+[rules]
+"weak-hash/md5" = "warn"
+"rng-misuse/thread-rng" = "warn"
+
+[[allowlist]]
+rule = "rng-misuse/thread-rng"
+path = "benches/"
+reason = "Benchmark-only, not security sensitive"
+expires = "2026-12-31"
+```
+
+```console
+$ cargo cryptolint --policy my-org-crypto-policy.toml
 ```
 
 ## Installation

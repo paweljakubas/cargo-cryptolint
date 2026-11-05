@@ -1,0 +1,4 @@
+extends = "default"
+
+[rules]
+"secret-lifecycle/insecure-debug" = "deny"

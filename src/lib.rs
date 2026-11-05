@@ -10,7 +10,7 @@ pub mod report;
 pub mod rules;
 pub mod span;
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 
 use crate::cli::{Cli, OutputFormat};
 use crate::config::Config;
@@ -26,7 +26,13 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
-    let config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
+    let mut config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
+    if let Some(policy) = cli.policy.as_deref() {
+        let policy_config = Config::load_policy(policy)
+            .with_context(|| format!("cannot load policy '{policy}'"))?;
+        config = Config::merge(policy_config, config);
+    }
+
     let baseline = cli
         .baseline
         .as_deref()

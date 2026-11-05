@@ -1,0 +1,5 @@
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/lib.rs"
+reason = "Policy-level allowance"
+expires = "2099-12-31"

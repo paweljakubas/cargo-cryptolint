@@ -81,6 +81,8 @@ pub struct Config {
     pub rules: HashMap<String, RuleConfig>,
     #[serde(default)]
     pub allowlist: Vec<AllowlistEntry>,
+    #[serde(default)]
+    pub extends: Option<String>,
 }
 
 impl Config {
@@ -94,6 +96,26 @@ impl Config {
         }
 
         Ok(Self::default())
+    }
+
+    pub fn load_policy(name_or_path: &str) -> Result<Self> {
+        let (content, label): (std::borrow::Cow<'static, str>, String) =
+            if let Some(content) = builtin_policy(name_or_path) {
+                (
+                    std::borrow::Cow::Borrowed(content),
+                    name_or_path.to_string(),
+                )
+            } else {
+                let path = Path::new(name_or_path);
+                let content = fs::read_to_string(path)
+                    .with_context(|| format!("cannot read policy {}", path.display()))?;
+                (
+                    std::borrow::Cow::Owned(content),
+                    path.to_string_lossy().to_string(),
+                )
+            };
+
+        Self::from_source(&label, &content)
     }
 
     fn discover(manifest: Option<&Path>) -> Option<PathBuf> {
@@ -121,7 +143,36 @@ impl Config {
     fn from_file(path: &Path) -> Result<Self> {
         let content = fs::read_to_string(path)
             .with_context(|| format!("cannot read config {}", path.display()))?;
-        toml::from_str(&content).with_context(|| format!("cannot parse config {}", path.display()))
+        Self::from_source(&path.to_string_lossy(), &content)
+    }
+
+    fn from_source(label: &str, content: &str) -> Result<Self> {
+        let mut config: Config =
+            toml::from_str(content).with_context(|| format!("cannot parse config {label}"))?;
+
+        if let Some(parent) = config.extends.take() {
+            let parent_config = Self::load_policy(&parent)
+                .with_context(|| format!("cannot load parent policy '{parent}' for {label}"))?;
+            config = Self::merge(parent_config, config);
+        }
+
+        Ok(config)
+    }
+
+    pub fn merge(base: Config, override_: Config) -> Config {
+        let mut rules = base.rules;
+        for (rule, severity) in override_.rules {
+            rules.insert(rule, severity);
+        }
+
+        let mut allowlist = base.allowlist;
+        allowlist.extend(override_.allowlist);
+
+        Config {
+            rules,
+            allowlist,
+            extends: None,
+        }
     }
 
     pub fn is_enabled(&self, rule_id: &str) -> bool {
@@ -163,6 +214,15 @@ impl Config {
         }
 
         None
+    }
+}
+
+fn builtin_policy(name: &str) -> Option<&'static str> {
+    match name {
+        "default" => Some(include_str!("../policies/default.toml")),
+        "nist-sp-800-131a" => Some(include_str!("../policies/nist-sp-800-131a.toml")),
+        "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
+        _ => None,
     }
 }
 
