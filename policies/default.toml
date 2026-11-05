@@ -9,3 +9,4 @@
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "rng-misuse/predictable-nonce" = "warn"
 "secret-lifecycle/insecure-debug" = "warn"
+"pqc/classical-algorithm" = "warn"

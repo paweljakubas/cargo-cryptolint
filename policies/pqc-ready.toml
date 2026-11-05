@@ -13,6 +13,7 @@
 "rng-misuse/thread-rng" = "warn"
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "secret-lifecycle/insecure-debug" = "warn"
+"pqc/classical-algorithm" = "warn"
 
 # Future PQC migration rules (not yet implemented):
 # "pqc/classical-kem" = "warn"

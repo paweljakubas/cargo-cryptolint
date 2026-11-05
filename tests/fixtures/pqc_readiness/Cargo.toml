@@ -1,0 +1,10 @@
+[package]
+name = "pqc-readiness-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+rsa = "0.9"
+p256 = "0.13"
