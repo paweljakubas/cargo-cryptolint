@@ -18,11 +18,11 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.3.0)
+### Findings summary (v0.4.0)
 
 | Crate   | Files scanned | Deny | Warn | Rule |
 |---------|--------------|------|------|------|
-| prover  | 19           | 41   | 2    | `rng-misuse/thread-rng`, `secret-lifecycle/taint-exposure` |
+| prover  | 19           | 41   | 2    | `rng-misuse/thread-rng` (CR007), `secret-lifecycle/taint-exposure` (CR014) |
 | cli     | 10           | 0    | 0    | — |
 
 ### Observations
@@ -32,11 +32,13 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
   - `src/bin/benchmark_nova.rs` and `src/bin/benchmark_synthetic.rs` (benchmark binaries)
   - `src/lib.rs` (mostly test helper functions and property-based test setup)
   - `src/nifs.rs` and `src/norm.rs` (some internal randomness for tests/prototyping)
-- The 2 new warnings in v0.3.0 are `secret-lifecycle/taint-exposure` findings on
+- The 2 warnings are `secret-lifecycle/taint-exposure` (CR014) findings on
   `seed.clone()` in `src/sumcheck.rs:1819` and `src/sumcheck.rs:1858`.
 - No `weak-hash/*`, `weak-cipher/*`, `weak-rsa/*`, or `weak-curve/*` findings
   were reported. This matches expectations: `nova-slim` uses modern elliptic
   curves and hash functions.
+- v0.4.0 adds `short_id`, `confidence`, and suppression metadata to every
+  finding, but the raw counts are unchanged from v0.3.0.
 
 ### Recommended action
 
@@ -70,27 +72,29 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.3.0)
+### Findings summary (v0.4.0)
 
 | Crate                        | Files scanned | Deny | Warn | Rule |
 |------------------------------|--------------|------|------|------|
-| groth16-prover               | 26           | 1    | 0    | `rng-misuse/thread-rng` |
+| groth16-prover               | 26           | 1    | 0    | `rng-misuse/thread-rng` (CR007) |
 | clis/groth16                 | 9            | 0    | 0    | — |
-| clis/trusted-setup           | 21           | 31   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
+| clis/trusted-setup           | 21           | 31   | 1    | `rng-misuse/thread-rng` (CR007), `rng-misuse/missing-cryptorng-bound` (CR008) |
 | clis/trusted-setup/macros    | 1            | 0    | 0    | — |
 
 ### Observations
 
-- 32 `rng-misuse/thread-rng` findings are `rand::thread_rng()` calls.
+- 32 `rng-misuse/thread-rng` (CR007) findings are `rand::thread_rng()` calls.
 - `groth16-prover`: a single call in `src/bin/benchmark_large_circuit.rs`.
 - `clis/groth16` is clean: no cryptographic API misuse detected.
 - `trusted-setup`: 31 calls spread across ceremony/phase2 code, especially
   `src/backend.rs` (11), `src/ceremony.rs`, `src/phase2.rs`, `src/prover.rs`,
   and the CLI drivers.
-- `trusted-setup` also has one `rng-misuse/missing-cryptorng-bound` warning:
-  a generic RNG parameter that is not bounded by `CryptoRng`.
+- `trusted-setup` also has one `rng-misuse/missing-cryptorng-bound` (CR008)
+  warning: a generic RNG parameter that is not bounded by `CryptoRng`.
 - No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
   curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
+- v0.4.0 output includes `short_id`, `confidence`, and inline suppression
+  tracking, but counts remain the same as v0.3.0.
 
 ### Recommended action
 
@@ -102,12 +106,12 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 3. Consider adding an allowlist for test-only RNG usage with a short expiry and
   ticket reference.
 
-## Cross-repo totals (v0.3.0)
+## Cross-repo totals (v0.4.0)
 
 | Repository | Deny | Warn | Rules |
 |------------|------|------|-------|
-| nova-slim  | 41   | 2    | `rng-misuse/thread-rng`, `secret-lifecycle/taint-exposure` |
-| bls        | 32   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
+| nova-slim  | 41   | 2    | `rng-misuse/thread-rng` (CR007), `secret-lifecycle/taint-exposure` (CR014) |
+| bls        | 32   | 1    | `rng-misuse/thread-rng` (CR007), `rng-misuse/missing-cryptorng-bound` (CR008) |
 
 ## Tool improvement noted
 
