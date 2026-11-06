@@ -19,11 +19,14 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/insecure-display" => &["CWE-532", "CWE-319"],
         "secret-lifecycle/missing-zeroize" => &["CWE-316"],
         "secret-lifecycle/taint-exposure" => &["CWE-532", "CWE-319", "CWE-311"],
+        "secret-lifecycle/hardcoded-secret" => &["CWE-798", "CWE-259"],
+        "insecure-tls/weak-protocol" => &["RFC-8996", "BSI-TR-02102-2", "CWE-326"],
         _ => &[],
     }
 }
 
 pub mod ffi_crypto;
+pub mod hardcoded_secret;
 pub mod missing_cryptorng;
 pub mod pack;
 pub mod path_scan;
@@ -36,6 +39,7 @@ pub mod weak_cipher;
 pub mod weak_curve;
 pub mod weak_hash;
 pub mod weak_rsa;
+pub mod weak_tls;
 
 pub trait Rule: Sync {
     fn id(&self) -> &str;
@@ -64,6 +68,8 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &secret_lifecycle::INSECURE_DISPLAY,
         &secret_lifecycle::MISSING_ZEROIZE,
         &secret_taint::TAINT_EXPOSURE,
+        &hardcoded_secret::HARDCODED_SECRET,
+        &weak_tls::WEAK_TLS_PROTOCOL,
         &pqc_readiness::CLASSICAL_ALGORITHM,
         &ffi_crypto::OPENSSL_FFI,
     ];

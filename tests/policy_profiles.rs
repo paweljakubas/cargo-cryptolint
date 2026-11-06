@@ -1,0 +1,30 @@
+mod common;
+
+use common::cryptolint;
+use predicates::str::contains;
+
+const FIXTURE: &str = "tests/fixtures/weak_hash_md5/Cargo.toml";
+
+#[test]
+fn bsi_builtin_profile_resolves() {
+    cryptolint()
+        .args(["--manifest-path", FIXTURE, "--policy", "bsi", "--no-fail"])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}
+
+#[test]
+fn fips_140_3_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "fips-140-3",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}

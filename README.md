@@ -26,6 +26,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Mechanical auto-fix suggestions for safe replacements.
 - Secret taint analysis: detect when secret-typed values reach logging, serialization, cloning, or network sinks.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
+- New rules: hardcoded secrets and weak TLS/SSL protocols.
+- Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
@@ -49,6 +51,8 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format 
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy bsi
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy my-org-crypto-policy.toml
 $ cargo run -- --manifest-path tests/fixtures/rules_pack/Cargo.toml --rules-pack tests/fixtures/rules_pack/pack.toml
 $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --dry-run-fix

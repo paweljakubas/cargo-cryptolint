@@ -1,0 +1,22 @@
+# BSI (German Federal Office for Information Security) oriented policy.
+# Based on TR-02102-1 / TR-02102-2 recommendations.
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/thread-rng" = "deny"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"insecure-tls/weak-protocol" = "warn"
+"pqc/classical-algorithm" = "warn"
+"ffi-crypto/openssl-weak-symbol" = "warn"

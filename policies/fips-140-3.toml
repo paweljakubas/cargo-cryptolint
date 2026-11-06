@@ -1,0 +1,22 @@
+# FIPS 140-3 oriented policy.
+# Focuses on approved algorithms and deprecation of legacy primitives.
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"insecure-tls/weak-protocol" = "warn"
+"pqc/classical-algorithm" = "warn"
+"ffi-crypto/openssl-weak-symbol" = "warn"

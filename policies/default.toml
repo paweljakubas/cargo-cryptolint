@@ -12,5 +12,8 @@
 "secret-lifecycle/insecure-clone" = "warn"
 "secret-lifecycle/insecure-display" = "warn"
 "secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"insecure-tls/weak-protocol" = "warn"
 "pqc/classical-algorithm" = "warn"
 "ffi-crypto/openssl-weak-symbol" = "warn"

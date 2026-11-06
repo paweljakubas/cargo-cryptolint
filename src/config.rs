@@ -248,6 +248,8 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "default" => Some(include_str!("../policies/default.toml")),
         "nist-sp-800-131a" => Some(include_str!("../policies/nist-sp-800-131a.toml")),
         "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
+        "bsi" => Some(include_str!("../policies/bsi.toml")),
+        "fips-140-3" => Some(include_str!("../policies/fips-140-3.toml")),
         _ => None,
     }
 }
