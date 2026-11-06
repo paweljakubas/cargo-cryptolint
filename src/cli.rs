@@ -103,4 +103,8 @@ pub enum OutputFormat {
     Json,
     /// SARIF v2.1.0 JSON.
     Sarif,
+    /// CSV report with one row per finding.
+    Csv,
+    /// JUnit XML report with findings as test cases.
+    Junit,
 }

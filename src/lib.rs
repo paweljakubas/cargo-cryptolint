@@ -97,6 +97,12 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Sarif => {
                 print!("{}", report::sarif::render(&outcome));
             }
+            OutputFormat::Csv => {
+                print!("{}", report::csv::render(&outcome));
+            }
+            OutputFormat::Junit => {
+                print!("{}", report::junit::render(&outcome));
+            }
         }
     }
 

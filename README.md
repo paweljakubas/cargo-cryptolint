@@ -31,7 +31,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
-- Human, JSON, and SARIF output with a stable, versioned JSON schema.
+- Human, JSON, SARIF, CSV, and JUnit XML output with a stable, versioned JSON schema.
 
 ## Planned features
 
@@ -48,6 +48,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format json
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format csv
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format junit
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format sarif --baseline previous.sarif.json
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --baseline fingerprints.txt
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-baseline fingerprints.txt
@@ -231,7 +233,8 @@ JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
 [`schemas/cargo-cryptolint-report-0.4.0.json`](schemas/cargo-cryptolint-report-0.4.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
-remains compatible with generic SARIF consumers.
+remains compatible with generic SARIF consumers. CSV and JUnit XML output are
+also available for spreadsheet and CI consumption.
 
 ## Development
 
