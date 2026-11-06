@@ -1,0 +1,8 @@
+[rules]
+"rng-misuse/thread-rng" = "deny"
+
+[context.tests]
+"rng-misuse/thread-rng" = "warn"
+
+[context.benches]
+"rng-misuse/thread-rng" = "warn"

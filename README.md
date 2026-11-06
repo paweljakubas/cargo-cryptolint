@@ -25,6 +25,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - External TOML rule packs for organization-specific or experimental rules.
 - Mechanical auto-fix suggestions for safe replacements.
 - Secret taint analysis: detect when secret-typed values reach logging, serialization, cloning, or network sinks.
+- Context-aware severity: different rule severities for production, tests, benches, and examples.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
@@ -140,6 +141,27 @@ Currently supported:
 - RSA key size literals below 2048 → `2048`
 
 Fixes are attached to findings in JSON/SARIF output under `fixes`.
+
+### Context-aware severity
+
+Different parts of a codebase can have different risk profiles. Use the
+`[context]` tables in `cargo-cryptolint.toml` to downgrade (or upgrade)
+severity for tests, benches, examples, or production code.
+
+```toml
+[rules]
+"rng-misuse/thread-rng" = "deny"
+
+[context.tests]
+"rng-misuse/thread-rng" = "warn"
+
+[context.benches]
+"rng-misuse/thread-rng" = "warn"
+```
+
+Context is determined from the file path: `tests/`, `benches/`, `examples/`,
+and everything else is treated as `production`. Scan test/bench files with
+`--include-tests`.
 
 ## Installation
 

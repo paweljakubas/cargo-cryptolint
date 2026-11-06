@@ -76,11 +76,25 @@ pub struct AllowlistEntry {
 }
 
 #[derive(Debug, Default, Deserialize)]
+pub struct ContextConfig {
+    #[serde(default)]
+    pub production: HashMap<String, RuleConfig>,
+    #[serde(default)]
+    pub tests: HashMap<String, RuleConfig>,
+    #[serde(default)]
+    pub benches: HashMap<String, RuleConfig>,
+    #[serde(default)]
+    pub examples: HashMap<String, RuleConfig>,
+}
+
+#[derive(Debug, Default, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub rules: HashMap<String, RuleConfig>,
     #[serde(default)]
     pub allowlist: Vec<AllowlistEntry>,
+    #[serde(default)]
+    pub context: ContextConfig,
     #[serde(default)]
     pub extends: Option<String>,
 }
@@ -171,8 +185,20 @@ impl Config {
         Config {
             rules,
             allowlist,
+            context: merge_context(base.context, override_.context),
             extends: None,
         }
+    }
+
+    pub fn context_severity(&self, rule_id: &str, context: &str) -> Option<Severity> {
+        let map = match context {
+            "production" => &self.context.production,
+            "tests" => &self.context.tests,
+            "benches" => &self.context.benches,
+            "examples" => &self.context.examples,
+            _ => return None,
+        };
+        map.get(rule_id).copied().map(RuleConfig::to_severity)
     }
 
     pub fn is_enabled(&self, rule_id: &str) -> bool {
@@ -224,6 +250,14 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
         _ => None,
     }
+}
+
+fn merge_context(mut base: ContextConfig, override_: ContextConfig) -> ContextConfig {
+    base.production.extend(override_.production);
+    base.tests.extend(override_.tests);
+    base.benches.extend(override_.benches);
+    base.examples.extend(override_.examples);
+    base
 }
 
 fn path_matches(pattern: &str, path: &str) -> bool {

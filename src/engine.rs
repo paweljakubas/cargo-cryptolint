@@ -112,6 +112,12 @@ pub fn scan(
                     finding.severity = severity;
                 }
             }
+            for finding in &mut findings[start..] {
+                let ctx = classify_context(&finding.location.path);
+                if let Some(severity) = config.context_severity(finding.rule_id.as_str(), ctx) {
+                    finding.severity = severity;
+                }
+            }
         }
     }
 
@@ -153,6 +159,20 @@ pub fn scan(
         allowed,
         extra_rules: extra_rule_summaries,
     })
+}
+
+fn classify_context(path: &Path) -> &'static str {
+    let path_str = path.to_string_lossy();
+    if path_str.starts_with("tests/") || path_str.contains("/tests/") {
+        return "tests";
+    }
+    if path_str.starts_with("benches/") || path_str.contains("/benches/") {
+        return "benches";
+    }
+    if path_str.starts_with("examples/") || path_str.contains("/examples/") {
+        return "examples";
+    }
+    "production"
 }
 
 fn resolve_manifest(path: &Path, explicit: Option<&Path>) -> Result<Option<PathBuf>> {
