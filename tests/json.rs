@@ -21,6 +21,7 @@ fn json_output_contains_expected_fields() {
     assert!(stdout.contains("\"findings\""));
     assert!(stdout.contains("\"allowed\""));
     assert!(stdout.contains("\"rule_id\": \"weak-hash/md5\""));
+    assert!(stdout.contains("\"short_id\": \"CR001\""));
     assert!(stdout.contains("\"severity\": \"deny\""));
     assert!(stdout.contains("\"confidence\": \"high\""));
     assert!(stdout.contains("\"summary\""));

@@ -1,6 +1,30 @@
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
 
+pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
+    match rule_id {
+        "weak-hash/md5" => Some("CR001"),
+        "weak-hash/sha1" => Some("CR002"),
+        "weak-cipher/des" => Some("CR003"),
+        "weak-cipher/rc4" => Some("CR004"),
+        "weak-rsa/key-size" => Some("CR005"),
+        "weak-curve/unsafe-curve" => Some("CR006"),
+        "rng-misuse/thread-rng" => Some("CR007"),
+        "rng-misuse/missing-cryptorng-bound" => Some("CR008"),
+        "rng-misuse/predictable-nonce" => Some("CR009"),
+        "secret-lifecycle/insecure-debug" => Some("CR010"),
+        "secret-lifecycle/insecure-clone" => Some("CR011"),
+        "secret-lifecycle/insecure-display" => Some("CR012"),
+        "secret-lifecycle/missing-zeroize" => Some("CR013"),
+        "secret-lifecycle/taint-exposure" => Some("CR014"),
+        "secret-lifecycle/hardcoded-secret" => Some("CR015"),
+        "insecure-tls/weak-protocol" => Some("CR016"),
+        "pqc/classical-algorithm" => Some("CR017"),
+        "ffi-crypto/openssl-weak-symbol" => Some("CR018"),
+        _ => None,
+    }
+}
+
 pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     match rule_id {
         "weak-hash/md5" => &["NIST-SP-800-131A", "RFC-6151", "CWE-327"],
@@ -47,6 +71,10 @@ pub trait Rule: Sync {
 
     fn confidence(&self) -> Confidence {
         Confidence::Medium
+    }
+
+    fn short_id(&self) -> &str {
+        short_id_for(self.id()).unwrap_or_else(|| self.id())
     }
 
     fn standards(&self) -> &'static [&'static str] {

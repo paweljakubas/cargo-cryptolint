@@ -17,6 +17,7 @@ use crate::suppression::SuppressionSet;
 #[derive(Debug)]
 pub struct RuleSummary {
     pub id: String,
+    pub short_id: String,
     pub default_severity: Severity,
     pub standards: &'static [&'static str],
 }
@@ -45,6 +46,7 @@ pub fn scan(
         .iter()
         .map(|rule| RuleSummary {
             id: rule.id().to_string(),
+            short_id: rule.short_id().to_string(),
             default_severity: rule.default_severity(),
             standards: rule.standards(),
         })
@@ -225,6 +227,7 @@ fn scan_file(
                 finding.severity = severity;
             }
             finding.confidence = rule.confidence();
+            finding.short_id = rule.short_id().to_string();
         }
     }
 

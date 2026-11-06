@@ -12,6 +12,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = confidence: high
+     = short id: CR002
      = fingerprint: blake3:4b2aef0d25372608f971359663a8cbab
 
 error[weak-hash/sha1]: SHA-1 is cryptographically broken
@@ -24,6 +25,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = confidence: high
+     = short id: CR002
      = fingerprint: blake3:0bdd880af26a46cee92a7d92f9a5a143
 
 error[weak-hash/sha1]: SHA-1 is cryptographically broken
@@ -36,6 +38,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = confidence: high
+     = short id: CR002
      = fingerprint: blake3:0e2b8f3c2046e6c9e129ac18153650bb
 
 3 finding(s): 3 deny, 0 warn, 0 info

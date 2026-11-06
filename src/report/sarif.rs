@@ -69,6 +69,7 @@ struct ReportingDescriptor {
 #[serde(rename_all = "camelCase")]
 struct RuleProperties {
     standards: &'static [&'static str],
+    short_id: String,
     #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
     cargo_cryptolint: Option<RuleCargoProperties>,
 }
@@ -156,6 +157,7 @@ struct ResultProperties {
 #[serde(rename_all = "camelCase")]
 struct CargoCryptolintProperties {
     schema_version: &'static str,
+    short_id: String,
     allowed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_reason: Option<String>,
@@ -175,20 +177,33 @@ struct Invocation {
 }
 
 pub fn render(outcome: &ScanOutcome) -> String {
-    let rules: Vec<ReportingDescriptor> = rules::all()
+    let mut rules: Vec<ReportingDescriptor> = rules::all()
         .iter()
         .map(|rule| ReportingDescriptor {
             id: rule.id().to_string(),
-            name: rule.id().to_string(),
+            name: rule.short_id().to_string(),
             short_description: None,
             properties: Some(RuleProperties {
                 standards: rule.standards(),
+                short_id: rule.short_id().to_string(),
                 cargo_cryptolint: Some(RuleCargoProperties {
                     schema_version: SCHEMA_VERSION,
                 }),
             }),
         })
         .collect();
+    rules.extend(outcome.extra_rules.iter().map(|rule| ReportingDescriptor {
+        id: rule.id.clone(),
+        name: rule.short_id.clone(),
+        short_description: None,
+        properties: Some(RuleProperties {
+            standards: rule.standards,
+            short_id: rule.short_id.clone(),
+            cargo_cryptolint: Some(RuleCargoProperties {
+                schema_version: SCHEMA_VERSION,
+            }),
+        }),
+    }));
 
     let mut results: Vec<Result> = outcome
         .findings
@@ -277,6 +292,7 @@ fn to_result(finding: &Finding, allowed: bool, suppressed: bool) -> Result {
             confidence: confidence_label(finding.confidence),
             cargo_cryptolint: CargoCryptolintProperties {
                 schema_version: SCHEMA_VERSION,
+                short_id: finding.short_id.clone(),
                 allowed,
                 allow_reason: finding.allow_reason.clone(),
                 allow_ticket: finding.allow_ticket.clone(),

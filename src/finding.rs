@@ -47,6 +47,7 @@ pub struct Fix {
 #[derive(Debug, Clone, Serialize)]
 pub struct Finding {
     pub rule_id: String,
+    pub short_id: String,
     pub severity: Severity,
     pub confidence: Confidence,
     pub message: String,
@@ -82,6 +83,7 @@ impl Default for Finding {
     fn default() -> Self {
         Self {
             rule_id: String::new(),
+            short_id: String::new(),
             severity: Severity::Info,
             confidence: Confidence::Medium,
             message: String::new(),

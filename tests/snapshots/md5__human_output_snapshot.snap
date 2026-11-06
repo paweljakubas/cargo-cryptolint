@@ -12,6 +12,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3; never use MD5 for authentication or integrity.
      = refs: NIST SP 800-131A Rev. 2, RFC 6151, CWE-327
      = confidence: high
+     = short id: CR001
      = fingerprint: blake3:d1a983ac3a5cd2e5ff4bbfb34304bc54
 
 error[weak-hash/md5]: MD5 is cryptographically broken
@@ -24,6 +25,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3; never use MD5 for authentication or integrity.
      = refs: NIST SP 800-131A Rev. 2, RFC 6151, CWE-327
      = confidence: high
+     = short id: CR001
      = fingerprint: blake3:1a0e7f0cadac64987e6ca53407e1340a
 
 error[weak-hash/md5]: MD5 is cryptographically broken
@@ -36,6 +38,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3; never use MD5 for authentication or integrity.
      = refs: NIST SP 800-131A Rev. 2, RFC 6151, CWE-327
      = confidence: high
+     = short id: CR001
      = fingerprint: blake3:81910b1c2e8abfc92901f912f8858e8e
 
 3 finding(s): 3 deny, 0 warn, 0 info

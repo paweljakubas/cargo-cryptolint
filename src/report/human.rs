@@ -111,6 +111,10 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         confidence_label(finding.confidence)
     ));
 
+    if !finding.short_id.is_empty() {
+        output.push_str(&format!("     = short id: {}\n", finding.short_id));
+    }
+
     if let Some(reason) = &finding.allow_reason {
         output.push_str(&format!("     = allow reason: {reason}\n"));
     }

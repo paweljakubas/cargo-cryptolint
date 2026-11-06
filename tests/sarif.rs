@@ -18,6 +18,7 @@ fn sarif_output_contains_expected_fields() {
     assert!(stdout.contains("\"version\": \"2.1.0\""));
     assert!(stdout.contains("\"tool\""));
     assert!(stdout.contains("\"ruleId\": \"weak-hash/md5\""));
+    assert!(stdout.contains("\"shortId\": \"CR001\""));
     assert!(stdout.contains("\"level\": \"error\""));
     assert!(stdout.contains("\"uri\": \"src/lib.rs\""));
     assert!(stdout.contains("\"startLine\": 4"));

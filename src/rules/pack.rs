@@ -26,6 +26,8 @@ pub struct RulesPack {
 #[derive(Debug, Clone, Deserialize)]
 pub struct PackRuleEntry {
     pub id: String,
+    #[serde(default = "default_short_id")]
+    pub short_id: String,
     #[serde(default = "default_severity")]
     pub severity: PackSeverity,
     #[serde(default = "default_confidence")]
@@ -62,6 +64,10 @@ fn default_severity() -> PackSeverity {
 
 fn default_confidence() -> PackConfidence {
     PackConfidence::Medium
+}
+
+fn default_short_id() -> String {
+    String::new()
 }
 
 impl PackSeverity {
@@ -112,6 +118,11 @@ impl RulesPack {
             .iter()
             .map(|entry| PackRule {
                 id: entry.id.clone(),
+                short_id: if entry.short_id.is_empty() {
+                    entry.id.clone()
+                } else {
+                    entry.short_id.clone()
+                },
                 severity: entry.severity.to_severity(),
                 confidence: entry.confidence.to_confidence(),
                 message: entry.message.clone(),
@@ -126,6 +137,7 @@ impl RulesPack {
 
 pub struct PackRule {
     id: String,
+    short_id: String,
     severity: Severity,
     confidence: Confidence,
     message: String,
@@ -146,6 +158,10 @@ impl Rule for PackRule {
 
     fn confidence(&self) -> Confidence {
         self.confidence
+    }
+
+    fn short_id(&self) -> &str {
+        &self.short_id
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

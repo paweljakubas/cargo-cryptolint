@@ -8,6 +8,24 @@ use serde::Deserialize;
 use crate::finding::{Finding, Severity};
 use crate::rules;
 
+fn normalize_rule_key(key: &str) -> String {
+    if key.contains('/') || rules::all().iter().any(|rule| rule.id() == key) {
+        return key.to_string();
+    }
+    for rule in rules::all() {
+        if rule.short_id() == key {
+            return rule.id().to_string();
+        }
+    }
+    key.to_string()
+}
+
+fn normalize_rule_map(map: HashMap<String, RuleConfig>) -> HashMap<String, RuleConfig> {
+    map.into_iter()
+        .map(|(key, value)| (normalize_rule_key(&key), value))
+        .collect()
+}
+
 pub fn default_toml() -> String {
     let mut lines = vec![
         "# cargo-cryptolint policy file".to_string(),
@@ -163,6 +181,15 @@ impl Config {
     fn from_source(label: &str, content: &str) -> Result<Self> {
         let mut config: Config =
             toml::from_str(content).with_context(|| format!("cannot parse config {label}"))?;
+
+        config.rules = normalize_rule_map(config.rules);
+        config.context.production = normalize_rule_map(config.context.production);
+        config.context.tests = normalize_rule_map(config.context.tests);
+        config.context.benches = normalize_rule_map(config.context.benches);
+        config.context.examples = normalize_rule_map(config.context.examples);
+        for entry in &mut config.allowlist {
+            entry.rule = normalize_rule_key(&entry.rule);
+        }
 
         if let Some(parent) = config.extends.take() {
             let parent_config = Self::load_policy(&parent)

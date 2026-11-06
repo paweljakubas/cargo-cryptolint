@@ -12,6 +12,7 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = confidence: high
+     = short id: CR007
      = fingerprint: blake3:e0569f06cda23a990ac2dba44731553a
 
 error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
@@ -24,6 +25,7 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = confidence: high
+     = short id: CR007
      = fingerprint: blake3:4322634c4d54faf6a26dbd05b29377fc
 
 error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
@@ -36,6 +38,7 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = confidence: high
+     = short id: CR007
      = fingerprint: blake3:a2da3094fccc873c3f0c385e3ad66cf1
 
 3 finding(s): 3 deny, 0 warn, 0 info

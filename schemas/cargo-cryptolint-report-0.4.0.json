@@ -68,10 +68,13 @@
   "definitions": {
     "ruleMetadata": {
       "type": "object",
-      "required": ["id", "default_severity", "standards"],
+      "required": ["id", "short_id", "default_severity", "standards"],
       "additionalProperties": false,
       "properties": {
         "id": {
+          "type": "string"
+        },
+        "short_id": {
           "type": "string"
         },
         "default_severity": {
@@ -90,6 +93,7 @@
       "type": "object",
       "required": [
         "rule_id",
+        "short_id",
         "severity",
         "confidence",
         "message",
@@ -104,6 +108,9 @@
       "additionalProperties": false,
       "properties": {
         "rule_id": {
+          "type": "string"
+        },
+        "short_id": {
           "type": "string"
         },
         "severity": {

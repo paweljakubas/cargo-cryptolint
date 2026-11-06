@@ -28,6 +28,7 @@ struct Metadata {
 #[derive(Serialize)]
 struct RuleMetadata {
     id: String,
+    short_id: String,
     default_severity: &'static str,
     standards: &'static [&'static str],
 }
@@ -53,12 +54,14 @@ pub fn render(outcome: &ScanOutcome) -> String {
         .iter()
         .map(|rule| RuleMetadata {
             id: rule.id().to_string(),
+            short_id: rule.short_id().to_string(),
             default_severity: severity_label(rule.default_severity()),
             standards: rule.standards(),
         })
         .collect();
     rules.extend(outcome.extra_rules.iter().map(|rule| RuleMetadata {
         id: rule.id.clone(),
+        short_id: rule.short_id.clone(),
         default_severity: severity_label(rule.default_severity),
         standards: rule.standards,
     }));
