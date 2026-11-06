@@ -18,20 +18,22 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.2.0)
+### Findings summary (v0.3.0)
 
 | Crate   | Files scanned | Deny | Warn | Rule |
 |---------|--------------|------|------|------|
-| prover  | 19           | 41   | 0    | `rng-misuse/thread-rng` |
+| prover  | 19           | 41   | 2    | `rng-misuse/thread-rng`, `secret-lifecycle/taint-exposure` |
 | cli     | 10           | 0    | 0    | — |
 
 ### Observations
 
-- All 41 findings are `rand::thread_rng()` calls in the `prover` crate.
+- All 41 deny findings are `rand::thread_rng()` calls in the `prover` crate.
 - The calls are concentrated in:
   - `src/bin/benchmark_nova.rs` and `src/bin/benchmark_synthetic.rs` (benchmark binaries)
   - `src/lib.rs` (mostly test helper functions and property-based test setup)
   - `src/nifs.rs` and `src/norm.rs` (some internal randomness for tests/prototyping)
+- The 2 new warnings in v0.3.0 are `secret-lifecycle/taint-exposure` findings on
+  `seed.clone()` in `src/sumcheck.rs:1819` and `src/sumcheck.rs:1858`.
 - No `weak-hash/*`, `weak-cipher/*`, `weak-rsa/*`, or `weak-curve/*` findings
   were reported. This matches expectations: `nova-slim` uses modern elliptic
   curves and hash functions.
@@ -68,11 +70,12 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.2.0)
+### Findings summary (v0.3.0)
 
 | Crate                        | Files scanned | Deny | Warn | Rule |
 |------------------------------|--------------|------|------|------|
 | groth16-prover               | 26           | 1    | 0    | `rng-misuse/thread-rng` |
+| clis/groth16                 | 9            | 0    | 0    | — |
 | clis/trusted-setup           | 21           | 31   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
 | clis/trusted-setup/macros    | 1            | 0    | 0    | — |
 
@@ -80,6 +83,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 
 - 32 `rng-misuse/thread-rng` findings are `rand::thread_rng()` calls.
 - `groth16-prover`: a single call in `src/bin/benchmark_large_circuit.rs`.
+- `clis/groth16` is clean: no cryptographic API misuse detected.
 - `trusted-setup`: 31 calls spread across ceremony/phase2 code, especially
   `src/backend.rs` (11), `src/ceremony.rs`, `src/phase2.rs`, `src/prover.rs`,
   and the CLI drivers.
@@ -98,11 +102,11 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 3. Consider adding an allowlist for test-only RNG usage with a short expiry and
   ticket reference.
 
-## Cross-repo totals (v0.2.0)
+## Cross-repo totals (v0.3.0)
 
 | Repository | Deny | Warn | Rules |
 |------------|------|------|-------|
-| nova-slim  | 41   | 0    | `rng-misuse/thread-rng` |
+| nova-slim  | 41   | 2    | `rng-misuse/thread-rng`, `secret-lifecycle/taint-exposure` |
 | bls        | 32   | 1    | `rng-misuse/thread-rng`, `rng-misuse/missing-cryptorng-bound` |
 
 ## Tool improvement noted
