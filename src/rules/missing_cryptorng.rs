@@ -7,6 +7,7 @@ use syn::{GenericParam, ImplItemFn, ItemFn, Signature, Type, TypeParamBound, Whe
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -26,6 +27,10 @@ impl Rule for MissingCryptoRngBound {
 
     fn confidence(&self) -> Confidence {
         Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Signature])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

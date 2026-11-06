@@ -7,6 +7,7 @@ use syn::{Expr, ExprAssign, ExprLit, ExprMethodCall, ItemFn, Lit, Local, Pat};
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -26,6 +27,14 @@ impl Rule for PredictableNonce {
 
     fn confidence(&self) -> Confidence {
         Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::Local,
+            NodeInterest::ExprAssign,
+            NodeInterest::ExprMethodCall,
+        ])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

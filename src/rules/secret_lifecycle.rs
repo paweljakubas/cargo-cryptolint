@@ -7,6 +7,7 @@ use syn::{Attribute, ItemEnum, ItemStruct, ItemUnion};
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -30,6 +31,14 @@ impl Rule for InsecureDebug {
         Severity::Warn
     }
 
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
+    }
+
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = LifecycleVisitor::new(context, findings, Check::Debug);
         visitor.visit_file(context.ast);
@@ -43,6 +52,14 @@ impl Rule for InsecureClone {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -60,6 +77,14 @@ impl Rule for InsecureDisplay {
         Severity::Warn
     }
 
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
+    }
+
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = LifecycleVisitor::new(context, findings, Check::Display);
         visitor.visit_file(context.ast);
@@ -73,6 +98,14 @@ impl Rule for MissingZeroize {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

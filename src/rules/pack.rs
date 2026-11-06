@@ -8,8 +8,11 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::{ItemUse, Path, UseTree};
 
+use std::borrow::Cow;
+
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Location, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -162,6 +165,13 @@ impl Rule for PackRule {
 
     fn short_id(&self) -> &str {
         &self.short_id
+    }
+
+    fn interests(&self) -> Cow<'static, [NodeInterest]> {
+        match &self.matches {
+            PackMatch::Path { .. } => Cow::Borrowed(&[NodeInterest::Path]),
+            PackMatch::Regex { .. } => Cow::Borrowed(&[NodeInterest::Any]),
+        }
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

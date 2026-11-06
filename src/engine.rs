@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use rayon::prelude::*;
+use syn::visit::Visit;
 
 use crate::cli::Cli;
 use crate::config::Config;
@@ -11,7 +12,7 @@ use crate::context::FileContext;
 use crate::discovery::{self, DiscoveredFile};
 use crate::finding::{Finding, Severity};
 use crate::rules;
-use crate::rules::Rule;
+use crate::rules::{NodeInterest, Rule};
 use crate::suppression::SuppressionSet;
 
 #[derive(Debug)]
@@ -208,10 +209,15 @@ fn scan_file(
         dependencies: file.dependencies.as_ref(),
     };
 
+    let present = PresentNodes::collect(&ast);
     let mut findings = Vec::new();
 
     for rule in rules {
         if !config.is_enabled(rule.id()) {
+            continue;
+        }
+
+        if !present.matches(rule.interests().as_ref()) {
             continue;
         }
 
@@ -308,4 +314,95 @@ fn resolve_manifest(path: &Path, explicit: Option<&Path>) -> Result<Option<PathB
     }
 
     Ok(Some(manifest))
+}
+
+#[derive(Debug, Default)]
+struct PresentNodes {
+    path: bool,
+    expr_call: bool,
+    expr_method_call: bool,
+    local: bool,
+    expr_assign: bool,
+    signature: bool,
+    item_struct: bool,
+    item_enum: bool,
+    item_union: bool,
+}
+
+impl PresentNodes {
+    fn collect(file: &syn::File) -> Self {
+        let mut collector = Self::default();
+        collector.visit_file(file);
+        collector
+    }
+
+    fn matches(&self, interests: &[NodeInterest]) -> bool {
+        if interests.is_empty() {
+            return true;
+        }
+        for interest in interests.iter() {
+            match interest {
+                NodeInterest::Any => return true,
+                NodeInterest::Path if self.path => return true,
+                NodeInterest::ExprCall if self.expr_call => return true,
+                NodeInterest::ExprMethodCall if self.expr_method_call => return true,
+                NodeInterest::Local if self.local => return true,
+                NodeInterest::ExprAssign if self.expr_assign => return true,
+                NodeInterest::Signature if self.signature => return true,
+                NodeInterest::ItemStruct if self.item_struct => return true,
+                NodeInterest::ItemEnum if self.item_enum => return true,
+                NodeInterest::ItemUnion if self.item_union => return true,
+                _ => {}
+            }
+        }
+        false
+    }
+}
+
+impl<'ast> Visit<'ast> for PresentNodes {
+    fn visit_path(&mut self, _node: &'ast syn::Path) {
+        self.path = true;
+        // Keep visiting because deeper paths may matter for other detectors.
+        syn::visit::visit_path(self, _node);
+    }
+
+    fn visit_expr_call(&mut self, _node: &'ast syn::ExprCall) {
+        self.expr_call = true;
+        syn::visit::visit_expr_call(self, _node);
+    }
+
+    fn visit_expr_method_call(&mut self, _node: &'ast syn::ExprMethodCall) {
+        self.expr_method_call = true;
+        syn::visit::visit_expr_method_call(self, _node);
+    }
+
+    fn visit_local(&mut self, _node: &'ast syn::Local) {
+        self.local = true;
+        syn::visit::visit_local(self, _node);
+    }
+
+    fn visit_expr_assign(&mut self, _node: &'ast syn::ExprAssign) {
+        self.expr_assign = true;
+        syn::visit::visit_expr_assign(self, _node);
+    }
+
+    fn visit_signature(&mut self, _node: &'ast syn::Signature) {
+        self.signature = true;
+        syn::visit::visit_signature(self, _node);
+    }
+
+    fn visit_item_struct(&mut self, _node: &'ast syn::ItemStruct) {
+        self.item_struct = true;
+        syn::visit::visit_item_struct(self, _node);
+    }
+
+    fn visit_item_enum(&mut self, _node: &'ast syn::ItemEnum) {
+        self.item_enum = true;
+        syn::visit::visit_item_enum(self, _node);
+    }
+
+    fn visit_item_union(&mut self, _node: &'ast syn::ItemUnion) {
+        self.item_union = true;
+        syn::visit::visit_item_union(self, _node);
+    }
 }

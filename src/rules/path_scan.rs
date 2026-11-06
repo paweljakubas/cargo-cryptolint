@@ -10,6 +10,7 @@ use syn::{
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -50,6 +51,10 @@ impl Rule for PathRule {
 
     fn confidence(&self) -> Confidence {
         self.meta.confidence
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {

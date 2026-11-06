@@ -1,5 +1,24 @@
+use std::borrow::Cow;
+
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+
+/// AST node categories that a rule is interested in. Used by the engine to skip
+/// rules when a file contains none of the relevant node kinds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum NodeInterest {
+    Path,
+    ExprCall,
+    ExprMethodCall,
+    Local,
+    ExprAssign,
+    Signature,
+    ItemStruct,
+    ItemEnum,
+    ItemUnion,
+    /// Always run the rule; no cheap pre-filter is available.
+    Any,
+}
 
 pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
     match rule_id {
@@ -75,6 +94,10 @@ pub trait Rule: Sync {
 
     fn short_id(&self) -> &str {
         short_id_for(self.id()).unwrap_or_else(|| self.id())
+    }
+
+    fn interests(&self) -> Cow<'static, [NodeInterest]> {
+        Cow::Borrowed(&[NodeInterest::Any])
     }
 
     fn standards(&self) -> &'static [&'static str] {

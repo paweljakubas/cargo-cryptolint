@@ -6,6 +6,7 @@ use syn::visit::Visit;
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
+use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -63,6 +64,10 @@ impl Rule for UnsafeCurve {
 
     fn confidence(&self) -> Confidence {
         Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
