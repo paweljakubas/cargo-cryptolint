@@ -3,6 +3,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
+use regex::Regex;
 use serde::Deserialize;
 
 use crate::finding::{Finding, Severity};
@@ -93,6 +94,12 @@ pub struct AllowlistEntry {
     pub ticket: Option<String>,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+pub struct ExcludeRuleEntry {
+    pub path: String,
+    pub rules: Vec<String>,
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct ContextConfig {
     #[serde(default)]
@@ -111,6 +118,8 @@ pub struct Config {
     pub rules: HashMap<String, RuleConfig>,
     #[serde(default)]
     pub allowlist: Vec<AllowlistEntry>,
+    #[serde(default, rename = "exclude-rules")]
+    pub exclude_rules: Vec<ExcludeRuleEntry>,
     #[serde(default)]
     pub context: ContextConfig,
     #[serde(default)]
@@ -190,6 +199,19 @@ impl Config {
         for entry in &mut config.allowlist {
             entry.rule = normalize_rule_key(&entry.rule);
         }
+        for entry in &mut config.exclude_rules {
+            entry.rules = entry
+                .rules
+                .iter()
+                .map(|rule| {
+                    if rule == "*" {
+                        rule.clone()
+                    } else {
+                        normalize_rule_key(rule)
+                    }
+                })
+                .collect();
+        }
 
         if let Some(parent) = config.extends.take() {
             let parent_config = Self::load_policy(&parent)
@@ -209,9 +231,13 @@ impl Config {
         let mut allowlist = base.allowlist;
         allowlist.extend(override_.allowlist);
 
+        let mut exclude_rules = base.exclude_rules;
+        exclude_rules.extend(override_.exclude_rules);
+
         Config {
             rules,
             allowlist,
+            exclude_rules,
             context: merge_context(base.context, override_.context),
             extends: None,
         }
@@ -242,6 +268,22 @@ impl Config {
 
     pub fn is_allowed(&self, finding: &Finding) -> bool {
         self.allowing_entry(finding).is_some()
+    }
+
+    pub fn is_excluded(&self, finding: &Finding) -> bool {
+        let path = finding.location.path.to_string_lossy();
+        for entry in &self.exclude_rules {
+            let Ok(regex) = Regex::new(&entry.path) else {
+                continue;
+            };
+            if !regex.is_match(&path) {
+                continue;
+            }
+            if entry.rules.iter().any(|rule| rule == "*" || rule == &finding.rule_id) {
+                return true;
+            }
+        }
+        false
     }
 
     pub fn allowing_entry(&self, finding: &Finding) -> Option<&AllowlistEntry> {

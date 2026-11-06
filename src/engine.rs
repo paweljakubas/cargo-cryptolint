@@ -106,6 +106,8 @@ pub fn scan(
                 allowed_finding.allow_ticket = entry.ticket.clone();
                 allowed_finding.allow_expires = entry.expires.clone();
                 allowed.push(allowed_finding);
+            } else if config.is_excluded(&finding) {
+                // Dropped by path-based rule exclusion.
             } else if baseline.is_none_or(|set| !set.contains(&finding.fingerprint)) {
                 findings_active.push(finding);
             }
