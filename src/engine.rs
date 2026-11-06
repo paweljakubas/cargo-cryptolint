@@ -224,8 +224,11 @@ fn scan_file(
             if let Some(severity) = config.context_severity(finding.rule_id.as_str(), ctx) {
                 finding.severity = severity;
             }
+            finding.confidence = rule.confidence();
         }
     }
+
+    findings.retain(|finding| finding.confidence >= cli.min_confidence);
 
     let suppression_set = SuppressionSet::from_source(&source);
     let invalid_suppressions = suppression_set.invalid(

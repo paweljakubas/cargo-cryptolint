@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{Expr, FnArg, Local, Pat, PatType, Path, ReturnType, Type};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Fix, Severity};
+use crate::finding::{Confidence, Finding, Fix, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -22,6 +22,10 @@ impl Rule for TaintExposure {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -173,6 +177,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         self.findings.push(Finding {
             rule_id: "secret-lifecycle/taint-exposure".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::Medium,
             message: format!("Secret material may be exposed through {sink}"),
             attack: "Logging, serializing, cloning, or sending secret material can leak keys in \
                      logs, network traffic, or unintended copies."

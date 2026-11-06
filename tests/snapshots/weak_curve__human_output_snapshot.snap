@@ -11,6 +11,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve SECP112R1 is considered weak or d
      = attack: Small-order curves are vulnerable to Pollard rho and MOV attacks; NIST and BSI deprecate or disallow curves below ~256 bits for most use cases.
      = help: Use NIST P-256/P-384/P-521, Curve25519, or secp256k1 only if explicitly required.
      = refs: NIST SP 800-131A Rev. 2, RFC 8422, CWE-327
+     = confidence: high
      = fingerprint: blake3:4e568a108e270f368211e492eb50d7ea
 
 error[weak-curve/unsafe-curve]: Elliptic curve SECP160K1 is considered weak or deprecated
@@ -22,6 +23,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve SECP160K1 is considered weak or d
      = attack: Small-order curves are vulnerable to Pollard rho and MOV attacks; NIST and BSI deprecate or disallow curves below ~256 bits for most use cases.
      = help: Use NIST P-256/P-384/P-521, Curve25519, or secp256k1 only if explicitly required.
      = refs: NIST SP 800-131A Rev. 2, RFC 8422, CWE-327
+     = confidence: high
      = fingerprint: blake3:7ce70180550d00b577f98dca71c0ac5a
 
 error[weak-curve/unsafe-curve]: Elliptic curve NistP192 is considered weak or deprecated
@@ -33,6 +35,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve NistP192 is considered weak or de
      = attack: Small-order curves are vulnerable to Pollard rho and MOV attacks; NIST and BSI deprecate or disallow curves below ~256 bits for most use cases.
      = help: Use NIST P-256/P-384/P-521, Curve25519, or secp256k1 only if explicitly required.
      = refs: NIST SP 800-131A Rev. 2, RFC 8422, CWE-327
+     = confidence: high
      = fingerprint: blake3:94dc2ffaca1aa1f057e0f4a96e9f8571
 
 3 finding(s): 3 deny, 0 warn, 0 info

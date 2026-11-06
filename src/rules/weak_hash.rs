@@ -1,10 +1,11 @@
-use crate::finding::Severity;
+use crate::finding::{Confidence, Severity};
 use crate::rules::path_scan::{CrateMatch, PathRule, RuleMeta};
 
 pub static MD5: PathRule = PathRule {
     meta: RuleMeta {
         rule_id: "weak-hash/md5",
         severity: Severity::Deny,
+        confidence: Confidence::High,
         message: "MD5 is cryptographically broken",
         attack: "Collision attacks allow forged certificates, signatures, and integrity checks \
                      (for example SHAttered and Flame).",
@@ -24,6 +25,7 @@ pub static SHA1: PathRule = PathRule {
     meta: RuleMeta {
         rule_id: "weak-hash/sha1",
         severity: Severity::Deny,
+        confidence: Confidence::High,
         message: "SHA-1 is cryptographically broken",
         attack: "Chosen-prefix collision attacks (for example SHAttered) allow forged \
                      artifacts. SHA-1 is deprecated for signatures, certificates, and integrity \

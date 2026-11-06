@@ -9,7 +9,7 @@ use syn::{
 };
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -18,6 +18,7 @@ use crate::span::{location_and_snippet, span_text};
 pub struct RuleMeta {
     pub rule_id: &'static str,
     pub severity: Severity,
+    pub confidence: Confidence,
     pub message: &'static str,
     pub attack: &'static str,
     pub help: &'static str,
@@ -45,6 +46,10 @@ impl Rule for PathRule {
 
     fn default_severity(&self) -> Severity {
         self.meta.severity
+    }
+
+    fn confidence(&self) -> Confidence {
+        self.meta.confidence
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -190,6 +195,7 @@ impl PathVisitor<'_, '_> {
             location,
             snippet,
             fingerprint,
+            confidence: meta.confidence,
             ..Default::default()
         });
     }

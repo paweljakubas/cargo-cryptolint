@@ -1,10 +1,11 @@
-use crate::finding::Severity;
+use crate::finding::{Confidence, Severity};
 use crate::rules::path_scan::{CrateMatch, PathRule, RuleMeta};
 
 pub static DES: PathRule = PathRule {
     meta: RuleMeta {
         rule_id: "weak-cipher/des",
         severity: Severity::Deny,
+        confidence: Confidence::High,
         message: "DES and 3DES are insecure",
         attack: "56-bit DES keys are brute-forceable, and 3DES has known meet-in-the-middle \
                      weaknesses (for example Sweet32).",
@@ -23,6 +24,7 @@ pub static RC4: PathRule = PathRule {
     meta: RuleMeta {
         rule_id: "weak-cipher/rc4",
         severity: Severity::Deny,
+        confidence: Confidence::High,
         message: "RC4 is cryptographically broken",
         attack: "Keystream biases allow plaintext recovery (for example Bar Mitzvah and RC4 \
                      NOMORE).",

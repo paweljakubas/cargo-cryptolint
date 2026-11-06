@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 use clap::{Parser, ValueEnum};
 
+use crate::finding::Confidence;
+
 #[derive(Debug, Parser)]
 #[command(
     name = "cargo-cryptolint",
@@ -78,6 +80,10 @@ pub struct Cli {
     /// Output format.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub format: OutputFormat,
+
+    /// Minimum confidence to report (low, medium, high).
+    #[arg(long, value_enum, default_value_t = Confidence::Low)]
+    pub min_confidence: Confidence,
 
     /// Require suppression annotations to list at least one rule ID.
     #[arg(long)]

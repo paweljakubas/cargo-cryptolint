@@ -9,7 +9,7 @@ use syn::visit::Visit;
 use syn::{ItemUse, Path, UseTree};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Location, Severity};
+use crate::finding::{Confidence, Finding, Location, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -28,6 +28,8 @@ pub struct PackRuleEntry {
     pub id: String,
     #[serde(default = "default_severity")]
     pub severity: PackSeverity,
+    #[serde(default = "default_confidence")]
+    pub confidence: PackConfidence,
     pub message: String,
     #[serde(default)]
     pub attack: String,
@@ -46,8 +48,20 @@ pub enum PackSeverity {
     Info,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PackConfidence {
+    Low,
+    Medium,
+    High,
+}
+
 fn default_severity() -> PackSeverity {
     PackSeverity::Warn
+}
+
+fn default_confidence() -> PackConfidence {
+    PackConfidence::Medium
 }
 
 impl PackSeverity {
@@ -56,6 +70,16 @@ impl PackSeverity {
             PackSeverity::Deny => Severity::Deny,
             PackSeverity::Warn => Severity::Warn,
             PackSeverity::Info => Severity::Info,
+        }
+    }
+}
+
+impl PackConfidence {
+    fn to_confidence(self) -> Confidence {
+        match self {
+            PackConfidence::Low => Confidence::Low,
+            PackConfidence::Medium => Confidence::Medium,
+            PackConfidence::High => Confidence::High,
         }
     }
 }
@@ -89,6 +113,7 @@ impl RulesPack {
             .map(|entry| PackRule {
                 id: entry.id.clone(),
                 severity: entry.severity.to_severity(),
+                confidence: entry.confidence.to_confidence(),
                 message: entry.message.clone(),
                 attack: entry.attack.clone(),
                 help: entry.help.clone(),
@@ -102,6 +127,7 @@ impl RulesPack {
 pub struct PackRule {
     id: String,
     severity: Severity,
+    confidence: Confidence,
     message: String,
     attack: String,
     help: String,
@@ -116,6 +142,10 @@ impl Rule for PackRule {
 
     fn default_severity(&self) -> Severity {
         self.severity
+    }
+
+    fn confidence(&self) -> Confidence {
+        self.confidence
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -337,6 +367,7 @@ fn emit(
     findings.push(Finding {
         rule_id: rule.id().to_string(),
         severity: rule.severity,
+        confidence: rule.confidence,
         message: rule.message.clone(),
         attack: rule.attack.clone(),
         help: rule.help.clone(),
@@ -401,6 +432,7 @@ fn emit_regex(
     findings.push(Finding {
         rule_id: rule.id().to_string(),
         severity: rule.severity,
+        confidence: rule.confidence,
         message: rule.message.clone(),
         attack: rule.attack.clone(),
         help: rule.help.clone(),

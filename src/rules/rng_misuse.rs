@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{ItemUse, Path, UseTree};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -23,6 +23,10 @@ impl Rule for ThreadRng {
 
     fn default_severity(&self) -> Severity {
         Severity::Deny
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -168,6 +172,7 @@ impl ThreadRngVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "rng-misuse/thread-rng".to_string(),
             severity: Severity::Deny,
+            confidence: Confidence::High,
             message: "thread_rng is not suitable for keys or nonces".to_string(),
             attack: "ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated \
                      across process forks or VM snapshots, breaking uniqueness assumptions for \

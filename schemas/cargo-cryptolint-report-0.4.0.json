@@ -91,6 +91,7 @@
       "required": [
         "rule_id",
         "severity",
+        "confidence",
         "message",
         "attack",
         "help",
@@ -108,6 +109,10 @@
         "severity": {
           "type": "string",
           "enum": ["deny", "warn", "info"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
         },
         "message": {
           "type": "string"

@@ -106,6 +106,11 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         output.push_str(&format!("     = refs: {}\n", finding.references.join(", ")));
     }
 
+    output.push_str(&format!(
+        "     = confidence: {}\n",
+        confidence_label(finding.confidence)
+    ));
+
     if let Some(reason) = &finding.allow_reason {
         output.push_str(&format!("     = allow reason: {reason}\n"));
     }
@@ -132,4 +137,12 @@ fn count(findings: &[Finding], severity: Severity) -> usize {
         .iter()
         .filter(|finding| finding.severity == severity)
         .count()
+}
+
+fn confidence_label(confidence: crate::finding::Confidence) -> &'static str {
+    match confidence {
+        crate::finding::Confidence::Low => "low",
+        crate::finding::Confidence::Medium => "medium",
+        crate::finding::Confidence::High => "high",
+    }
 }

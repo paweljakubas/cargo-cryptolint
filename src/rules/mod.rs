@@ -1,5 +1,5 @@
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 
 pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     match rule_id {
@@ -44,6 +44,10 @@ pub mod weak_tls;
 pub trait Rule: Sync {
     fn id(&self) -> &str;
     fn default_severity(&self) -> Severity;
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
 
     fn standards(&self) -> &'static [&'static str] {
         standards_for(self.id())

@@ -6,7 +6,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Fix, Severity};
+use crate::finding::{Confidence, Finding, Fix, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -22,6 +22,10 @@ impl Rule for WeakTlsProtocol {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -94,6 +98,7 @@ impl TlsVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "insecure-tls/weak-protocol".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::High,
             message: format!("Weak TLS/SSL protocol {protocol} detected"),
             attack: "TLS 1.0, TLS 1.1, and SSLv3 are deprecated and vulnerable to attacks such as \
                      POODLE, BEAST, and downgrade attacks."

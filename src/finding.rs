@@ -10,6 +10,14 @@ pub enum Severity {
     Info,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, clap::ValueEnum)]
+#[serde(rename_all = "lowercase")]
+pub enum Confidence {
+    Low,
+    Medium,
+    High,
+}
+
 impl Severity {
     pub fn cli_label(self) -> &'static str {
         match self {
@@ -40,6 +48,7 @@ pub struct Fix {
 pub struct Finding {
     pub rule_id: String,
     pub severity: Severity,
+    pub confidence: Confidence,
     pub message: String,
     pub attack: String,
     pub help: String,
@@ -74,6 +83,7 @@ impl Default for Finding {
         Self {
             rule_id: String::new(),
             severity: Severity::Info,
+            confidence: Confidence::Medium,
             message: String::new(),
             attack: String::new(),
             help: String::new(),

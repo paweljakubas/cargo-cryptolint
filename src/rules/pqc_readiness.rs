@@ -5,7 +5,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -39,6 +39,10 @@ impl Rule for ClassicalAlgorithm {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -118,6 +122,7 @@ impl ClassicalAlgorithmVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "pqc/classical-algorithm".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::High,
             message: format!(
                 "Classical (pre-quantum) algorithm {name} may need a PQC migration plan"
             ),

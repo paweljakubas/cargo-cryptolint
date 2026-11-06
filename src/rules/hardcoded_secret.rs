@@ -1,7 +1,7 @@
 use regex::Regex;
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Fix, Location, Severity};
+use crate::finding::{Confidence, Finding, Fix, Location, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 
@@ -16,6 +16,10 @@ impl Rule for CredentialScanner {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Low
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -104,6 +108,7 @@ fn emit(
     findings.push(Finding {
         rule_id: "secret-lifecycle/hardcoded-secret".to_string(),
         severity: Severity::Warn,
+        confidence: Confidence::Low,
         message: message.to_string(),
         attack: "Hardcoded credentials can be leaked through source control, build artifacts, or \
                  decompiled binaries."

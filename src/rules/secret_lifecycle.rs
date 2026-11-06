@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{Attribute, ItemEnum, ItemStruct, ItemUnion};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -159,6 +159,10 @@ impl Check {
             Check::Zeroize => &["CWE-316"],
         }
     }
+
+    fn confidence(self) -> Confidence {
+        Confidence::Medium
+    }
 }
 
 struct LifecycleVisitor<'a, 'ast> {
@@ -237,6 +241,7 @@ impl<'a, 'ast> LifecycleVisitor<'a, 'ast> {
         self.findings.push(Finding {
             rule_id: self.check.rule_id().to_string(),
             severity: Severity::Warn,
+            confidence: self.check.confidence(),
             message: self.check.message(name),
             attack: self.check.attack().to_string(),
             help: self.check.help().to_string(),

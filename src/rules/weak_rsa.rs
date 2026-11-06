@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{ItemUse, Path, UseTree};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -23,6 +23,10 @@ impl Rule for RsaKeySize {
 
     fn default_severity(&self) -> Severity {
         Severity::Deny
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -254,6 +258,7 @@ impl RsaVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "weak-rsa/key-size".to_string(),
             severity,
+            confidence: Confidence::High,
             message,
             attack: attack.to_string(),
             help: help.to_string(),

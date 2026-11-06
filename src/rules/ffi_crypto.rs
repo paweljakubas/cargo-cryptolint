@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{ItemUse, Path, UseTree};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -63,6 +63,10 @@ impl Rule for OpenSslFfi {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -179,6 +183,7 @@ impl OpenSslFfiVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "ffi-crypto/openssl-weak-symbol".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::High,
             message: format!("OpenSSL/BoringSSL FFI call: {message}"),
             attack: "FFI crypto calls bypass Rust-level linting and policy enforcement. \
                      Weak or deprecated symbols can be introduced without review, and key \

@@ -147,6 +147,7 @@ struct ResultProperties {
     help: String,
     references: Vec<String>,
     standards: &'static [&'static str],
+    confidence: &'static str,
     #[serde(rename = "cargoCryptolint")]
     cargo_cryptolint: CargoCryptolintProperties,
 }
@@ -273,6 +274,7 @@ fn to_result(finding: &Finding, allowed: bool, suppressed: bool) -> Result {
             help: finding.help.clone(),
             references: finding.references.clone(),
             standards: rules::standards_for(&finding.rule_id),
+            confidence: confidence_label(finding.confidence),
             cargo_cryptolint: CargoCryptolintProperties {
                 schema_version: SCHEMA_VERSION,
                 allowed,
@@ -291,5 +293,13 @@ fn level(severity: Severity) -> &'static str {
         Severity::Deny => "error",
         Severity::Warn => "warning",
         Severity::Info => "note",
+    }
+}
+
+fn confidence_label(confidence: crate::finding::Confidence) -> &'static str {
+    match confidence {
+        crate::finding::Confidence::Low => "low",
+        crate::finding::Confidence::Medium => "medium",
+        crate::finding::Confidence::High => "high",
     }
 }

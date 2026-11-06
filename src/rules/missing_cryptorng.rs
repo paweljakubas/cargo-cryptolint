@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{GenericParam, ImplItemFn, ItemFn, Signature, Type, TypeParamBound, WherePredicate};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -22,6 +22,10 @@ impl Rule for MissingCryptoRngBound {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -146,6 +150,7 @@ impl MissingCryptoRngVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "rng-misuse/missing-cryptorng-bound".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::High,
             message: "RNG parameter lacks a CryptoRng bound".to_string(),
             attack: "A generic RNG bounded only by Rng or RngCore can be satisfied by a \
                      non-cryptographic RNG, leading to weak keys or nonces if callers pass a \

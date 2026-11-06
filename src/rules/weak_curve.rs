@@ -5,7 +5,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::rules::path_scan::top_level_local_names;
@@ -59,6 +59,10 @@ impl Rule for UnsafeCurve {
 
     fn default_severity(&self) -> Severity {
         Severity::Deny
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -138,6 +142,7 @@ impl WeakCurveVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "weak-curve/unsafe-curve".to_string(),
             severity: Severity::Deny,
+            confidence: Confidence::High,
             message: format!("Elliptic curve {curve} is considered weak or deprecated"),
             attack: "Small-order curves are vulnerable to Pollard rho and MOV attacks; NIST and \
                      BSI deprecate or disallow curves below ~256 bits for most use cases."

@@ -6,7 +6,7 @@ use syn::visit::Visit;
 use syn::{Expr, ExprAssign, ExprLit, ExprMethodCall, ItemFn, Lit, Local, Pat};
 
 use crate::context::FileContext;
-use crate::finding::{Finding, Severity};
+use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
@@ -22,6 +22,10 @@ impl Rule for PredictableNonce {
 
     fn default_severity(&self) -> Severity {
         Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
@@ -76,6 +80,7 @@ impl PredictableNonceVisitor<'_, '_> {
         self.findings.push(Finding {
             rule_id: "rng-misuse/predictable-nonce".to_string(),
             severity: Severity::Warn,
+            confidence: Confidence::Medium,
             message: "Predictable nonce/IV (all-zero or constant) detected".to_string(),
             attack: "Reusing or using predictable nonces/IVs breaks confidentiality and \
                      authentication for stream ciphers, AEADs, and MACs (for example AES-GCM \
