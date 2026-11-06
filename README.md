@@ -28,6 +28,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
 - New rules: hardcoded secrets and weak TLS/SSL protocols.
 - Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
+- Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
@@ -189,7 +190,8 @@ $ cargo cryptolint --debug-files
 
 See [`.github/workflows/cryptolint.yml`](.github/workflows/cryptolint.yml) for a
 ready-to-use GitHub Actions workflow. It builds `cargo-cryptolint` from source,
-runs the scan as a PR gate, and uploads the SARIF output as an artifact.
+runs the scan as a PR gate, uploads the SARIF output as an artifact, and sends
+it to the GitHub Security tab.
 
 ```yaml
 - name: Run cargo-cryptolint
@@ -205,6 +207,13 @@ runs the scan as a PR gate, and uploads the SARIF output as an artifact.
   with:
     name: cargo-cryptolint.sarif
     path: cargo-cryptolint.sarif
+
+- name: Upload SARIF to GitHub Security tab
+  if: always()
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: cargo-cryptolint.sarif
+    category: cargo-cryptolint
 ```
 
 For diff-only gating, store a baseline and run:

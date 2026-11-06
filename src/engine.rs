@@ -3,11 +3,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
+use rayon::prelude::*;
 
 use crate::cli::Cli;
 use crate::config::Config;
 use crate::context::FileContext;
-use crate::discovery;
+use crate::discovery::{self, DiscoveredFile};
 use crate::finding::{Finding, Severity};
 use crate::rules;
 use crate::rules::Rule;
@@ -47,90 +48,51 @@ pub fn scan(
         })
         .collect();
 
+    let rules: Vec<&dyn Rule> = rules::all()
+        .iter()
+        .copied()
+        .chain(extra_rules.iter().copied())
+        .collect();
+
+    let outcomes: Vec<Option<FileOutcome>> = if cli.debug_files {
+        files
+            .iter()
+            .map(|file| scan_file(file, cli, config, &rules))
+            .collect()
+    } else {
+        files
+            .par_iter()
+            .map(|file| scan_file(file, cli, config, &rules))
+            .collect()
+    };
+
     let mut parsed = 0usize;
     let mut parse_errors = 0usize;
-    let mut findings = Vec::new();
     let mut findings_active = Vec::new();
     let mut allowed = Vec::new();
 
-    for file in &files {
-        let source = match fs::read_to_string(&file.path) {
-            Ok(source) => source,
-            Err(error) => {
-                parse_errors += 1;
-                if !cli.quiet {
-                    eprintln!("warning: cannot read {}: {error}", file.path.display());
-                }
-                continue;
-            }
-        };
-
-        let ast = match syn::parse_file(&source) {
-            Ok(ast) => ast,
-            Err(error) => {
-                parse_errors += 1;
-                if !cli.quiet {
-                    eprintln!("warning: cannot parse {}: {error}", file.path.display());
-                }
-                continue;
-            }
-        };
-
-        parsed += 1;
-
-        if cli.debug_files {
-            println!(
-                "{} ({} items) [{}]",
-                file.path.display(),
-                ast.items.len(),
-                file.package
-            );
+    for outcome in outcomes.into_iter().flatten() {
+        if outcome.parsed {
+            parsed += 1;
+        }
+        if outcome.parse_error {
+            parse_errors += 1;
+        }
+        if let Some(debug) = outcome.debug {
+            print!("{debug}");
         }
 
-        let context = FileContext {
-            path: &file.relative_path,
-            source: &source,
-            ast: &ast,
-            package: &file.package,
-            dependencies: file.dependencies.as_ref(),
-        };
-
-        for rule in rules::all()
-            .iter()
-            .copied()
-            .chain(extra_rules.iter().copied())
-        {
-            if !config.is_enabled(rule.id()) {
-                continue;
+        for finding in outcome.findings {
+            if let Some(entry) = config.allowing_entry(&finding) {
+                let mut allowed_finding = finding;
+                allowed_finding.allowed = true;
+                allowed_finding.allow_reason = entry.reason.clone();
+                allowed_finding.allow_ticket = entry.ticket.clone();
+                allowed_finding.allow_expires = entry.expires.clone();
+                allowed.push(allowed_finding);
+            } else if baseline.is_none_or(|set| !set.contains(&finding.fingerprint)) {
+                findings_active.push(finding);
             }
-
-            let start = findings.len();
-            rule.check(&context, &mut findings);
-            if let Some(configured) = config.rules.get(rule.id()).copied() {
-                let severity = configured.to_severity();
-                for finding in &mut findings[start..] {
-                    finding.severity = severity;
-                }
-            }
-            for finding in &mut findings[start..] {
-                let ctx = classify_context(&finding.location.path);
-                if let Some(severity) = config.context_severity(finding.rule_id.as_str(), ctx) {
-                    finding.severity = severity;
-                }
-            }
-        }
-    }
-
-    for finding in findings {
-        if let Some(entry) = config.allowing_entry(&finding) {
-            let mut allowed_finding = finding;
-            allowed_finding.allowed = true;
-            allowed_finding.allow_reason = entry.reason.clone();
-            allowed_finding.allow_ticket = entry.ticket.clone();
-            allowed_finding.allow_expires = entry.expires.clone();
-            allowed.push(allowed_finding);
-        } else if baseline.is_none_or(|set| !set.contains(&finding.fingerprint)) {
-            findings_active.push(finding);
         }
     }
 
@@ -158,6 +120,99 @@ pub fn scan(
         findings: findings_active,
         allowed,
         extra_rules: extra_rule_summaries,
+    })
+}
+
+struct FileOutcome {
+    findings: Vec<Finding>,
+    parsed: bool,
+    parse_error: bool,
+    debug: Option<String>,
+}
+
+fn scan_file(
+    file: &DiscoveredFile,
+    cli: &Cli,
+    config: &Config,
+    rules: &[&dyn Rule],
+) -> Option<FileOutcome> {
+    let source = match fs::read_to_string(&file.path) {
+        Ok(source) => source,
+        Err(error) => {
+            if !cli.quiet {
+                eprintln!("warning: cannot read {}: {error}", file.path.display());
+            }
+            return Some(FileOutcome {
+                findings: Vec::new(),
+                parsed: false,
+                parse_error: true,
+                debug: None,
+            });
+        }
+    };
+
+    let ast = match syn::parse_file(&source) {
+        Ok(ast) => ast,
+        Err(error) => {
+            if !cli.quiet {
+                eprintln!("warning: cannot parse {}: {error}", file.path.display());
+            }
+            return Some(FileOutcome {
+                findings: Vec::new(),
+                parsed: false,
+                parse_error: true,
+                debug: None,
+            });
+        }
+    };
+
+    let debug = if cli.debug_files {
+        Some(format!(
+            "{} ({} items) [{}]\n",
+            file.path.display(),
+            ast.items.len(),
+            file.package
+        ))
+    } else {
+        None
+    };
+
+    let context = FileContext {
+        path: &file.relative_path,
+        source: &source,
+        ast: &ast,
+        package: &file.package,
+        dependencies: file.dependencies.as_ref(),
+    };
+
+    let mut findings = Vec::new();
+
+    for rule in rules {
+        if !config.is_enabled(rule.id()) {
+            continue;
+        }
+
+        let start = findings.len();
+        rule.check(&context, &mut findings);
+        if let Some(configured) = config.rules.get(rule.id()).copied() {
+            let severity = configured.to_severity();
+            for finding in &mut findings[start..] {
+                finding.severity = severity;
+            }
+        }
+        for finding in &mut findings[start..] {
+            let ctx = classify_context(&finding.location.path);
+            if let Some(severity) = config.context_severity(finding.rule_id.as_str(), ctx) {
+                finding.severity = severity;
+            }
+        }
+    }
+
+    Some(FileOutcome {
+        findings,
+        parsed: true,
+        parse_error: false,
+        debug,
     })
 }
 
