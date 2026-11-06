@@ -1,0 +1,38 @@
+use serde::Serialize;
+
+#[derive(Serialize)]
+pub struct SecretKey {
+    bytes: [u8; 32],
+}
+
+impl SecretKey {
+    pub fn expose(&self) -> String {
+        // Should flag: secret material passed to format!/to_string.
+        format!("{:?}", self)
+    }
+
+    pub fn clone_secret(&self) -> SecretKey {
+        // Should flag: explicit clone of secret material.
+        self.clone()
+    }
+}
+
+pub fn log_secret(key: SecretKey) {
+    // Should flag: secret local used in println! macro.
+    println!("key = {:?}", key);
+}
+
+pub fn serialize_secret(key: SecretKey) {
+    // Should flag: secret local serialized.
+    let _ = serde_json::to_string(&key);
+}
+
+pub fn safe_use(key: SecretKey) -> Vec<u8> {
+    // Not a sink; just return it.
+    key.bytes.to_vec()
+}
+
+pub fn reassign(key: SecretKey) {
+    let leaked = key;
+    println!("{}", leaked);
+}

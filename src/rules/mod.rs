@@ -18,6 +18,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/insecure-clone" => &["CWE-319"],
         "secret-lifecycle/insecure-display" => &["CWE-532", "CWE-319"],
         "secret-lifecycle/missing-zeroize" => &["CWE-316"],
+        "secret-lifecycle/taint-exposure" => &["CWE-532", "CWE-319", "CWE-311"],
         _ => &[],
     }
 }
@@ -30,6 +31,7 @@ pub mod pqc_readiness;
 pub mod predictable_nonce;
 pub mod rng_misuse;
 pub mod secret_lifecycle;
+pub mod secret_taint;
 pub mod weak_cipher;
 pub mod weak_curve;
 pub mod weak_hash;
@@ -61,6 +63,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &secret_lifecycle::INSECURE_CLONE,
         &secret_lifecycle::INSECURE_DISPLAY,
         &secret_lifecycle::MISSING_ZEROIZE,
+        &secret_taint::TAINT_EXPOSURE,
         &pqc_readiness::CLASSICAL_ALGORITHM,
         &ffi_crypto::OPENSSL_FFI,
     ];

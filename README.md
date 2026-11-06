@@ -24,6 +24,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
 - External TOML rule packs for organization-specific or experimental rules.
 - Mechanical auto-fix suggestions for safe replacements.
+- Secret taint analysis: detect when secret-typed values reach logging, serialization, cloning, or network sinks.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
