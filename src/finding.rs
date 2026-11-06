@@ -30,6 +30,13 @@ pub struct Location {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct Fix {
+    pub description: String,
+    pub location: Location,
+    pub replacement: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct Finding {
     pub rule_id: String,
     pub severity: Severity,
@@ -48,6 +55,8 @@ pub struct Finding {
     pub allow_ticket: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_expires: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fixes: Vec<Fix>,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -76,6 +85,7 @@ impl Default for Finding {
             allow_reason: None,
             allow_ticket: None,
             allow_expires: None,
+            fixes: Vec::new(),
         }
     }
 }

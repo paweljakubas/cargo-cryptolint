@@ -348,6 +348,7 @@ fn emit(
         allow_reason: None,
         allow_ticket: None,
         allow_expires: None,
+        fixes: Vec::new(),
     });
 }
 
@@ -410,5 +411,6 @@ fn emit_regex(
         allow_reason: None,
         allow_ticket: None,
         allow_expires: None,
+        fixes: Vec::new(),
     });
 }

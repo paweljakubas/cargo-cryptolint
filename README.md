@@ -23,6 +23,7 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - `cargo-cryptolint.toml` project policy + reusable policy files/profiles
   (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
 - External TOML rule packs for organization-specific or experimental rules.
+- Mechanical auto-fix suggestions for safe replacements.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
 - Human, JSON, and SARIF output with a stable, versioned JSON schema.
@@ -48,6 +49,8 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --write-b
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy my-org-crypto-policy.toml
 $ cargo run -- --manifest-path tests/fixtures/rules_pack/Cargo.toml --rules-pack tests/fixtures/rules_pack/pack.toml
+$ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --dry-run-fix
+$ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --fix
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 ```
 
@@ -120,6 +123,22 @@ $ cargo cryptolint --rules-pack my-org-rules.toml
 ```
 
 Rule packs are reported in JSON/SARIF metadata alongside built-in rules.
+
+### Auto-fix
+
+`cargo-cryptolint` can apply safe mechanical fixes:
+
+```console
+$ cargo cryptolint --dry-run-fix   # preview changes
+$ cargo cryptolint --fix           # apply changes
+```
+
+Currently supported:
+
+- `thread_rng()` → `OsRng` (with `use rand::rngs::OsRng;` insertion)
+- RSA key size literals below 2048 → `2048`
+
+Fixes are attached to findings in JSON/SARIF output under `fixes`.
 
 ## Installation
 

@@ -6,6 +6,7 @@ pub mod discovery;
 pub mod engine;
 pub mod finding;
 pub mod fingerprint;
+pub mod fix;
 pub mod report;
 pub mod rules;
 pub mod span;
@@ -69,6 +70,11 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    if cli.fix || cli.dry_run_fix {
+        let base_dir = resolve_base_dir(&cli)?;
+        fix::apply_or_dry_run(&outcome.findings, &base_dir, cli.dry_run_fix, cli.quiet)?;
+    }
+
     if !cli.quiet {
         match cli.format {
             OutputFormat::Human => {
@@ -100,4 +106,27 @@ pub fn run(cli: Cli) -> Result<u8> {
     } else {
         Ok(0)
     }
+}
+
+fn resolve_base_dir(cli: &Cli) -> Result<std::path::PathBuf> {
+    if let Some(manifest) = &cli.manifest_path {
+        return Ok(manifest
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."))
+            .to_path_buf());
+    }
+
+    if cli.path.is_dir() {
+        return Ok(cli.path.clone());
+    }
+
+    if cli.path.is_file() {
+        return Ok(cli
+            .path
+            .parent()
+            .unwrap_or_else(|| std::path::Path::new("."))
+            .to_path_buf());
+    }
+
+    Ok(std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from(".")))
 }

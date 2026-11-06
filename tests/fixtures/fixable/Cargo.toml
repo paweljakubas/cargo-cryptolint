@@ -1,0 +1,10 @@
+[package]
+name = "fixable-fixture"
+version = "0.0.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+rand = "0.8"
+rsa = "0.9"

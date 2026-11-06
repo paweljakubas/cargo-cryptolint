@@ -52,8 +52,14 @@ struct ThreadRngVisitor<'a, 'ast> {
     local_names: HashSet<String>,
 }
 
+#[derive(Clone, Copy)]
+enum ThreadRngKind {
+    Unqualified,
+    Qualified,
+}
+
 impl ThreadRngVisitor<'_, '_> {
-    fn is_thread_rng_call(&self, path: &Path) -> bool {
+    fn is_thread_rng_call(&self, path: &Path) -> Option<ThreadRngKind> {
         let segments: Vec<String> = path
             .segments
             .iter()
@@ -61,22 +67,22 @@ impl ThreadRngVisitor<'_, '_> {
             .collect();
 
         if segments.is_empty() {
-            return false;
+            return None;
         }
 
         let first = &segments[0];
         if self.local_names.contains(first) {
-            return false;
+            return None;
         }
 
         // Imported alias: thread_rng() or renamed function.
         if segments.len() == 1 && self.thread_rng_names.contains(first) {
-            return true;
+            return Some(ThreadRngKind::Unqualified);
         }
 
         // Glob import: use rand::*; then thread_rng().
         if segments.len() == 1 && self.thread_rng_glob && first == "thread_rng" {
-            return true;
+            return Some(ThreadRngKind::Unqualified);
         }
 
         // Crate-qualified: rand::thread_rng().
@@ -85,16 +91,16 @@ impl ThreadRngVisitor<'_, '_> {
             && segments[1] == "thread_rng"
             && (path.leading_colon.is_some() || self.context.dependencies.contains("rand"))
         {
-            return true;
+            return Some(ThreadRngKind::Qualified);
         }
 
-        false
+        None
     }
 
     fn check_call(&mut self, call: &syn::ExprCall) {
         if let syn::Expr::Path(func) = &*call.func {
-            if self.is_thread_rng_call(&func.path) {
-                self.emit(call.span());
+            if let Some(kind) = self.is_thread_rng_call(&func.path) {
+                self.emit(call.span(), kind);
             }
         }
     }
@@ -107,7 +113,7 @@ impl ThreadRngVisitor<'_, '_> {
         }
     }
 
-    fn emit(&mut self, span: Span) {
+    fn emit(&mut self, span: Span, kind: ThreadRngKind) {
         let Some((location, snippet)) =
             location_and_snippet(self.context.source, span, self.context.path)
         else {
@@ -136,6 +142,29 @@ impl ThreadRngVisitor<'_, '_> {
             occurrence,
         );
 
+        let mut fixes = Vec::new();
+        let replacement = match kind {
+            ThreadRngKind::Qualified => "rand::rngs::OsRng",
+            ThreadRngKind::Unqualified => "OsRng",
+        };
+        fixes.push(crate::finding::Fix {
+            description: "Replace thread_rng() with OsRng".to_string(),
+            location: location.clone(),
+            replacement: replacement.to_string(),
+        });
+
+        if matches!(kind, ThreadRngKind::Unqualified)
+            && !self.context.source.contains("use rand::rngs::OsRng")
+        {
+            if let Some(insert) = import_insertion_point(self.context.ast, self.context.path) {
+                fixes.push(crate::finding::Fix {
+                    description: "Add use rand::rngs::OsRng".to_string(),
+                    location: insert,
+                    replacement: "use rand::rngs::OsRng;\n".to_string(),
+                });
+            }
+        }
+
         self.findings.push(Finding {
             rule_id: "rng-misuse/thread-rng".to_string(),
             severity: Severity::Deny,
@@ -145,7 +174,7 @@ impl ThreadRngVisitor<'_, '_> {
                      keys and nonces."
                 .to_string(),
             help: "Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and \
-                   nonces."
+                    nonces."
                 .to_string(),
             references: vec!["Rust rand book: CSPRNGs".to_string(), "CWE-338".to_string()],
             location,
@@ -153,7 +182,33 @@ impl ThreadRngVisitor<'_, '_> {
             fingerprint,
             ..Default::default()
         });
+
+        if !fixes.is_empty() {
+            self.findings.last_mut().unwrap().fixes = fixes;
+        }
     }
+}
+
+fn import_insertion_point(
+    ast: &syn::File,
+    path: &std::path::Path,
+) -> Option<crate::finding::Location> {
+    let end = ast
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            syn::Item::Use(use_item) => Some(use_item.span().end()),
+            _ => None,
+        })
+        .next_back()?;
+
+    Some(crate::finding::Location {
+        path: path.to_path_buf(),
+        line: end.line,
+        column: end.column,
+        end_line: end.line,
+        end_column: end.column,
+    })
 }
 
 impl<'ast> Visit<'ast> for ThreadRngVisitor<'_, 'ast> {

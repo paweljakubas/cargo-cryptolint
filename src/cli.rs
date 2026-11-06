@@ -59,6 +59,14 @@ pub struct Cli {
     #[arg(long)]
     pub no_fail: bool,
 
+    /// Apply safe mechanical fixes to source files.
+    #[arg(long)]
+    pub fix: bool,
+
+    /// Print the fixes that would be applied without modifying files.
+    #[arg(long)]
+    pub dry_run_fix: bool,
+
     /// Suppress non-essential output.
     #[arg(short, long)]
     pub quiet: bool,

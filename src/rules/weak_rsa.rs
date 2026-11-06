@@ -165,12 +165,12 @@ impl RsaVisitor<'_, '_> {
         };
 
         let span = call.span();
-        if let Some(value) = usize_literal(bits) {
+        if let Some((value, literal_span)) = usize_literal(bits) {
             if value < 2048 {
-                self.emit(span, Some(value), kind);
+                self.emit(span, Some(value), Some(literal_span), kind);
             }
         } else {
-            self.emit(span, None, kind);
+            self.emit(span, None, None, kind);
         }
     }
 
@@ -182,7 +182,13 @@ impl RsaVisitor<'_, '_> {
         }
     }
 
-    fn emit(&mut self, span: Span, bits: Option<usize>, _kind: RsaKind) {
+    fn emit(
+        &mut self,
+        span: Span,
+        bits: Option<usize>,
+        literal_span: Option<Span>,
+        _kind: RsaKind,
+    ) {
         let Some((location, snippet)) =
             location_and_snippet(self.context.source, span, self.context.path)
         else {
@@ -232,6 +238,19 @@ impl RsaVisitor<'_, '_> {
             occurrence,
         );
 
+        let mut fixes = Vec::new();
+        if let Some(literal_span) = literal_span {
+            if let Some((fix_location, _)) =
+                location_and_snippet(self.context.source, literal_span, self.context.path)
+            {
+                fixes.push(crate::finding::Fix {
+                    description: "Increase RSA key size to 2048 bits".to_string(),
+                    location: fix_location,
+                    replacement: "2048".to_string(),
+                });
+            }
+        }
+
         self.findings.push(Finding {
             rule_id: "weak-rsa/key-size".to_string(),
             severity,
@@ -244,6 +263,10 @@ impl RsaVisitor<'_, '_> {
             fingerprint,
             ..Default::default()
         });
+
+        if !fixes.is_empty() {
+            self.findings.last_mut().unwrap().fixes = fixes;
+        }
     }
 }
 
@@ -426,12 +449,12 @@ fn collect_openssl_rsa_names(tree: &UseTree, collector: &mut ImportCollector) {
     }
 }
 
-fn usize_literal(expr: &syn::Expr) -> Option<usize> {
+fn usize_literal(expr: &syn::Expr) -> Option<(usize, Span)> {
     match expr {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Int(int),
             ..
-        }) => int.base10_parse().ok(),
+        }) => int.base10_parse().ok().map(|value| (value, int.span())),
         syn::Expr::Group(group) => usize_literal(&group.expr),
         _ => None,
     }
