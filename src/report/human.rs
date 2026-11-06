@@ -1,22 +1,30 @@
 use crate::finding::{Finding, Severity};
 
-pub fn render(findings: &[Finding], allowed: &[Finding]) -> String {
+pub fn render(findings: &[Finding], allowed: &[Finding], suppressed: &[Finding]) -> String {
     let mut output = String::new();
 
-    if findings.is_empty() && allowed.is_empty() {
+    if findings.is_empty() && allowed.is_empty() && suppressed.is_empty() {
         output.push_str("no findings\n");
         return output;
     }
 
     for finding in findings {
-        render_finding(finding, &mut output, false);
+        render_finding(finding, &mut output, false, false);
     }
 
     if !allowed.is_empty() {
         output.push_str("\nAllowed by policy\n");
         output.push_str("==================\n");
         for finding in allowed {
-            render_finding(finding, &mut output, true);
+            render_finding(finding, &mut output, true, false);
+        }
+    }
+
+    if !suppressed.is_empty() {
+        output.push_str("\nSuppressed by inline annotation\n");
+        output.push_str("=================================\n");
+        for finding in suppressed {
+            render_finding(finding, &mut output, false, true);
         }
     }
 
@@ -35,15 +43,20 @@ pub fn render(findings: &[Finding], allowed: &[Finding]) -> String {
     if !allowed.is_empty() {
         output.push_str(&format!("; {} allowed by policy", allowed.len()));
     }
+    if !suppressed.is_empty() {
+        output.push_str(&format!("; {} suppressed by inline annotation", suppressed.len()));
+    }
 
     output.push('\n');
 
     output
 }
 
-fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool) {
+fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_suppressed: bool) {
     let label = if is_allowed {
         "allowed"
+    } else if is_suppressed {
+        "suppressed"
     } else {
         finding.severity.cli_label()
     };
@@ -101,6 +114,14 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool) {
     }
     if let Some(expires) = &finding.allow_expires {
         output.push_str(&format!("     = allow expires: {expires}\n"));
+    }
+    if is_suppressed {
+        if let Some(kind) = &finding.suppression_kind {
+            output.push_str(&format!("     = suppression kind: {kind}\n"));
+        }
+        if let Some(justification) = &finding.suppression_justification {
+            output.push_str(&format!("     = suppression justification: {justification}\n"));
+        }
     }
 
     output.push_str(&format!("     = fingerprint: {}\n\n", finding.fingerprint));

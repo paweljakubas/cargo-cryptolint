@@ -12,6 +12,7 @@ use crate::discovery::{self, DiscoveredFile};
 use crate::finding::{Finding, Severity};
 use crate::rules;
 use crate::rules::Rule;
+use crate::suppression::SuppressionSet;
 
 #[derive(Debug)]
 pub struct RuleSummary {
@@ -27,6 +28,7 @@ pub struct ScanOutcome {
     pub parse_errors: usize,
     pub findings: Vec<Finding>,
     pub allowed: Vec<Finding>,
+    pub suppressed: Vec<Finding>,
     pub extra_rules: Vec<RuleSummary>,
 }
 
@@ -70,6 +72,7 @@ pub fn scan(
     let mut parse_errors = 0usize;
     let mut findings_active = Vec::new();
     let mut allowed = Vec::new();
+    let mut suppressed = Vec::new();
 
     for outcome in outcomes.into_iter().flatten() {
         if outcome.parsed {
@@ -81,6 +84,17 @@ pub fn scan(
         if let Some(debug) = outcome.debug {
             print!("{debug}");
         }
+
+        if !cli.quiet {
+            for (line, reason) in &outcome.invalid_suppressions {
+                eprintln!(
+                    "warning: invalid suppression at {}:{line}: {reason}",
+                    outcome.path.display()
+                );
+            }
+        }
+
+        suppressed.extend(outcome.suppressed);
 
         for finding in outcome.findings {
             if let Some(entry) = config.allowing_entry(&finding) {
@@ -96,22 +110,17 @@ pub fn scan(
         }
     }
 
-    findings_active.sort_by(|left, right| {
+    let sort = |left: &Finding, right: &Finding| {
         left.location
             .path
             .cmp(&right.location.path)
             .then(left.location.line.cmp(&right.location.line))
             .then(left.location.column.cmp(&right.location.column))
             .then(left.rule_id.cmp(&right.rule_id))
-    });
-    allowed.sort_by(|left, right| {
-        left.location
-            .path
-            .cmp(&right.location.path)
-            .then(left.location.line.cmp(&right.location.line))
-            .then(left.location.column.cmp(&right.location.column))
-            .then(left.rule_id.cmp(&right.rule_id))
-    });
+    };
+    findings_active.sort_by(sort);
+    allowed.sort_by(sort);
+    suppressed.sort_by(sort);
 
     Ok(ScanOutcome {
         files_scanned: files.len(),
@@ -119,12 +128,16 @@ pub fn scan(
         parse_errors,
         findings: findings_active,
         allowed,
+        suppressed,
         extra_rules: extra_rule_summaries,
     })
 }
 
 struct FileOutcome {
+    path: PathBuf,
     findings: Vec<Finding>,
+    suppressed: Vec<Finding>,
+    invalid_suppressions: Vec<(usize, crate::suppression::InvalidReason)>,
     parsed: bool,
     parse_error: bool,
     debug: Option<String>,
@@ -143,7 +156,10 @@ fn scan_file(
                 eprintln!("warning: cannot read {}: {error}", file.path.display());
             }
             return Some(FileOutcome {
+                path: file.path.clone(),
                 findings: Vec::new(),
+                suppressed: Vec::new(),
+                invalid_suppressions: Vec::new(),
                 parsed: false,
                 parse_error: true,
                 debug: None,
@@ -158,7 +174,10 @@ fn scan_file(
                 eprintln!("warning: cannot parse {}: {error}", file.path.display());
             }
             return Some(FileOutcome {
+                path: file.path.clone(),
                 findings: Vec::new(),
+                suppressed: Vec::new(),
+                invalid_suppressions: Vec::new(),
                 parsed: false,
                 parse_error: true,
                 debug: None,
@@ -208,8 +227,35 @@ fn scan_file(
         }
     }
 
+    let suppression_set = SuppressionSet::from_source(&source);
+    let invalid_suppressions = suppression_set.invalid(
+        cli.require_suppression_rules,
+        cli.require_suppression_justification,
+    );
+
+    let mut active = Vec::with_capacity(findings.len());
+    let mut suppressed = Vec::new();
+    for mut finding in findings {
+        if let Some(suppression) = suppression_set.is_suppressed(
+            finding.location.line,
+            &finding.rule_id,
+            cli.require_suppression_rules,
+            cli.require_suppression_justification,
+        ) {
+            finding.suppressed = true;
+            finding.suppression_kind = Some("inSource".to_string());
+            finding.suppression_justification = suppression.justification.clone();
+            suppressed.push(finding);
+        } else {
+            active.push(finding);
+        }
+    }
+
     Some(FileOutcome {
-        findings,
+        path: file.path.clone(),
+        findings: active,
+        suppressed,
+        invalid_suppressions,
         parsed: true,
         parse_error: false,
         debug,

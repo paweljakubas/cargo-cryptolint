@@ -55,6 +55,12 @@ pub struct Finding {
     pub allow_ticket: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub allow_expires: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub suppressed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suppression_kind: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suppression_justification: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixes: Vec<Fix>,
 }
@@ -85,6 +91,9 @@ impl Default for Finding {
             allow_reason: None,
             allow_ticket: None,
             allow_expires: None,
+            suppressed: false,
+            suppression_kind: None,
+            suppression_justification: None,
             fixes: Vec::new(),
         }
     }

@@ -47,4 +47,4 @@ warning[weak-rsa/key-size]: RSA key size cannot be statically verified; ensure i
      = fingerprint: blake3:50f1456bd282def920490b6e7d1ed9c0
 
 4 finding(s): 3 deny, 1 warn, 0 info
-scanned 4 files, parsed 4, 0 errors
+scanned 4 files, parsed 4, 0 errors; 0 suppressed

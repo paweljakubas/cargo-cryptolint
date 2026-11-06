@@ -78,6 +78,14 @@ pub struct Cli {
     /// Output format.
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub format: OutputFormat,
+
+    /// Require suppression annotations to list at least one rule ID.
+    #[arg(long)]
+    pub require_suppression_rules: bool,
+
+    /// Require suppression annotations to include a justification after `--`.
+    #[arg(long)]
+    pub require_suppression_justification: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]

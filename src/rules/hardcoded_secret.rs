@@ -124,6 +124,7 @@ fn emit(
             location,
             replacement: "/* load from environment or secrets manager */".to_string(),
         }],
+        ..Finding::default()
     });
 }
 

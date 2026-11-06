@@ -349,6 +349,7 @@ fn emit(
         allow_ticket: None,
         allow_expires: None,
         fixes: Vec::new(),
+        ..Finding::default()
     });
 }
 
@@ -412,5 +413,6 @@ fn emit_regex(
         allow_ticket: None,
         allow_expires: None,
         fixes: Vec::new(),
+        ..Finding::default()
     });
 }

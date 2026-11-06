@@ -69,4 +69,4 @@ error[weak-cipher/rc4]: RC4 is cryptographically broken
      = fingerprint: blake3:a82c6e8c95562737dec5c8d1e43c31cd
 
 6 finding(s): 6 deny, 0 warn, 0 info
-scanned 4 files, parsed 4, 0 errors
+scanned 4 files, parsed 4, 0 errors; 0 suppressed

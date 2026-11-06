@@ -116,6 +116,7 @@ impl TlsVisitor<'_, '_> {
                 location,
                 replacement: "/* use TLS 1.2+ */".to_string(),
             }],
+            ..Finding::default()
         });
     }
 }

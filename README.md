@@ -229,7 +229,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.1.0.json`](schemas/cargo-cryptolint-report-0.1.0.json).
+[`schemas/cargo-cryptolint-report-0.4.0.json`](schemas/cargo-cryptolint-report-0.4.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers.
 

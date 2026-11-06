@@ -1,10 +1,10 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://raw.githubusercontent.com/paweljakubas/cargo-cryptolint/main/schemas/cargo-cryptolint-report-0.1.0.json",
+  "$id": "https://raw.githubusercontent.com/paweljakubas/cargo-cryptolint/main/schemas/cargo-cryptolint-report-0.4.0.json",
   "title": "cargo-cryptolint JSON Report",
   "description": "Stable JSON output schema for cargo-cryptolint.",
   "type": "object",
-  "required": ["version", "schema_version", "metadata", "findings", "allowed", "summary"],
+  "required": ["version", "schema_version", "metadata", "findings", "allowed", "suppressed", "summary"],
   "additionalProperties": false,
   "properties": {
     "version": {
@@ -13,7 +13,7 @@
     },
     "schema_version": {
       "type": "string",
-      "const": "0.1.0",
+      "const": "0.4.0",
       "description": "Version of this report schema."
     },
     "metadata": {
@@ -30,7 +30,7 @@
         },
         "schema_version": {
           "type": "string",
-          "const": "0.1.0"
+          "const": "0.4.0"
         },
         "rules": {
           "type": "array",
@@ -50,6 +50,13 @@
     "allowed": {
       "type": "array",
       "description": "Findings suppressed by the allowlist.",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "description": "Findings suppressed by inline annotations.",
       "items": {
         "$ref": "#/definitions/finding"
       }
@@ -139,6 +146,16 @@
         "allow_expires": {
           "type": ["string", "null"]
         },
+        "suppressed": {
+          "type": "boolean",
+          "description": "Present and true for findings in the 'suppressed' array."
+        },
+        "suppression_kind": {
+          "type": ["string", "null"]
+        },
+        "suppression_justification": {
+          "type": ["string", "null"]
+        },
         "standards": {
           "type": "array",
           "items": {
@@ -182,7 +199,8 @@
         "deny",
         "warn",
         "info",
-        "allowed"
+        "allowed",
+        "suppressed"
       ],
       "additionalProperties": false,
       "properties": {
@@ -205,6 +223,9 @@
           "type": "integer"
         },
         "allowed": {
+          "type": "integer"
+        },
+        "suppressed": {
           "type": "integer"
         }
       }

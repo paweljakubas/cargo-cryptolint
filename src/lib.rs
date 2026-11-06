@@ -10,6 +10,7 @@ pub mod fix;
 pub mod report;
 pub mod rules;
 pub mod span;
+pub mod suppression;
 
 use anyhow::{Context, Result};
 
@@ -80,11 +81,14 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Human => {
                 print!(
                     "{}",
-                    report::human::render(&outcome.findings, &outcome.allowed)
+                    report::human::render(&outcome.findings, &outcome.allowed, &outcome.suppressed)
                 );
                 println!(
-                    "scanned {} files, parsed {}, {} errors",
-                    outcome.files_scanned, outcome.parsed, outcome.parse_errors
+                    "scanned {} files, parsed {}, {} errors; {} suppressed",
+                    outcome.files_scanned,
+                    outcome.parsed,
+                    outcome.parse_errors,
+                    outcome.suppressed.len()
                 );
             }
             OutputFormat::Json => {

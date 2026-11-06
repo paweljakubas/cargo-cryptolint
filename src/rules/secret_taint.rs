@@ -193,6 +193,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             allow_ticket: None,
             allow_expires: None,
             fixes: vec![fix],
+            ..Finding::default()
         });
     }
 

@@ -36,4 +36,4 @@ error[weak-curve/unsafe-curve]: Elliptic curve NistP192 is considered weak or de
      = fingerprint: blake3:94dc2ffaca1aa1f057e0f4a96e9f8571
 
 3 finding(s): 3 deny, 0 warn, 0 info
-scanned 4 files, parsed 4, 0 errors
+scanned 4 files, parsed 4, 0 errors; 0 suppressed

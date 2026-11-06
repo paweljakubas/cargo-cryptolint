@@ -36,4 +36,4 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = fingerprint: blake3:a2da3094fccc873c3f0c385e3ad66cf1
 
 3 finding(s): 3 deny, 0 warn, 0 info
-scanned 4 files, parsed 4, 0 errors
+scanned 4 files, parsed 4, 0 errors; 0 suppressed

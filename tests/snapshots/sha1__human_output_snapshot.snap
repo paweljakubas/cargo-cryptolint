@@ -1,6 +1,6 @@
 ---
 source: tests/sha1.rs
-expression: stdout
+expression: human_output(FIXTURE)
 ---
 error[weak-hash/sha1]: SHA-1 is cryptographically broken
   --> src/lib.rs:4:22
@@ -36,4 +36,4 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = fingerprint: blake3:0e2b8f3c2046e6c9e129ac18153650bb
 
 3 finding(s): 3 deny, 0 warn, 0 info
-scanned 2 files, parsed 2, 0 errors
+scanned 2 files, parsed 2, 0 errors; 0 suppressed

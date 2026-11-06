@@ -162,6 +162,9 @@ struct CargoCryptolintProperties {
     allow_ticket: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     allow_expires: Option<String>,
+    suppressed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    suppression_justification: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -189,9 +192,10 @@ pub fn render(outcome: &ScanOutcome) -> String {
     let mut results: Vec<Result> = outcome
         .findings
         .iter()
-        .map(|f| to_result(f, false))
+        .map(|f| to_result(f, false, false))
         .collect();
-    results.extend(outcome.allowed.iter().map(|f| to_result(f, true)));
+    results.extend(outcome.allowed.iter().map(|f| to_result(f, true, false)));
+    results.extend(outcome.suppressed.iter().map(|f| to_result(f, false, true)));
 
     let sarif = Sarif {
         schema: "https://json.schemastore.org/sarif-2.1.0.json",
@@ -220,7 +224,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
     serde_json::to_string_pretty(&sarif).expect("SARIF serialization should not fail")
 }
 
-fn to_result(finding: &Finding, allowed: bool) -> Result {
+fn to_result(finding: &Finding, allowed: bool, suppressed: bool) -> Result {
     let mut fingerprints = HashMap::new();
     fingerprints.insert("blake3", finding.fingerprint.clone());
 
@@ -229,13 +233,18 @@ fn to_result(finding: &Finding, allowed: bool) -> Result {
             kind: "external",
             justification: finding.allow_reason.clone(),
         }])
+    } else if suppressed {
+        Some(vec![Suppression {
+            kind: "inSource",
+            justification: finding.suppression_justification.clone(),
+        }])
     } else {
         None
     };
 
     Result {
         rule_id: finding.rule_id.clone(),
-        level: if allowed {
+        level: if allowed || suppressed {
             "none"
         } else {
             level(finding.severity)
@@ -270,6 +279,8 @@ fn to_result(finding: &Finding, allowed: bool) -> Result {
                 allow_reason: finding.allow_reason.clone(),
                 allow_ticket: finding.allow_ticket.clone(),
                 allow_expires: finding.allow_expires.clone(),
+                suppressed,
+                suppression_justification: finding.suppression_justification.clone(),
             },
         },
     }

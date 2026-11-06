@@ -1,6 +1,6 @@
 ---
 source: tests/md5.rs
-expression: stdout
+expression: human_output(FIXTURE)
 ---
 error[weak-hash/md5]: MD5 is cryptographically broken
   --> src/lib.rs:4:22
@@ -36,4 +36,4 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = fingerprint: blake3:81910b1c2e8abfc92901f912f8858e8e
 
 3 finding(s): 3 deny, 0 warn, 0 info
-scanned 2 files, parsed 2, 0 errors
+scanned 2 files, parsed 2, 0 errors; 0 suppressed
