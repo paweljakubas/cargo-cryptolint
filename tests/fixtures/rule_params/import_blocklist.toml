@@ -1,0 +1,13 @@
+[rules]
+"weak-hash/md5" = "off"
+"weak-hash/sha1" = "off"
+
+[[import-blocklist]]
+crate = "md5"
+severity = "warn"
+message = "Importing the md5 crate is banned"
+
+[[import-blocklist]]
+crate = "sha1"
+severity = "deny"
+message = "Importing the sha1 crate is banned"

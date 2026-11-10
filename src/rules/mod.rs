@@ -40,6 +40,7 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "insecure-tls/weak-protocol" => Some("CR016"),
         "pqc/classical-algorithm" => Some("CR017"),
         "ffi-crypto/openssl-weak-symbol" => Some("CR018"),
+        "import-blocklist/banned-crate" => Some("CR019"),
         _ => None,
     }
 }
@@ -94,6 +95,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
 
 pub mod ffi_crypto;
 pub mod hardcoded_secret;
+pub mod import_blocklist;
 pub mod missing_cryptorng;
 pub mod pack;
 pub mod path_scan;
@@ -155,6 +157,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &weak_tls::WEAK_TLS_PROTOCOL,
         &pqc_readiness::CLASSICAL_ALGORITHM,
         &ffi_crypto::OPENSSL_FFI,
+        &import_blocklist::IMPORT_BLOCKLIST,
     ];
     RULES
 }

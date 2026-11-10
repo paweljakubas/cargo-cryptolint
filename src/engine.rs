@@ -247,8 +247,12 @@ fn scan_file(
                 finding.severity = severity;
             }
             finding.confidence = rule.confidence();
-            finding.short_id = rule.short_id().to_string();
-            finding.cwe = rule.cwe().map(|cwe| cwe.to_string());
+            if finding.short_id.is_empty() {
+                finding.short_id = rule.short_id().to_string();
+            }
+            if finding.cwe.is_none() {
+                finding.cwe = rule.cwe().map(|cwe| cwe.to_string());
+            }
         }
     }
 

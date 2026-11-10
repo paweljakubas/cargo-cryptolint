@@ -8,6 +8,7 @@ use serde::Deserialize;
 
 use crate::finding::{Finding, Severity};
 use crate::rules;
+use crate::rules::import_blocklist::ImportBlocklistConfigEntry;
 
 fn normalize_rule_key(key: &str) -> String {
     if key.contains('/') || rules::all().iter().any(|rule| rule.id() == key) {
@@ -230,6 +231,8 @@ pub struct Config {
     pub context: ContextConfig,
     #[serde(default)]
     pub global: GlobalConfig,
+    #[serde(default, rename = "import-blocklist")]
+    pub import_blocklist: Vec<ImportBlocklistConfigEntry>,
     #[serde(default)]
     pub extends: Option<String>,
 }
@@ -347,12 +350,16 @@ impl Config {
         let mut exclude_rules = base.exclude_rules;
         exclude_rules.extend(override_.exclude_rules);
 
+        let mut import_blocklist = base.import_blocklist;
+        import_blocklist.extend(override_.import_blocklist);
+
         Config {
             rules,
             allowlist,
             exclude_rules,
             context: merge_context(base.context, override_.context),
             global: override_.global,
+            import_blocklist,
             extends: None,
         }
     }
