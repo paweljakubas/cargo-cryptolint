@@ -30,7 +30,12 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Mechanical auto-fix suggestions for safe replacements.
 - Intra- and cross-function secret taint analysis: detect when secret-typed
   values reach logging, serialization, cloning, or network sinks, including
-  through helper functions.
+  through helper functions. Field-sensitive tracking avoids false positives on
+  non-secret struct fields, and call-site minimization collapses redundant
+  transitive exposure chains.
+- AI-assisted remediation: optional `--ai-fix` and `--ai-explain` flags that
+  ask a local Ollama or OpenAI-compatible endpoint for suggested fixes and
+  explanations, rendered in human, JSON, and SARIF reports.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
 - Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
 - Parallel file scanning via `rayon`.
@@ -64,6 +69,8 @@ $ cargo run -- --manifest-path tests/fixtures/rules_pack/Cargo.toml --rules-pack
 $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --dry-run-fix
 $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --fix
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-explain
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-fix --format json
 ```
 
 Generate a starter policy file:
@@ -223,6 +230,33 @@ severity = "deny"
 message = "SHA-1 is deprecated"
 ```
 
+### AI-assisted remediation
+
+Optional AI suggestions can be attached to findings with `--ai-fix` and/or
+`--ai-explain`. By default the tool talks to a local Ollama endpoint, so no
+remote API key is required unless you opt into a cloud provider.
+
+```toml
+[ai]
+provider = "ollama"
+model = "codellama"
+base_url = "http://localhost:11434/v1"
+
+# Or for OpenAI / any compatible endpoint:
+# provider = "openai"
+# model = "gpt-4o-mini"
+# base_url = "https://api.openai.com/v1"
+# api_key = "..."
+```
+
+```console
+$ cargo cryptolint --ai-explain
+$ cargo cryptolint --ai-fix --format json
+```
+
+Suggestions appear as `ai_fix` and `ai_explanation` in JSON/SARIF and as
+`ai-fix`/`ai-explanation` lines in human output.
+
 ## Installation
 
 From crates.io (once published):
@@ -284,7 +318,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.5.0.json`](schemas/cargo-cryptolint-report-0.5.0.json).
+[`schemas/cargo-cryptolint-report-0.6.0.json`](schemas/cargo-cryptolint-report-0.6.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers. CSV and JUnit XML output are
 also available for spreadsheet and CI consumption.
