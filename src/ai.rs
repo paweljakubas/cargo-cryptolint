@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Configuration for AI-assisted remediation.
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -95,9 +95,9 @@ pub fn provider_from_config(config: &AiConfig) -> anyhow::Result<Box<dyn AiProvi
     }
 }
 
-/// Placeholder HTTP provider. The actual request/response logic is implemented in Step 2.
+/// HTTP-based provider that speaks the OpenAI chat-completions protocol.
+/// Works with OpenAI, Ollama, and any other compatible endpoint.
 #[derive(Debug, Clone)]
-#[allow(dead_code)]
 pub struct HttpAiProvider {
     config: AiConfig,
 }
@@ -109,9 +109,159 @@ impl HttpAiProvider {
 }
 
 impl AiProvider for HttpAiProvider {
+    fn suggest(&self, context: &FindingContext<'_>) -> anyhow::Result<AiSuggestion> {
+        let prompt = build_prompt(context);
+        let request = ChatRequest {
+            model: &self.config.model,
+            messages: vec![Message {
+                role: "user",
+                content: &prompt,
+            }],
+            extra: self.config.parameters.clone(),
+        };
+
+        let response = post_chat(
+            &self.config.base_url,
+            &request,
+            self.config.api_key.as_deref(),
+            self.config.timeout,
+        )?;
+
+        let content = response
+            .choices
+            .into_iter()
+            .next()
+            .map(|choice| choice.message.content)
+            .unwrap_or_default();
+
+        Ok(parse_suggestion(&content))
+    }
+}
+
+#[derive(Debug, Serialize)]
+struct ChatRequest<'a> {
+    model: &'a str,
+    messages: Vec<Message<'a>>,
+    #[serde(flatten)]
+    extra: HashMap<String, serde_json::Value>,
+}
+
+#[derive(Debug, Serialize)]
+struct Message<'a> {
+    role: &'a str,
+    content: &'a str,
+}
+
+#[derive(Debug, Deserialize)]
+struct ChatResponse {
+    choices: Vec<Choice>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Choice {
+    message: ResponseMessage,
+}
+
+#[derive(Debug, Deserialize)]
+struct ResponseMessage {
+    content: String,
+}
+
+fn post_chat(
+    base_url: &str,
+    request: &ChatRequest<'_>,
+    api_key: Option<&str>,
+    timeout: u64,
+) -> anyhow::Result<ChatResponse> {
+    let url = format!("{base_url}/chat/completions");
+    let body = serde_json::to_string(request)?;
+
+    let mut req = ureq::post(&url)
+        .timeout(std::time::Duration::from_secs(timeout))
+        .set("Content-Type", "application/json");
+
+    if let Some(key) = api_key {
+        req = req.set("Authorization", &format!("Bearer {key}"));
+    }
+
+    let response = req.send_string(&body)?;
+    let text = response.into_string()?;
+    Ok(serde_json::from_str(&text)?)
+}
+
+fn build_prompt(context: &FindingContext<'_>) -> String {
+    let cwe = context
+        .cwe
+        .map(|cwe| format!(" (CWE: {cwe})"))
+        .unwrap_or_default();
+    format!(
+        "You are a Rust cryptographic code reviewer. A static analysis tool found the following issue:\n\n\
+         Rule: {} ({}){}\n\
+         Severity: {}\n\
+         Confidence: {}\n\
+         Message: {}\n\
+         Attack: {}\n\
+         Help: {}\n\n\
+         Affected code:\n```rust\n{}\n```\n\n\
+         Provide a concise explanation of why this is a problem and a concrete Rust code fix. \
+         Format your answer with a short explanation followed by a fenced Rust code block containing the replacement code.",
+        context.rule_id,
+        context.short_id,
+        cwe,
+        context.severity,
+        context.confidence,
+        context.message,
+        context.attack,
+        context.help,
+        context.snippet
+    )
+}
+
+fn parse_suggestion(content: &str) -> AiSuggestion {
+    let mut explanation = content.trim().to_string();
+    let mut fix = None;
+
+    if let Some(start) = content.find("```rust") {
+        let after_start = &content[start + 7..];
+        if let Some(end) = after_start.find("```") {
+            let block = after_start[..end].trim();
+            fix = Some(block.to_string());
+            // Remove the fenced block from the explanation.
+            explanation = content[..start].trim().to_string();
+        }
+    } else if let Some(start) = content.find("```") {
+        let after_start = &content[start + 3..];
+        if let Some(end) = after_start.find("```") {
+            let block = after_start[..end].trim();
+            fix = Some(block.to_string());
+            explanation = content[..start].trim().to_string();
+        }
+    }
+
+    let explanation = if explanation.is_empty() {
+        None
+    } else {
+        Some(explanation)
+    };
+
+    AiSuggestion { fix, explanation }
+}
+
+/// Deterministic AI provider for tests.
+#[derive(Debug, Clone, Default)]
+pub struct MockAiProvider {
+    pub suggestion: AiSuggestion,
+}
+
+impl MockAiProvider {
+    pub fn new(suggestion: AiSuggestion) -> Self {
+        Self { suggestion }
+    }
+}
+
+impl AiProvider for MockAiProvider {
     fn suggest(&self, _context: &FindingContext<'_>) -> anyhow::Result<AiSuggestion> {
-        // Step 2 will fill this in.
-        Ok(AiSuggestion::default())
+        Ok(self.suggestion.clone())
     }
 }
 
@@ -146,5 +296,30 @@ timeout = 30
         assert_eq!(config.api_key.as_deref(), Some("sk-test"));
         assert_eq!(config.base_url, "https://api.openai.com/v1");
         assert_eq!(config.timeout, 30);
+    }
+
+    #[test]
+    fn parse_suggestion_extracts_rust_block() {
+        let text = "Use OsRng instead of thread_rng.\n\n```rust\nuse rand::rngs::OsRng;\nlet x = OsRng;\n```";
+        let suggestion = parse_suggestion(text);
+        assert_eq!(
+            suggestion.explanation,
+            Some("Use OsRng instead of thread_rng.".to_string())
+        );
+        assert_eq!(
+            suggestion.fix,
+            Some("use rand::rngs::OsRng;\nlet x = OsRng;".to_string())
+        );
+    }
+
+    #[test]
+    fn mock_provider_returns_configured_suggestion() {
+        let provider = MockAiProvider::new(AiSuggestion {
+            fix: Some("fix".to_string()),
+            explanation: Some("explanation".to_string()),
+        });
+        let suggestion = provider.suggest(&FindingContext::default()).unwrap();
+        assert_eq!(suggestion.fix, Some("fix".to_string()));
+        assert_eq!(suggestion.explanation, Some("explanation".to_string()));
     }
 }
