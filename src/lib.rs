@@ -15,7 +15,7 @@ pub mod suppression;
 
 use anyhow::{Context, Result};
 
-use crate::ai::{provider_from_config, FindingContext};
+use crate::ai::{FindingContext, provider_from_config};
 use crate::cli::{Cli, OutputFormat};
 use crate::config::Config;
 use crate::finding::Severity;

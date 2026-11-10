@@ -48,10 +48,7 @@ fn ai_fix_appears_in_json_output() {
         .find(|f| f["rule_id"].as_str() == Some("weak-hash/md5"))
         .expect("md5 finding");
     assert!(
-        first["ai_fix"]
-            .as_str()
-            .unwrap()
-            .contains("Sha256::digest"),
+        first["ai_fix"].as_str().unwrap().contains("Sha256::digest"),
         "{first}"
     );
 }

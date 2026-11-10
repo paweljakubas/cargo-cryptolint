@@ -95,11 +95,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
         let base_name = match field.base.as_ref() {
-            Expr::Path(path) => path
-                .path
-                .segments
-                .last()
-                .map(|s| s.ident.to_string()),
+            Expr::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
             _ => None,
         };
 
@@ -204,9 +200,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     }
 
     fn current_function_name(&self) -> Option<&str> {
-        self.item_path.iter().rev().find_map(|segment| {
-            segment.strip_prefix("fn ")
-        })
+        self.item_path
+            .iter()
+            .rev()
+            .find_map(|segment| segment.strip_prefix("fn "))
     }
 
     fn emit(&mut self, span: Span, sink: &str, suggestion: &str) {
@@ -581,11 +578,7 @@ fn collect_secret_typed_field_names(
 ) {
     let fields: Vec<&Field> = match item {
         syn::Item::Struct(s) => s.fields.iter().collect(),
-        syn::Item::Enum(e) => e
-            .variants
-            .iter()
-            .flat_map(|v| &v.fields)
-            .collect(),
+        syn::Item::Enum(e) => e.variants.iter().flat_map(|v| &v.fields).collect(),
         _ => return,
     };
 
@@ -959,18 +952,16 @@ fn derives_zeroize(item: &syn::Item) -> bool {
 }
 
 fn type_name(ty: &Type) -> String {
-    type_last_segment(ty).map(|s| s.to_string()).unwrap_or_default()
+    type_last_segment(ty)
+        .map(|s| s.to_string())
+        .unwrap_or_default()
 }
 
 fn type_last_segment(ty: &Type) -> Option<String> {
     let Type::Path(type_path) = ty else {
         return None;
     };
-    type_path
-        .path
-        .segments
-        .last()
-        .map(|s| s.ident.to_string())
+    type_path.path.segments.last().map(|s| s.ident.to_string())
 }
 
 fn member_name(member: &Member) -> Option<String> {

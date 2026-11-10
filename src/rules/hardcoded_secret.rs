@@ -53,44 +53,44 @@ impl Rule for CredentialScanner {
 }
 
 #[derive(Clone, Deserialize)]
-struct SecretPattern {
+struct RegexPattern {
     regex: String,
     message: String,
 }
 
-fn default_patterns() -> Vec<SecretPattern> {
+fn default_patterns() -> Vec<RegexPattern> {
     vec![
-        SecretPattern {
+        RegexPattern {
             regex: r#"(?i)(api[_-]?key|apikey)\s*[:=]\s*["']([a-zA-Z0-9_\-]{16,})["']"#.to_string(),
             message: "Possible hardcoded API key".to_string(),
         },
-        SecretPattern {
+        RegexPattern {
             regex: r#"(?i)(password|passwd|pwd)\s*[:=]\s*["']([^"']+)["']"#.to_string(),
             message: "Possible hardcoded password".to_string(),
         },
-        SecretPattern {
+        RegexPattern {
             regex: r#"(?i)(secret|client_secret)\s*[:=]\s*["']([^"']+)["']"#.to_string(),
             message: "Possible hardcoded secret".to_string(),
         },
-        SecretPattern {
+        RegexPattern {
             regex: r#"(?i)(token|access_token|auth_token)\s*[:=]\s*["']([^"']+)["']"#.to_string(),
             message: "Possible hardcoded token".to_string(),
         },
-        SecretPattern {
+        RegexPattern {
             regex: r"AKIA[0-9A-Z]{16}".to_string(),
             message: "Possible hardcoded AWS access key ID".to_string(),
         },
-        SecretPattern {
+        RegexPattern {
             regex: r"gh[pousr]_[A-Za-z0-9_]{36,}".to_string(),
             message: "Possible hardcoded GitHub token".to_string(),
         },
     ]
 }
 
-fn configured_patterns(context: &FileContext<'_>) -> Vec<SecretPattern> {
+fn configured_patterns(context: &FileContext<'_>) -> Vec<RegexPattern> {
     context
         .config
-        .rule_param::<Vec<SecretPattern>>("secret-lifecycle/hardcoded-secret", "patterns")
+        .rule_param::<Vec<RegexPattern>>("secret-lifecycle/hardcoded-secret", "patterns")
         .unwrap_or_else(default_patterns)
 }
 

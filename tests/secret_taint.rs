@@ -38,12 +38,7 @@ fn detects_secret_exposure_sinks() {
 
     let config_name_leaks: Vec<_> = findings
         .iter()
-        .filter(|f| {
-            f["snippet"]
-                .as_str()
-                .unwrap_or("")
-                .contains("config.name")
-        })
+        .filter(|f| f["snippet"].as_str().unwrap_or("").contains("config.name"))
         .collect();
     assert!(
         config_name_leaks.is_empty(),
@@ -52,12 +47,7 @@ fn detects_secret_exposure_sinks() {
 
     let config_key_leaks: Vec<_> = findings
         .iter()
-        .filter(|f| {
-            f["snippet"]
-                .as_str()
-                .unwrap_or("")
-                .contains("config.key")
-        })
+        .filter(|f| f["snippet"].as_str().unwrap_or("").contains("config.key"))
         .collect();
     assert!(
         !config_key_leaks.is_empty(),
