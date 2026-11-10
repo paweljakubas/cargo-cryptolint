@@ -32,7 +32,7 @@ impl Rule for TaintExposure {
         let secret_types = collect_secret_types(context.ast);
         let secret_fields = collect_secret_fields(context.ast, &secret_types);
         let secret_returning = collect_secret_returning_functions(context.ast, &secret_types);
-        let exposing_functions =
+        let (direct_sinks, exposing_functions) =
             collect_exposing_functions(context.ast, &secret_types, &secret_returning);
 
         let mut visitor = TaintVisitor {
@@ -41,6 +41,7 @@ impl Rule for TaintExposure {
             secret_types,
             secret_returning,
             exposing_functions,
+            direct_sinks,
             secret_locals: HashSet::new(),
             local_types: HashMap::new(),
             secret_fields,
@@ -58,6 +59,7 @@ struct TaintVisitor<'a, 'ast> {
     secret_types: HashSet<String>,
     secret_returning: HashSet<String>,
     exposing_functions: HashSet<String>,
+    direct_sinks: HashSet<String>,
     secret_locals: HashSet<String>,
     local_types: HashMap<String, String>,
     secret_fields: HashMap<String, HashSet<String>>,
@@ -199,6 +201,12 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         } else {
             self.item_path.join("::")
         }
+    }
+
+    fn current_function_name(&self) -> Option<&str> {
+        self.item_path.iter().rev().find_map(|segment| {
+            segment.strip_prefix("fn ")
+        })
     }
 
     fn emit(&mut self, span: Span, sink: &str, suggestion: &str) {
@@ -349,6 +357,16 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         if self.exposing_functions.contains(&name)
             && call.args.iter().any(|arg| self.is_secret_expr(arg))
         {
+            // Heuristic call-site minimization: only report the outermost call in a
+            // transitive exposure chain. If the current function already contains a
+            // direct sink, the cross-function finding is redundant with the direct
+            // sink finding reported inside this function.
+            if let Some(current) = self.current_function_name() {
+                if self.direct_sinks.contains(current) {
+                    return;
+                }
+            }
+
             self.emit(
                 call.span(),
                 &format!("{name}(...) cross-function exposure"),
@@ -608,7 +626,7 @@ fn collect_exposing_functions(
     file: &syn::File,
     secret_types: &HashSet<String>,
     secret_returning: &HashSet<String>,
-) -> HashSet<String> {
+) -> (HashSet<String>, HashSet<String>) {
     let mut summaries: Vec<FnSummary> = Vec::new();
 
     for item in &file.items {
@@ -855,11 +873,13 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
     }
 }
 
-fn compute_exposing_functions(summaries: Vec<FnSummary>) -> HashSet<String> {
+fn compute_exposing_functions(summaries: Vec<FnSummary>) -> (HashSet<String>, HashSet<String>) {
+    let mut direct_sinks: HashSet<String> = HashSet::new();
     let mut exposing: HashSet<String> = HashSet::new();
 
     for summary in &summaries {
         if summary.direct_exposure {
+            direct_sinks.insert(summary.name.clone());
             exposing.insert(summary.name.clone());
         }
     }
@@ -883,7 +903,7 @@ fn compute_exposing_functions(summaries: Vec<FnSummary>) -> HashSet<String> {
         }
     }
 
-    exposing
+    (direct_sinks, exposing)
 }
 
 fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
