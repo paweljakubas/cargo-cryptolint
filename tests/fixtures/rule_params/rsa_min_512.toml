@@ -1,0 +1,2 @@
+[rules]
+"weak-rsa/key-size" = { severity = "deny", min_bits = 512 }

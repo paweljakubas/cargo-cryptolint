@@ -1,0 +1,2 @@
+[rules]
+"secret-lifecycle/hardcoded-secret" = { severity = "warn", entropy_threshold = 3.0 }

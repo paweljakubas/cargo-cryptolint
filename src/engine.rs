@@ -207,6 +207,7 @@ fn scan_file(
         ast: &ast,
         package: &file.package,
         dependencies: file.dependencies.as_ref(),
+        config,
     };
 
     let present = PresentNodes::collect(&ast);

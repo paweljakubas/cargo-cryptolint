@@ -34,33 +34,57 @@ impl Rule for WeakTlsProtocol {
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let weak_protocols = context
+            .config
+            .rule_param::<Vec<String>>("insecure-tls/weak-protocol", "weak_protocols")
+            .unwrap_or_else(default_weak_protocols);
+
         let mut visitor = TlsVisitor {
             context,
             findings,
             item_path: Vec::new(),
             occurrences: HashMap::new(),
+            weak_protocols,
         };
         visitor.visit_file(context.ast);
     }
 }
 
-const WEAK_PROTOCOLS: &[&str] = &[
-    "Sslv2", "Sslv3", "Tlsv1_0", "Tlsv1_1", "Tlsv10", "Tlsv11", "TLSv1_0", "TLSv1_1", "TLSv1",
-    "tlsv1", "tlsv1_1", "sslv23", "Sslv23", "SSLv23",
-];
+fn default_weak_protocols() -> Vec<String> {
+    vec![
+        "Sslv2".to_string(),
+        "Sslv3".to_string(),
+        "Tlsv1_0".to_string(),
+        "Tlsv1_1".to_string(),
+        "Tlsv10".to_string(),
+        "Tlsv11".to_string(),
+        "TLSv1_0".to_string(),
+        "TLSv1_1".to_string(),
+        "TLSv1".to_string(),
+        "tlsv1".to_string(),
+        "tlsv1_1".to_string(),
+        "sslv23".to_string(),
+        "Sslv23".to_string(),
+        "SSLv23".to_string(),
+    ]
+}
 
 struct TlsVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
     findings: &'a mut Vec<Finding>,
     item_path: Vec<String>,
     occurrences: HashMap<(String, String), usize>,
+    weak_protocols: Vec<String>,
 }
 
 impl TlsVisitor<'_, '_> {
-    fn is_weak_tls_path(&self, path: &Path) -> Option<&'static str> {
+    fn is_weak_tls_path(&self, path: &Path) -> Option<String> {
         let last = path.segments.last()?;
         let name = last.ident.to_string();
-        WEAK_PROTOCOLS.iter().find(|&&weak| weak == name).copied()
+        self.weak_protocols
+            .iter()
+            .find(|weak| weak.as_str() == name)
+            .cloned()
     }
 
     fn current_item_path(&self) -> String {
@@ -134,7 +158,7 @@ impl TlsVisitor<'_, '_> {
 impl<'ast> Visit<'ast> for TlsVisitor<'_, 'ast> {
     fn visit_path(&mut self, node: &'ast Path) {
         if let Some(protocol) = self.is_weak_tls_path(node) {
-            self.emit(node.span(), protocol);
+            self.emit(node.span(), &protocol);
         }
         syn::visit::visit_path(self, node);
     }

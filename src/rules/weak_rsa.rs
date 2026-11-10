@@ -37,6 +37,11 @@ impl Rule for RsaKeySize {
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let imports = ImportCollector::collect(context.ast);
 
+        let min_bits = context
+            .config
+            .rule_param::<usize>("weak-rsa/key-size", "min_bits")
+            .unwrap_or(2048);
+
         let mut visitor = RsaVisitor {
             context,
             findings,
@@ -47,6 +52,7 @@ impl Rule for RsaKeySize {
             openssl_rsa_names: imports.openssl_rsa_names,
             openssl_glob: imports.openssl_glob,
             local_names: top_level_local_names(context.ast),
+            min_bits,
         };
 
         visitor.visit_file(context.ast);
@@ -63,6 +69,7 @@ struct RsaVisitor<'a, 'ast> {
     openssl_rsa_names: HashSet<String>,
     openssl_glob: bool,
     local_names: HashSet<String>,
+    min_bits: usize,
 }
 
 impl RsaVisitor<'_, '_> {
@@ -175,7 +182,7 @@ impl RsaVisitor<'_, '_> {
 
         let span = call.span();
         if let Some((value, literal_span)) = usize_literal(bits) {
-            if value < 2048 {
+            if value < self.min_bits {
                 self.emit(span, Some(value), Some(literal_span), kind);
             }
         } else {
@@ -217,24 +224,34 @@ impl RsaVisitor<'_, '_> {
             *value
         };
 
+        let min = self.min_bits;
         let (severity, message, attack, help, references) = match bits {
             Some(value) => (
                 Severity::Deny,
-                format!("RSA key size {value} bits is below 2048"),
-                "Keys shorter than 2048 bits are factorable by modern hardware; NIST disallows \
-                 RSA keys below 2048 bits since 2014.",
-                "Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP \
-                     with >= 2048.",
-                &["NIST SP 800-131A Rev. 2", "CWE-326"][..],
+                format!("RSA key size {value} bits is below {min}"),
+                format!(
+                    "Keys shorter than {min} bits are factorable by modern hardware; NIST \
+                     disallows RSA keys below {min} bits since 2014."
+                ),
+                format!(
+                    "Use at least {min} bits (3072+ for long-term); prefer ECDSA/Ed25519 or \
+                     RSA-OAEP with >= {min}."
+                ),
+                vec!["NIST SP 800-131A Rev. 2".to_string(), "CWE-326".to_string()],
             ),
             None => (
                 Severity::Warn,
-                "RSA key size cannot be statically verified; ensure it is at least 2048 bits"
-                    .to_string(),
-                "A non-literal key size may be safe, but it cannot be verified statically. \
-                 Sub-2048 RSA is deprecated.",
-                "Use a compile-time constant >= 2048, or enforce this at runtime with tests.",
-                &["NIST SP 800-131A Rev. 2", "CWE-326"][..],
+                format!(
+                    "RSA key size cannot be statically verified; ensure it is at least {min} bits"
+                ),
+                format!(
+                    "A non-literal key size may be safe, but it cannot be verified statically. \
+                     Sub-{min} RSA is deprecated."
+                ),
+                format!(
+                    "Use a compile-time constant >= {min}, or enforce this at runtime with tests."
+                ),
+                vec!["NIST SP 800-131A Rev. 2".to_string(), "CWE-326".to_string()],
             ),
         };
 
@@ -252,10 +269,11 @@ impl RsaVisitor<'_, '_> {
             if let Some((fix_location, _)) =
                 location_and_snippet(self.context.source, literal_span, self.context.path)
             {
+                let replacement = min.to_string();
                 fixes.push(crate::finding::Fix {
-                    description: "Increase RSA key size to 2048 bits".to_string(),
+                    description: format!("Increase RSA key size to {min} bits"),
                     location: fix_location,
-                    replacement: "2048".to_string(),
+                    replacement,
                 });
             }
         }
@@ -265,9 +283,9 @@ impl RsaVisitor<'_, '_> {
             severity,
             confidence: Confidence::High,
             message,
-            attack: attack.to_string(),
-            help: help.to_string(),
-            references: references.iter().map(|&r| r.to_string()).collect(),
+            attack,
+            help,
+            references,
             location,
             snippet,
             fingerprint,

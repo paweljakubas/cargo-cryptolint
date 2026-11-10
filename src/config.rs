@@ -91,16 +91,67 @@ impl RuleConfig {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone)]
 pub enum RuleEntry {
     Severity(RuleConfig),
     Params {
-        #[serde(default)]
         severity: Option<RuleConfig>,
-        #[serde(flatten)]
         params: HashMap<String, toml::Value>,
     },
+}
+
+impl<'de> Deserialize<'de> for RuleEntry {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        struct RuleEntryVisitor;
+
+        impl<'de> serde::de::Visitor<'de> for RuleEntryVisitor {
+            type Value = RuleEntry;
+
+            fn expecting(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
+                formatter.write_str(
+                    "a rule severity string or a table with optional severity and parameters",
+                )
+            }
+
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                let severity = RuleConfig::deserialize(
+                    serde::de::value::StrDeserializer::<E>::new(value),
+                )?;
+                Ok(RuleEntry::Severity(severity))
+            }
+
+            fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
+            where
+                E: serde::de::Error,
+            {
+                self.visit_str(&value)
+            }
+
+            fn visit_map<M>(self, mut map: M) -> Result<Self::Value, M::Error>
+            where
+                M: serde::de::MapAccess<'de>,
+            {
+                let mut severity = None;
+                let mut params = HashMap::new();
+                while let Some(key) = map.next_key::<String>()? {
+                    if key == "severity" {
+                        severity = Some(map.next_value()?);
+                    } else {
+                        params.insert(key, map.next_value()?);
+                    }
+                }
+                Ok(RuleEntry::Params { severity, params })
+            }
+        }
+
+        deserializer.deserialize_any(RuleEntryVisitor)
+    }
 }
 
 impl RuleEntry {
