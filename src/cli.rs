@@ -112,6 +112,30 @@ pub struct Cli {
     /// Ignore suppression annotations (treat all findings as active).
     #[arg(long, action = clap::ArgAction::SetTrue)]
     pub ignore_suppressions: bool,
+
+    /// Include AI-suggested fixes in the report.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub ai_fix: bool,
+
+    /// Include AI-generated explanations in the report.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub ai_explain: bool,
+
+    /// AI provider to use (overrides config).
+    #[arg(long, value_name = "NAME")]
+    pub ai_provider: Option<String>,
+
+    /// AI model to request (overrides config).
+    #[arg(long, value_name = "MODEL")]
+    pub ai_model: Option<String>,
+
+    /// AI API base URL (overrides config).
+    #[arg(long, value_name = "URL")]
+    pub ai_base_url: Option<String>,
+
+    /// AI API key (overrides config).
+    #[arg(long, value_name = "KEY")]
+    pub ai_api_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]

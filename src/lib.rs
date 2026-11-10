@@ -1,3 +1,4 @@
+pub mod ai;
 pub mod baseline;
 pub mod cli;
 pub mod config;
@@ -33,6 +34,19 @@ pub fn run(cli: Cli) -> Result<u8> {
     config.global.show_suppressed |= cli.show_suppressed;
     config.global.show_allowed |= cli.show_allowed;
     config.global.ignore_suppressions |= cli.ignore_suppressions;
+
+    if let Some(provider) = cli.ai_provider.as_deref() {
+        config.ai.provider = provider.to_string();
+    }
+    if let Some(model) = cli.ai_model.as_deref() {
+        config.ai.model = model.to_string();
+    }
+    if let Some(base_url) = cli.ai_base_url.as_deref() {
+        config.ai.base_url = base_url.to_string();
+    }
+    if cli.ai_api_key.is_some() {
+        config.ai.api_key = cli.ai_api_key.clone();
+    }
 
     if let Some(policy) = cli.policy.as_deref() {
         let policy_config = Config::load_policy(policy)

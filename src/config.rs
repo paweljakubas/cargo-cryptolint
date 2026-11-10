@@ -6,6 +6,7 @@ use anyhow::{Context, Result};
 use regex::Regex;
 use serde::Deserialize;
 
+use crate::ai::AiConfig;
 use crate::finding::{Finding, Severity};
 use crate::rules;
 use crate::rules::import_blocklist::ImportBlocklistConfigEntry;
@@ -233,6 +234,8 @@ pub struct Config {
     #[serde(default, rename = "import-blocklist")]
     pub import_blocklist: Vec<ImportBlocklistConfigEntry>,
     #[serde(default)]
+    pub ai: AiConfig,
+    #[serde(default)]
     pub extends: Option<String>,
 }
 
@@ -352,6 +355,12 @@ impl Config {
         let mut import_blocklist = base.import_blocklist;
         import_blocklist.extend(override_.import_blocklist);
 
+        let ai = if override_.ai == AiConfig::default() {
+            base.ai
+        } else {
+            override_.ai
+        };
+
         Config {
             rules,
             allowlist,
@@ -359,6 +368,7 @@ impl Config {
             context: merge_context(base.context, override_.context),
             global: override_.global,
             import_blocklist,
+            ai,
             extends: None,
         }
     }
