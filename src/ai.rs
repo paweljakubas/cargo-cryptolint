@@ -28,6 +28,10 @@ pub struct AiConfig {
     /// Additional provider-specific parameters.
     #[serde(default)]
     pub parameters: HashMap<String, serde_json::Value>,
+
+    /// Fixed response used when `provider = "mock"`. Parsed as fix + explanation.
+    #[serde(default)]
+    pub mock_response: Option<String>,
 }
 
 impl Default for AiConfig {
@@ -39,6 +43,7 @@ impl Default for AiConfig {
             base_url: default_base_url(),
             timeout: default_timeout(),
             parameters: HashMap::new(),
+            mock_response: None,
         }
     }
 }
@@ -91,6 +96,14 @@ pub trait AiProvider: Send + Sync + std::fmt::Debug {
 pub fn provider_from_config(config: &AiConfig) -> anyhow::Result<Box<dyn AiProvider>> {
     match config.provider.as_str() {
         "ollama" | "openai" => Ok(Box::new(HttpAiProvider::new(config.clone()))),
+        "mock" => {
+            let suggestion = config
+                .mock_response
+                .as_deref()
+                .map(parse_suggestion)
+                .unwrap_or_default();
+            Ok(Box::new(MockAiProvider::new(suggestion)))
+        }
         other => Err(anyhow::anyhow!("unknown AI provider: {other}")),
     }
 }

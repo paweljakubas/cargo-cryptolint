@@ -36,6 +36,34 @@ fn detects_secret_exposure_sinks() {
         "should flag serialization of secret: {messages:?}"
     );
 
+    let config_name_leaks: Vec<_> = findings
+        .iter()
+        .filter(|f| {
+            f["snippet"]
+                .as_str()
+                .unwrap_or("")
+                .contains("config.name")
+        })
+        .collect();
+    assert!(
+        config_name_leaks.is_empty(),
+        "should not flag non-secret field config.name: {config_name_leaks:?}"
+    );
+
+    let config_key_leaks: Vec<_> = findings
+        .iter()
+        .filter(|f| {
+            f["snippet"]
+                .as_str()
+                .unwrap_or("")
+                .contains("config.key")
+        })
+        .collect();
+    assert!(
+        !config_key_leaks.is_empty(),
+        "should flag secret field config.key: {config_key_leaks:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

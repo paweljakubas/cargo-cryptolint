@@ -28,6 +28,28 @@ impl Severity {
     }
 }
 
+impl std::fmt::Display for Severity {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Deny => "deny",
+            Self::Warn => "warn",
+            Self::Info => "info",
+        };
+        f.write_str(label)
+    }
+}
+
+impl std::fmt::Display for Confidence {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::High => "high",
+        };
+        f.write_str(label)
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct Location {
     pub path: PathBuf,
@@ -52,6 +74,8 @@ pub struct Finding {
     pub confidence: Confidence,
     pub message: String,
     pub cwe: Option<String>,
+    pub ai_fix: Option<String>,
+    pub ai_explanation: Option<String>,
     pub attack: String,
     pub help: String,
     pub references: Vec<String>,
@@ -89,6 +113,8 @@ impl Default for Finding {
             confidence: Confidence::Medium,
             message: String::new(),
             cwe: None,
+            ai_fix: None,
+            ai_explanation: None,
             attack: String::new(),
             help: String::new(),
             references: Vec::new(),

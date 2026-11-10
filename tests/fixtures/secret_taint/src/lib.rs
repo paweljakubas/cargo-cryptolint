@@ -36,3 +36,18 @@ pub fn reassign(key: SecretKey) {
     let leaked = key;
     println!("{}", leaked);
 }
+
+pub struct Config {
+    pub key: SecretKey,
+    pub name: String,
+}
+
+pub fn field_sensitive_leak(config: Config) {
+    // Should flag: only the secret field is exposed.
+    let _ = config.key.to_string();
+}
+
+pub fn field_insensitive_safe(config: Config) {
+    // Should NOT flag: `name` is a public, non-secret field.
+    let _ = config.name.to_string();
+}

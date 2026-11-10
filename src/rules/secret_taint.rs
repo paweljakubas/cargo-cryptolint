@@ -3,7 +3,7 @@ use std::collections::{HashMap, HashSet};
 use proc_macro2::Span;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
-use syn::{Expr, FnArg, Local, Pat, PatType, Path, ReturnType, Type};
+use syn::{Expr, Field, FnArg, Local, Member, Pat, PatType, Path, ReturnType, Type};
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Fix, Severity};
@@ -30,6 +30,7 @@ impl Rule for TaintExposure {
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let secret_types = collect_secret_types(context.ast);
+        let secret_fields = collect_secret_fields(context.ast, &secret_types);
         let secret_returning = collect_secret_returning_functions(context.ast, &secret_types);
         let exposing_functions =
             collect_exposing_functions(context.ast, &secret_types, &secret_returning);
@@ -41,6 +42,8 @@ impl Rule for TaintExposure {
             secret_returning,
             exposing_functions,
             secret_locals: HashSet::new(),
+            local_types: HashMap::new(),
+            secret_fields,
             self_is_secret: false,
             item_path: Vec::new(),
             occurrences: HashMap::new(),
@@ -56,6 +59,8 @@ struct TaintVisitor<'a, 'ast> {
     secret_returning: HashSet<String>,
     exposing_functions: HashSet<String>,
     secret_locals: HashSet<String>,
+    local_types: HashMap<String, String>,
+    secret_fields: HashMap<String, HashSet<String>>,
     self_is_secret: bool,
     item_path: Vec<String>,
     occurrences: HashMap<(String, String), usize>,
@@ -81,8 +86,60 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
             Expr::Call(call) => self.is_secret_call(&call.func),
             Expr::MethodCall(call) => self.is_secret_expr(&call.receiver),
-            Expr::Field(field) => self.is_secret_expr(&field.base),
+            Expr::Field(field) => self.is_secret_field(field),
             _ => false,
+        }
+    }
+
+    fn is_secret_field(&self, field: &syn::ExprField) -> bool {
+        let base_name = match field.base.as_ref() {
+            Expr::Path(path) => path
+                .path
+                .segments
+                .last()
+                .map(|s| s.ident.to_string()),
+            _ => None,
+        };
+
+        let field_name = member_name(&field.member);
+
+        if let Some(base) = base_name.as_ref() {
+            if self.secret_locals.contains(base) && self.self_is_secret && base == "self" {
+                return true;
+            }
+
+            if let Some(ty) = self.local_types.get(base) {
+                if let Some(fields) = self.secret_fields.get(ty) {
+                    if let Some(name) = &field_name {
+                        return fields.contains(name);
+                    }
+                }
+            }
+        }
+
+        // Conservative fallback: if the base expression is otherwise secret, treat the whole
+        // projection as secret.
+        self.is_secret_expr(&field.base)
+    }
+
+    fn record_local_type(&mut self, pat: &Pat, ty: &Type) {
+        if let Some(name) = type_last_segment(ty) {
+            self.record_local_type_for_pat(pat, name.to_string());
+        }
+    }
+
+    fn record_local_type_for_pat(&mut self, pat: &Pat, type_name: String) {
+        match pat {
+            Pat::Ident(ident) => {
+                self.local_types.insert(ident.ident.to_string(), type_name);
+            }
+            Pat::Tuple(tuple) => {
+                for element in &tuple.elems {
+                    self.record_local_type_for_pat(element, type_name.clone());
+                }
+            }
+            Pat::Type(pat_type) => self.record_local_type_for_pat(&pat_type.pat, type_name),
+            _ => {}
         }
     }
 
@@ -120,6 +177,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                 }
             }
             Pat::Type(pat_type) => {
+                self.record_local_type_for_pat(&pat_type.pat, type_name(&pat_type.ty));
                 if self.is_secret_type(&pat_type.ty) {
                     self.add_local(&pat_type.pat);
                 }
@@ -303,10 +361,13 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
         let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
         self.secret_locals.clear();
+        self.local_types.clear();
 
         for arg in &node.sig.inputs {
             if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
+                self.record_local_type(pat, ty);
                 if self.is_secret_type(ty) {
                     self.add_local(pat);
                 }
@@ -324,6 +385,7 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         self.item_path.pop();
 
         self.secret_locals = saved_locals;
+        self.local_types = saved_types;
     }
 
     fn visit_item_mod(&mut self, node: &'ast syn::ItemMod) {
@@ -341,7 +403,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
 
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
         let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
         self.secret_locals.clear();
+        self.local_types.clear();
 
         if self.self_is_secret {
             self.secret_locals.insert("self".to_string());
@@ -349,6 +413,7 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
 
         for arg in &node.sig.inputs {
             if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
+                self.record_local_type(pat, ty);
                 if self.is_secret_type(ty) {
                     self.add_local(pat);
                 }
@@ -366,6 +431,7 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         self.item_path.pop();
 
         self.secret_locals = saved_locals;
+        self.local_types = saved_types;
     }
 
     fn visit_local(&mut self, node: &'ast Local) {
@@ -436,6 +502,82 @@ fn collect_secret_types(file: &syn::File) -> HashSet<String> {
     }
 
     types
+}
+
+fn collect_secret_fields(
+    file: &syn::File,
+    secret_types: &HashSet<String>,
+) -> HashMap<String, HashSet<String>> {
+    let mut fields: HashMap<String, HashSet<String>> = HashMap::new();
+
+    for item in &file.items {
+        let (name, all_secret) = match item {
+            syn::Item::Struct(s) => (s.ident.to_string(), is_secret_like(&s.ident.to_string())),
+            syn::Item::Enum(e) => (e.ident.to_string(), is_secret_like(&e.ident.to_string())),
+            _ => continue,
+        };
+
+        let mut secret_field_names = HashSet::new();
+
+        if all_secret || derives_zeroize(item) {
+            // For types that are themselves secret, every named field is considered secret.
+            collect_all_field_names(item, &mut secret_field_names);
+        } else {
+            collect_secret_typed_field_names(item, secret_types, &mut secret_field_names);
+        }
+
+        if !secret_field_names.is_empty() {
+            fields.insert(name, secret_field_names);
+        }
+    }
+
+    fields
+}
+
+fn collect_all_field_names(item: &syn::Item, names: &mut HashSet<String>) {
+    match item {
+        syn::Item::Struct(s) => {
+            for field in s.fields.iter() {
+                if let Some(name) = field.ident.as_ref() {
+                    names.insert(name.to_string());
+                }
+            }
+        }
+        syn::Item::Enum(e) => {
+            for variant in &e.variants {
+                for field in &variant.fields {
+                    if let Some(name) = field.ident.as_ref() {
+                        names.insert(name.to_string());
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn collect_secret_typed_field_names(
+    item: &syn::Item,
+    secret_types: &HashSet<String>,
+    names: &mut HashSet<String>,
+) {
+    let fields: Vec<&Field> = match item {
+        syn::Item::Struct(s) => s.fields.iter().collect(),
+        syn::Item::Enum(e) => e
+            .variants
+            .iter()
+            .flat_map(|v| &v.fields)
+            .collect(),
+        _ => return,
+    };
+
+    for field in fields {
+        if is_secret_type_path(&field.ty, secret_types) {
+            if let Some(name) = field.ident.as_ref() {
+                names.insert(name.to_string());
+            }
+        }
+    }
 }
 
 fn collect_secret_returning_functions(
@@ -794,6 +936,28 @@ fn derives_zeroize(item: &syn::Item) -> bool {
     }
 
     false
+}
+
+fn type_name(ty: &Type) -> String {
+    type_last_segment(ty).map(|s| s.to_string()).unwrap_or_default()
+}
+
+fn type_last_segment(ty: &Type) -> Option<String> {
+    let Type::Path(type_path) = ty else {
+        return None;
+    };
+    type_path
+        .path
+        .segments
+        .last()
+        .map(|s| s.ident.to_string())
+}
+
+fn member_name(member: &Member) -> Option<String> {
+    match member {
+        Member::Named(ident) => Some(ident.to_string()),
+        Member::Unnamed(_) => None,
+    }
 }
 
 fn is_secret_like(name: &str) -> bool {

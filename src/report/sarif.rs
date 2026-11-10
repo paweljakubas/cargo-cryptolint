@@ -172,6 +172,10 @@ struct CargoCryptolintProperties {
     suppressed: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     suppression_justification: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ai_fix: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ai_explanation: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -306,6 +310,8 @@ fn to_result(finding: &Finding, allowed: bool, suppressed: bool) -> Result {
                 allow_expires: finding.allow_expires.clone(),
                 suppressed,
                 suppression_justification: finding.suppression_justification.clone(),
+                ai_fix: finding.ai_fix.clone(),
+                ai_explanation: finding.ai_explanation.clone(),
             },
         },
     }

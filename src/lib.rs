@@ -15,6 +15,7 @@ pub mod suppression;
 
 use anyhow::{Context, Result};
 
+use crate::ai::{provider_from_config, FindingContext};
 use crate::cli::{Cli, OutputFormat};
 use crate::config::Config;
 use crate::finding::Severity;
@@ -71,7 +72,51 @@ pub fn run(cli: Cli) -> Result<u8> {
         .as_deref()
         .map(baseline::load_fingerprints)
         .transpose()?;
-    let outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref())?;
+    let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref())?;
+
+    if cli.ai_fix || cli.ai_explain {
+        match provider_from_config(&config.ai) {
+            Ok(provider) => {
+                for finding in &mut outcome.findings {
+                    let context = FindingContext {
+                        rule_id: &finding.rule_id,
+                        short_id: &finding.short_id,
+                        severity: &finding.severity.to_string(),
+                        confidence: &finding.confidence.to_string(),
+                        cwe: finding.cwe.as_deref(),
+                        message: &finding.message,
+                        attack: &finding.attack,
+                        help: &finding.help,
+                        snippet: &finding.snippet,
+                        language: "rust",
+                    };
+                    match provider.suggest(&context) {
+                        Ok(suggestion) => {
+                            if cli.ai_fix {
+                                finding.ai_fix = suggestion.fix;
+                            }
+                            if cli.ai_explain {
+                                finding.ai_explanation = suggestion.explanation;
+                            }
+                        }
+                        Err(error) => {
+                            if !cli.quiet {
+                                eprintln!(
+                                    "warning: AI suggestion failed for {}: {error:#}",
+                                    finding.rule_id
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            Err(error) => {
+                if !cli.quiet {
+                    eprintln!("warning: cannot initialize AI provider: {error:#}");
+                }
+            }
+        }
+    }
 
     if let Some(path) = &cli.write_baseline {
         let fingerprints: Vec<String> = outcome

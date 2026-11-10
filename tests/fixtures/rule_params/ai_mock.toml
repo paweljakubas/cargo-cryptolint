@@ -1,0 +1,12 @@
+[rules]
+"weak-hash/md5" = "deny"
+
+[ai]
+provider = "mock"
+mock_response = """MD5 is cryptographically broken; use SHA-256 instead.
+
+```rust
+use sha2::{Sha256, Digest};
+let hash = Sha256::digest(data);
+```
+"""

@@ -113,6 +113,17 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         output.push_str(&format!("     = cwe: {cwe}\n"));
     }
 
+    if let Some(explanation) = &finding.ai_explanation {
+        output.push_str(&format!("     = ai-explanation: {explanation}\n"));
+    }
+
+    if let Some(fix) = &finding.ai_fix {
+        output.push_str("     = ai-fix:\n");
+        for line in fix.lines() {
+            output.push_str(&format!("     |   {line}\n"));
+        }
+    }
+
     output.push_str(&format!(
         "     = confidence: {}\n",
         confidence_label(finding.confidence)
