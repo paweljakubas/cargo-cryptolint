@@ -197,19 +197,19 @@ pub fn render(outcome: &ScanOutcome) -> String {
             }),
         })
         .collect();
-        rules.extend(outcome.extra_rules.iter().map(|rule| ReportingDescriptor {
-            id: rule.id.clone(),
-            name: rule.short_id.clone(),
-            short_description: None,
-            properties: Some(RuleProperties {
-                standards: rule.standards,
-                short_id: rule.short_id.clone(),
-                cwe: rule.cwe.clone(),
-                cargo_cryptolint: Some(RuleCargoProperties {
-                    schema_version: SCHEMA_VERSION,
-                }),
+    rules.extend(outcome.extra_rules.iter().map(|rule| ReportingDescriptor {
+        id: rule.id.clone(),
+        name: rule.short_id.clone(),
+        short_description: None,
+        properties: Some(RuleProperties {
+            standards: rule.standards,
+            short_id: rule.short_id.clone(),
+            cwe: rule.cwe.clone(),
+            cargo_cryptolint: Some(RuleCargoProperties {
+                schema_version: SCHEMA_VERSION,
             }),
-        }));
+        }),
+    }));
 
     let mut results: Vec<Result> = outcome
         .findings

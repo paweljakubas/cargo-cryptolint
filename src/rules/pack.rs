@@ -12,8 +12,8 @@ use std::borrow::Cow;
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Location, Severity};
-use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
+use crate::rules::NodeInterest;
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
 

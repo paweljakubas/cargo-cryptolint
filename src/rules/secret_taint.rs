@@ -578,9 +578,7 @@ impl ExposureCollector<'_> {
             return false;
         };
         let name = last.ident.to_string();
-        self.locals.contains(&name)
-            || self.secret_types.contains(&name)
-            || is_secret_like(&name)
+        self.locals.contains(&name) || self.secret_types.contains(&name) || is_secret_like(&name)
     }
 
     fn is_secret_call(&self, func: &Expr) -> bool {
@@ -629,7 +627,8 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
             .init
             .as_ref()
             .is_some_and(|init| self.is_secret_expr(&init.expr));
-        let is_secret_ty = matches!(&node.pat, Pat::Type(pat_type) if self.is_secret_pat_type(pat_type));
+        let is_secret_ty =
+            matches!(&node.pat, Pat::Type(pat_type) if self.is_secret_pat_type(pat_type));
 
         if is_secret_init || is_secret_ty {
             add_pat_names(&node.pat, self.locals);
@@ -690,8 +689,7 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
 
                 let is_sink = matches!(
                     name.as_str(),
-                    "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec"
-                        | "send"
+                    "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec" | "send"
                 );
                 if is_sink && node.args.iter().any(|arg| self.is_secret_expr(arg)) {
                     self.direct_exposure = true;

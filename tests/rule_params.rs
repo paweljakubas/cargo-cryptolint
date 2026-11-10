@@ -44,8 +44,14 @@ fn hardcoded_secret_entropy_threshold_filters_low_entropy() {
         .map(|f| f["message"].as_str().unwrap())
         .collect();
 
-    assert!(messages.iter().any(|m| m.contains("API key")), "{messages:?}");
-    assert!(messages.iter().any(|m| m.contains("secret")), "{messages:?}");
+    assert!(
+        messages.iter().any(|m| m.contains("API key")),
+        "{messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("secret")),
+        "{messages:?}"
+    );
     assert!(messages.iter().any(|m| m.contains("AWS")), "{messages:?}");
     assert!(
         !messages.iter().any(|m| m.contains("password")),

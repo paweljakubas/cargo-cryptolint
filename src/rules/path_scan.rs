@@ -10,8 +10,8 @@ use syn::{
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
-use crate::rules::NodeInterest;
 use crate::fingerprint::{fingerprint, normalize_snippet};
+use crate::rules::NodeInterest;
 use crate::rules::Rule;
 use crate::span::{location_and_snippet, span_text};
 

@@ -15,7 +15,13 @@ fn exclude_rules_by_path_regex() {
     let path = config.into_temp_path();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--config", path.to_str().unwrap(), "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--config",
+            path.to_str().unwrap(),
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(predicates::str::contains("no findings"));
@@ -30,7 +36,13 @@ fn exclude_rules_supports_short_ids() {
     let path = config.into_temp_path();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--config", path.to_str().unwrap(), "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--config",
+            path.to_str().unwrap(),
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(predicates::str::contains("no findings"));
@@ -45,7 +57,13 @@ fn exclude_rules_wildcard_drops_all_rules_on_path() {
     let path = config.into_temp_path();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--config", path.to_str().unwrap(), "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--config",
+            path.to_str().unwrap(),
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(predicates::str::contains("no findings"));
@@ -60,7 +78,13 @@ fn non_matching_exclude_rules_keep_findings() {
     let path = config.into_temp_path();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--config", path.to_str().unwrap(), "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--config",
+            path.to_str().unwrap(),
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(predicates::str::contains("error[weak-hash/md5]"));

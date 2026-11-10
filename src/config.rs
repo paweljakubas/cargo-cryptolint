@@ -121,9 +121,8 @@ impl<'de> Deserialize<'de> for RuleEntry {
             where
                 E: serde::de::Error,
             {
-                let severity = RuleConfig::deserialize(
-                    serde::de::value::StrDeserializer::<E>::new(value),
-                )?;
+                let severity =
+                    RuleConfig::deserialize(serde::de::value::StrDeserializer::<E>::new(value))?;
                 Ok(RuleEntry::Severity(severity))
             }
 
@@ -417,7 +416,11 @@ impl Config {
             if !regex.is_match(&path) {
                 continue;
             }
-            if entry.rules.iter().any(|rule| rule == "*" || rule == &finding.rule_id) {
+            if entry
+                .rules
+                .iter()
+                .any(|rule| rule == "*" || rule == &finding.rule_id)
+            {
                 return true;
             }
         }
@@ -494,7 +497,14 @@ mod tests {
             config.rules.get("weak-hash/md5").unwrap().severity(),
             Some(RuleConfig::Off)
         );
-        assert!(config.rules.get("weak-hash/md5").unwrap().params().is_none());
+        assert!(
+            config
+                .rules
+                .get("weak-hash/md5")
+                .unwrap()
+                .params()
+                .is_none()
+        );
     }
 
     #[test]
@@ -560,9 +570,6 @@ CR005 = { severity = "deny", min_bits = 3072 }
         assert_eq!(entry.severity(), Some(RuleConfig::Deny));
         let params = entry.params().unwrap();
         assert_eq!(params.get("min_bits").unwrap().as_integer(), Some(2048));
-        assert_eq!(
-            params.get("extra").unwrap().as_str(),
-            Some("override")
-        );
+        assert_eq!(params.get("extra").unwrap().as_str(), Some("override"));
     }
 }

@@ -9,7 +9,7 @@ use crate::config::{Config, RuleConfig};
 use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
-use crate::rules::{short_id_for, NodeInterest, Rule};
+use crate::rules::{NodeInterest, Rule, short_id_for};
 use crate::span::{location_and_snippet, span_text};
 
 pub static IMPORT_BLOCKLIST: ImportBlocklist = ImportBlocklist;
@@ -60,11 +60,13 @@ fn configured_entries(config: &Config) -> Option<Vec<ImportBlocklistEntry>> {
             .iter()
             .map(|entry| ImportBlocklistEntry {
                 crate_name: entry.crate_name.clone(),
-                severity: entry.severity.map(RuleConfig::to_severity).unwrap_or(Severity::Warn),
-                message: entry
-                    .message
-                    .clone()
-                    .unwrap_or_else(|| format!("Importing the {} crate is banned", entry.crate_name)),
+                severity: entry
+                    .severity
+                    .map(RuleConfig::to_severity)
+                    .unwrap_or(Severity::Warn),
+                message: entry.message.clone().unwrap_or_else(|| {
+                    format!("Importing the {} crate is banned", entry.crate_name)
+                }),
                 rule_id: entry
                     .rule_id
                     .clone()

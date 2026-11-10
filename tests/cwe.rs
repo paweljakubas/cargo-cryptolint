@@ -8,7 +8,13 @@ const MD5_FIXTURE: &str = "tests/fixtures/weak_hash_md5/Cargo.toml";
 #[test]
 fn json_includes_cwe() {
     let output = cryptolint()
-        .args(["--manifest-path", MD5_FIXTURE, "--format", "json", "--no-fail"])
+        .args([
+            "--manifest-path",
+            MD5_FIXTURE,
+            "--format",
+            "json",
+            "--no-fail",
+        ])
         .output()
         .expect("command should run");
 
@@ -59,7 +65,13 @@ fn cwe_filter_excludes_non_matching_findings() {
 #[test]
 fn sarif_includes_cwe_in_rule_and_result() {
     let output = cryptolint()
-        .args(["--manifest-path", MD5_FIXTURE, "--format", "sarif", "--no-fail"])
+        .args([
+            "--manifest-path",
+            MD5_FIXTURE,
+            "--format",
+            "sarif",
+            "--no-fail",
+        ])
         .output()
         .expect("command should run");
 

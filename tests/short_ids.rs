@@ -14,7 +14,13 @@ fn config_can_disable_rule_by_short_id() {
     let path = config.into_temp_path();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--config", path.to_str().unwrap(), "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--config",
+            path.to_str().unwrap(),
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(predicates::str::contains("no findings"));

@@ -19,14 +19,19 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 
 - Rust source scanning via `syn` (workspace/package aware).
 - Rules: MD5, SHA-1, DES, RC4, RSA < 2048, deprecated curves, `thread_rng`
-  for long-lived key material.
+  for long-lived key material, hardcoded secrets, weak TLS/SSL protocols, and
+  banned crate imports.
 - `cargo-cryptolint.toml` project policy + reusable policy files/profiles
-  (`default`, `nist-sp-800-131a`, `pqc-ready`), with `extends` support.
+  (`default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`), with `extends` support.
+- Per-rule configuration (thresholds, patterns, blocklists) for adaptable policies.
+- CWE mapping for every built-in rule and `--cwe` filtering.
+- Global config toggles: `audit`, `show_suppressed`, `show_allowed`, `ignore_suppressions`.
 - External TOML rule packs for organization-specific or experimental rules.
 - Mechanical auto-fix suggestions for safe replacements.
-- Secret taint analysis: detect when secret-typed values reach logging, serialization, cloning, or network sinks.
+- Intra- and cross-function secret taint analysis: detect when secret-typed
+  values reach logging, serialization, cloning, or network sinks, including
+  through helper functions.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
-- New rules: hardcoded secrets and weak TLS/SSL protocols.
 - Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
 - Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
@@ -37,10 +42,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 
 - Compiled rule-pack SDK for high-performance custom rules.
 - Cross-crate alias and trait-bound analysis.
-- Auto-fix suggestions for straightforward cryptographic replacements.
 - IDE/LSIF integration and GitHub Advanced Security SARIF upload.
-- Additional policy profiles (FIPS 140-3, BSI).
-- Secret-flow / taint analysis for key material.
+- Additional policy profiles.
 
 ## Usage (current skeleton)
 
@@ -170,6 +173,56 @@ Context is determined from the file path: `tests/`, `benches/`, `examples/`,
 and everything else is treated as `production`. Scan test/bench files with
 `--include-tests`.
 
+### Per-rule configuration
+
+Rules can accept parameters in addition to severity. This keeps cryptographic
+policy configurable without writing new Rust code.
+
+```toml
+[rules]
+"weak-rsa/key-size" = { severity = "deny", min_bits = 2048 }
+"insecure-tls/weak-protocol" = { severity = "warn", weak_protocols = ["Sslv2", "Sslv3", "Tlsv1_0", "Tlsv1_1"] }
+"secret-lifecycle/hardcoded-secret" = { severity = "warn", entropy_threshold = 3.0 }
+```
+
+### CWE mapping and filtering
+
+Every built-in rule reports a primary CWE code. Use `--cwe CWE-327,CWE-326` to
+report only findings in those classes, or inspect the `cwe` field in JSON/SARIF.
+
+### Global toggles
+
+The `[global]` section and matching CLI flags control tool-wide behavior:
+
+```toml
+[global]
+audit = false
+show_suppressed = false
+show_allowed = false
+ignore_suppressions = false
+```
+
+- `--audit`: reserved for future extra/noisy checks.
+- `--show-suppressed` / `--show-allowed`: merge suppressed or allowlisted
+  findings into the main report.
+- `--ignore-suppressions`: treat suppressed findings as active.
+
+### Import blocklist
+
+Flag banned crate imports at the source boundary:
+
+```toml
+[[import-blocklist]]
+crate = "md5"
+severity = "warn"
+message = "Importing the md5 crate is discouraged"
+
+[[import-blocklist]]
+crate = "sha1"
+severity = "deny"
+message = "SHA-1 is deprecated"
+```
+
 ## Installation
 
 From crates.io (once published):
@@ -231,7 +284,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.4.0.json`](schemas/cargo-cryptolint-report-0.4.0.json).
+[`schemas/cargo-cryptolint-report-0.5.0.json`](schemas/cargo-cryptolint-report-0.5.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers. CSV and JUnit XML output are
 also available for spreadsheet and CI consumption.

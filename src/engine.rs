@@ -130,11 +130,11 @@ pub fn scan(
     suppressed.sort_by(sort);
 
     if config.global.show_suppressed {
-        findings_active.extend(suppressed.drain(..));
+        findings_active.append(&mut suppressed);
         findings_active.sort_by(sort);
     }
     if config.global.show_allowed {
-        findings_active.extend(allowed.drain(..));
+        findings_active.append(&mut allowed);
         findings_active.sort_by(sort);
     }
 

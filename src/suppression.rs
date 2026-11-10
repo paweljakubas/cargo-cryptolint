@@ -61,14 +61,13 @@ pub fn parse_line(line: &str) -> Option<Suppression> {
             .filter(|s| !s.is_empty())
             .map(String::from)
             .collect();
-        if ids.is_empty() {
-            None
-        } else {
-            Some(ids)
-        }
+        if ids.is_empty() { None } else { Some(ids) }
     };
 
-    Some(Suppression { rules, justification })
+    Some(Suppression {
+        rules,
+        justification,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -131,7 +130,11 @@ impl SuppressionSet {
     }
 
     /// Return every suppression that is invalid under the given requirement flags.
-    pub fn invalid(&self, require_rules: bool, require_justification: bool) -> Vec<(usize, InvalidReason)> {
+    pub fn invalid(
+        &self,
+        require_rules: bool,
+        require_justification: bool,
+    ) -> Vec<(usize, InvalidReason)> {
         let mut result = Vec::new();
         for (idx, suppression) in self.by_line.iter().enumerate() {
             let Some(suppression) = suppression else {
@@ -169,14 +172,16 @@ mod tests {
 
     #[test]
     fn ignore_multiple_rules_with_justification() {
-        let s = parse_line("// cryptolint:ignore weak-hash/md5, weak-hash/sha1 -- legacy compat").unwrap();
+        let s = parse_line("// cryptolint:ignore weak-hash/md5, weak-hash/sha1 -- legacy compat")
+            .unwrap();
         assert_eq!(s.rules.unwrap(), vec!["weak-hash/md5", "weak-hash/sha1"]);
         assert_eq!(s.justification.as_deref(), Some("legacy compat"));
     }
 
     #[test]
     fn trailing_comment() {
-        let s = parse_line("let x = md5(); // cryptolint:ignore weak-hash/md5 -- test fixture").unwrap();
+        let s = parse_line("let x = md5(); // cryptolint:ignore weak-hash/md5 -- test fixture")
+            .unwrap();
         assert_eq!(s.rules.unwrap(), vec!["weak-hash/md5"]);
         assert_eq!(s.justification.as_deref(), Some("test fixture"));
     }
@@ -190,8 +195,14 @@ mod tests {
     fn set_covers_line() {
         let source = "\nlet x = md5(); // cryptolint:ignore weak-hash/md5\n";
         let set = SuppressionSet::from_source(source);
-        assert!(set.is_suppressed(2, "weak-hash/md5", false, false).is_some());
-        assert!(set.is_suppressed(2, "weak-hash/sha1", false, false).is_none());
+        assert!(
+            set.is_suppressed(2, "weak-hash/md5", false, false)
+                .is_some()
+        );
+        assert!(
+            set.is_suppressed(2, "weak-hash/sha1", false, false)
+                .is_none()
+        );
     }
 
     #[test]

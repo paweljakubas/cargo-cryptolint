@@ -22,7 +22,11 @@ pub fn render(outcome: &ScanOutcome) -> String {
         let name = if finding.short_id.is_empty() {
             escape_xml(&finding.rule_id)
         } else {
-            format!("{} ({})", escape_xml(&finding.rule_id), escape_xml(&finding.short_id))
+            format!(
+                "{} ({})",
+                escape_xml(&finding.rule_id),
+                escape_xml(&finding.short_id)
+            )
         };
 
         output.push_str(&format!(

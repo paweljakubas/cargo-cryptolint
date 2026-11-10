@@ -44,7 +44,10 @@ pub fn render(findings: &[Finding], allowed: &[Finding], suppressed: &[Finding])
         output.push_str(&format!("; {} allowed by policy", allowed.len()));
     }
     if !suppressed.is_empty() {
-        output.push_str(&format!("; {} suppressed by inline annotation", suppressed.len()));
+        output.push_str(&format!(
+            "; {} suppressed by inline annotation",
+            suppressed.len()
+        ));
     }
 
     output.push('\n');
@@ -133,7 +136,9 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
             output.push_str(&format!("     = suppression kind: {kind}\n"));
         }
         if let Some(justification) = &finding.suppression_justification {
-            output.push_str(&format!("     = suppression justification: {justification}\n"));
+            output.push_str(&format!(
+                "     = suppression justification: {justification}\n"
+            ));
         }
     }
 

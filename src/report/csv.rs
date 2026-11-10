@@ -19,7 +19,13 @@ const HEADERS: &[&str] = &[
 
 pub fn render(outcome: &ScanOutcome) -> String {
     let mut lines = Vec::with_capacity(outcome.findings.len() + 1);
-    lines.push(HEADERS.iter().map(|h| escape_field(h)).collect::<Vec<_>>().join(","));
+    lines.push(
+        HEADERS
+            .iter()
+            .map(|h| escape_field(h))
+            .collect::<Vec<_>>()
+            .join(","),
+    );
 
     for finding in &outcome.findings {
         lines.push(row(finding));
