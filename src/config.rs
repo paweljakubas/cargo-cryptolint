@@ -207,6 +207,18 @@ pub struct ContextConfig {
 }
 
 #[derive(Debug, Default, Deserialize)]
+pub struct GlobalConfig {
+    #[serde(default)]
+    pub audit: bool,
+    #[serde(default)]
+    pub show_suppressed: bool,
+    #[serde(default)]
+    pub show_allowed: bool,
+    #[serde(default)]
+    pub ignore_suppressions: bool,
+}
+
+#[derive(Debug, Default, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub rules: HashMap<String, RuleEntry>,
@@ -216,6 +228,8 @@ pub struct Config {
     pub exclude_rules: Vec<ExcludeRuleEntry>,
     #[serde(default)]
     pub context: ContextConfig,
+    #[serde(default)]
+    pub global: GlobalConfig,
     #[serde(default)]
     pub extends: Option<String>,
 }
@@ -338,6 +352,7 @@ impl Config {
             allowlist,
             exclude_rules,
             context: merge_context(base.context, override_.context),
+            global: override_.global,
             extends: None,
         }
     }

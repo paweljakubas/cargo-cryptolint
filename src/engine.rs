@@ -129,6 +129,15 @@ pub fn scan(
     allowed.sort_by(sort);
     suppressed.sort_by(sort);
 
+    if config.global.show_suppressed {
+        findings_active.extend(suppressed.drain(..));
+        findings_active.sort_by(sort);
+    }
+    if config.global.show_allowed {
+        findings_active.extend(allowed.drain(..));
+        findings_active.sort_by(sort);
+    }
+
     Ok(ScanOutcome {
         files_scanned: files.len(),
         parsed,
@@ -254,6 +263,18 @@ fn scan_file(
                 .as_ref()
                 .map(|cwe| wanted.contains(&cwe.to_lowercase()))
                 .unwrap_or(false)
+        });
+    }
+
+    if config.global.ignore_suppressions {
+        return Some(FileOutcome {
+            path: file.path.clone(),
+            findings,
+            suppressed: Vec::new(),
+            invalid_suppressions: Vec::new(),
+            parsed: true,
+            parse_error: false,
+            debug,
         });
     }
 

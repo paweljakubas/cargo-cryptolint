@@ -29,6 +29,11 @@ pub fn run(cli: Cli) -> Result<u8> {
     }
 
     let mut config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
+    config.global.audit |= cli.audit;
+    config.global.show_suppressed |= cli.show_suppressed;
+    config.global.show_allowed |= cli.show_allowed;
+    config.global.ignore_suppressions |= cli.ignore_suppressions;
+
     if let Some(policy) = cli.policy.as_deref() {
         let policy_config = Config::load_policy(policy)
             .with_context(|| format!("cannot load policy '{policy}'"))?;

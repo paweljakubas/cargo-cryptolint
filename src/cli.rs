@@ -96,6 +96,22 @@ pub struct Cli {
     /// Require suppression annotations to include a justification after `--`.
     #[arg(long)]
     pub require_suppression_justification: bool,
+
+    /// Enable extra/noisy audit-level checks.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub audit: bool,
+
+    /// Show suppressed findings in the main report.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub show_suppressed: bool,
+
+    /// Show allowlisted findings in the main report.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub show_allowed: bool,
+
+    /// Ignore suppression annotations (treat all findings as active).
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub ignore_suppressions: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
