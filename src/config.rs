@@ -21,7 +21,13 @@ fn normalize_rule_key(key: &str) -> String {
     key.to_string()
 }
 
-fn normalize_rule_map(map: HashMap<String, RuleConfig>) -> HashMap<String, RuleConfig> {
+fn normalize_rule_map(map: HashMap<String, RuleEntry>) -> HashMap<String, RuleEntry> {
+    map.into_iter()
+        .map(|(key, value)| (normalize_rule_key(&key), value))
+        .collect()
+}
+
+fn normalize_rule_config_map(map: HashMap<String, RuleConfig>) -> HashMap<String, RuleConfig> {
     map.into_iter()
         .map(|(key, value)| (normalize_rule_key(&key), value))
         .collect()
@@ -86,6 +92,43 @@ impl RuleConfig {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+#[serde(untagged)]
+pub enum RuleEntry {
+    Severity(RuleConfig),
+    Params {
+        #[serde(default)]
+        severity: Option<RuleConfig>,
+        #[serde(flatten)]
+        params: HashMap<String, toml::Value>,
+    },
+}
+
+impl RuleEntry {
+    pub fn severity(&self) -> Option<RuleConfig> {
+        match self {
+            RuleEntry::Severity(s) => Some(*s),
+            RuleEntry::Params { severity, .. } => *severity,
+        }
+    }
+
+    pub fn params(&self) -> Option<&HashMap<String, toml::Value>> {
+        match self {
+            RuleEntry::Severity(_) => None,
+            RuleEntry::Params { params, .. } => Some(params),
+        }
+    }
+
+    fn merge(base: RuleEntry, override_: RuleEntry) -> RuleEntry {
+        let severity = override_.severity().or_else(|| base.severity());
+        let mut params = base.params().cloned().unwrap_or_default();
+        if let Some(overrides) = override_.params() {
+            params.extend(overrides.clone());
+        }
+        RuleEntry::Params { severity, params }
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct AllowlistEntry {
     pub rule: String,
     pub path: String,
@@ -115,7 +158,7 @@ pub struct ContextConfig {
 #[derive(Debug, Default, Deserialize)]
 pub struct Config {
     #[serde(default)]
-    pub rules: HashMap<String, RuleConfig>,
+    pub rules: HashMap<String, RuleEntry>,
     #[serde(default)]
     pub allowlist: Vec<AllowlistEntry>,
     #[serde(default, rename = "exclude-rules")]
@@ -192,10 +235,10 @@ impl Config {
             toml::from_str(content).with_context(|| format!("cannot parse config {label}"))?;
 
         config.rules = normalize_rule_map(config.rules);
-        config.context.production = normalize_rule_map(config.context.production);
-        config.context.tests = normalize_rule_map(config.context.tests);
-        config.context.benches = normalize_rule_map(config.context.benches);
-        config.context.examples = normalize_rule_map(config.context.examples);
+        config.context.production = normalize_rule_config_map(config.context.production);
+        config.context.tests = normalize_rule_config_map(config.context.tests);
+        config.context.benches = normalize_rule_config_map(config.context.benches);
+        config.context.examples = normalize_rule_config_map(config.context.examples);
         for entry in &mut config.allowlist {
             entry.rule = normalize_rule_key(&entry.rule);
         }
@@ -224,8 +267,13 @@ impl Config {
 
     pub fn merge(base: Config, override_: Config) -> Config {
         let mut rules = base.rules;
-        for (rule, severity) in override_.rules {
-            rules.insert(rule, severity);
+        for (rule, entry) in override_.rules {
+            let merged = if let Some(base_entry) = rules.remove(&rule) {
+                RuleEntry::merge(base_entry, entry)
+            } else {
+                entry
+            };
+            rules.insert(rule, merged);
         }
 
         let mut allowlist = base.allowlist;
@@ -255,15 +303,32 @@ impl Config {
     }
 
     pub fn is_enabled(&self, rule_id: &str) -> bool {
-        !matches!(self.rules.get(rule_id), Some(RuleConfig::Off))
+        !matches!(
+            self.rules.get(rule_id).and_then(RuleEntry::severity),
+            Some(RuleConfig::Off)
+        )
     }
 
     pub fn effective_severity(&self, rule_id: &str, default: Severity) -> Severity {
         self.rules
             .get(rule_id)
-            .copied()
+            .and_then(RuleEntry::severity)
             .map(RuleConfig::to_severity)
             .unwrap_or(default)
+    }
+
+    pub fn rule_params(&self, rule_id: &str) -> Option<&HashMap<String, toml::Value>> {
+        self.rules.get(rule_id).and_then(RuleEntry::params)
+    }
+
+    pub fn rule_param<T: serde::de::DeserializeOwned>(
+        &self,
+        rule_id: &str,
+        key: &str,
+    ) -> Option<T> {
+        self.rule_params(rule_id)?
+            .get(key)
+            .and_then(|value| T::deserialize(value.clone()).ok())
     }
 
     pub fn is_allowed(&self, finding: &Finding) -> bool {
@@ -336,5 +401,95 @@ fn path_matches(pattern: &str, path: &str) -> bool {
         path.starts_with(pattern)
     } else {
         path == pattern
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_string_rule_entry() {
+        let config: Config = toml::from_str(
+            r#"
+[rules]
+"weak-hash/md5" = "off"
+"#,
+        )
+        .unwrap();
+        assert_eq!(
+            config.rules.get("weak-hash/md5").unwrap().severity(),
+            Some(RuleConfig::Off)
+        );
+        assert!(config.rules.get("weak-hash/md5").unwrap().params().is_none());
+    }
+
+    #[test]
+    fn parse_table_rule_entry_with_params() {
+        let config: Config = toml::from_str(
+            r#"
+[rules]
+"weak-rsa/key-size" = { severity = "deny", min_bits = 2048 }
+"weak-cipher/des" = { min_bits = 128 }
+"#,
+        )
+        .unwrap();
+        assert_eq!(
+            config.rules.get("weak-rsa/key-size").unwrap().severity(),
+            Some(RuleConfig::Deny)
+        );
+        let params = config.rule_params("weak-rsa/key-size").unwrap();
+        assert_eq!(params.get("min_bits").unwrap().as_integer(), Some(2048));
+
+        assert_eq!(
+            config.rules.get("weak-cipher/des").unwrap().severity(),
+            None
+        );
+        let des_params = config.rule_params("weak-cipher/des").unwrap();
+        assert_eq!(des_params.get("min_bits").unwrap().as_integer(), Some(128));
+    }
+
+    #[test]
+    fn short_id_params_normalized_to_full_id() {
+        let config = Config::from_source(
+            "test",
+            r#"
+[rules]
+CR005 = { severity = "deny", min_bits = 3072 }
+"#,
+        )
+        .unwrap();
+        assert!(config.rules.contains_key("weak-rsa/key-size"));
+        assert_eq!(
+            config.rule_param::<i64>("weak-rsa/key-size", "min_bits"),
+            Some(3072)
+        );
+    }
+
+    #[test]
+    fn merge_preserves_and_overrides_params() {
+        let base: Config = toml::from_str(
+            r#"
+[rules]
+"weak-rsa/key-size" = { severity = "warn", min_bits = 2048, extra = "base" }
+"#,
+        )
+        .unwrap();
+        let override_: Config = toml::from_str(
+            r#"
+[rules]
+"weak-rsa/key-size" = { severity = "deny", extra = "override" }
+"#,
+        )
+        .unwrap();
+        let merged = Config::merge(base, override_);
+        let entry = merged.rules.get("weak-rsa/key-size").unwrap();
+        assert_eq!(entry.severity(), Some(RuleConfig::Deny));
+        let params = entry.params().unwrap();
+        assert_eq!(params.get("min_bits").unwrap().as_integer(), Some(2048));
+        assert_eq!(
+            params.get("extra").unwrap().as_str(),
+            Some("override")
+        );
     }
 }
