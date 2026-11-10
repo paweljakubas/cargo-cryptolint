@@ -70,6 +70,8 @@ struct ReportingDescriptor {
 struct RuleProperties {
     standards: &'static [&'static str],
     short_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cwe: Option<String>,
     #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
     cargo_cryptolint: Option<RuleCargoProperties>,
 }
@@ -149,6 +151,8 @@ struct ResultProperties {
     references: Vec<String>,
     standards: &'static [&'static str],
     confidence: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cwe: Option<String>,
     #[serde(rename = "cargoCryptolint")]
     cargo_cryptolint: CargoCryptolintProperties,
 }
@@ -186,24 +190,26 @@ pub fn render(outcome: &ScanOutcome) -> String {
             properties: Some(RuleProperties {
                 standards: rule.standards(),
                 short_id: rule.short_id().to_string(),
+                cwe: rule.cwe().map(|cwe| cwe.to_string()),
                 cargo_cryptolint: Some(RuleCargoProperties {
                     schema_version: SCHEMA_VERSION,
                 }),
             }),
         })
         .collect();
-    rules.extend(outcome.extra_rules.iter().map(|rule| ReportingDescriptor {
-        id: rule.id.clone(),
-        name: rule.short_id.clone(),
-        short_description: None,
-        properties: Some(RuleProperties {
-            standards: rule.standards,
-            short_id: rule.short_id.clone(),
-            cargo_cryptolint: Some(RuleCargoProperties {
-                schema_version: SCHEMA_VERSION,
+        rules.extend(outcome.extra_rules.iter().map(|rule| ReportingDescriptor {
+            id: rule.id.clone(),
+            name: rule.short_id.clone(),
+            short_description: None,
+            properties: Some(RuleProperties {
+                standards: rule.standards,
+                short_id: rule.short_id.clone(),
+                cwe: rule.cwe.clone(),
+                cargo_cryptolint: Some(RuleCargoProperties {
+                    schema_version: SCHEMA_VERSION,
+                }),
             }),
-        }),
-    }));
+        }));
 
     let mut results: Vec<Result> = outcome
         .findings
@@ -290,6 +296,7 @@ fn to_result(finding: &Finding, allowed: bool, suppressed: bool) -> Result {
             references: finding.references.clone(),
             standards: rules::standards_for(&finding.rule_id),
             confidence: confidence_label(finding.confidence),
+            cwe: finding.cwe.clone(),
             cargo_cryptolint: CargoCryptolintProperties {
                 schema_version: SCHEMA_VERSION,
                 short_id: finding.short_id.clone(),

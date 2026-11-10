@@ -44,6 +44,30 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
     }
 }
 
+pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
+    match rule_id {
+        "weak-hash/md5" => Some("CWE-327"),
+        "weak-hash/sha1" => Some("CWE-327"),
+        "weak-cipher/des" => Some("CWE-327"),
+        "weak-cipher/rc4" => Some("CWE-327"),
+        "weak-rsa/key-size" => Some("CWE-326"),
+        "weak-curve/unsafe-curve" => Some("CWE-327"),
+        "rng-misuse/thread-rng" => Some("CWE-338"),
+        "rng-misuse/missing-cryptorng-bound" => Some("CWE-338"),
+        "rng-misuse/predictable-nonce" => Some("CWE-323"),
+        "secret-lifecycle/insecure-debug" => Some("CWE-532"),
+        "secret-lifecycle/insecure-clone" => Some("CWE-319"),
+        "secret-lifecycle/insecure-display" => Some("CWE-532"),
+        "secret-lifecycle/missing-zeroize" => Some("CWE-316"),
+        "secret-lifecycle/taint-exposure" => Some("CWE-532"),
+        "secret-lifecycle/hardcoded-secret" => Some("CWE-798"),
+        "insecure-tls/weak-protocol" => Some("CWE-326"),
+        "pqc/classical-algorithm" => Some("CWE-1240"),
+        "ffi-crypto/openssl-weak-symbol" => Some("CWE-327"),
+        _ => None,
+    }
+}
+
 pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     match rule_id {
         "weak-hash/md5" => &["NIST-SP-800-131A", "RFC-6151", "CWE-327"],
@@ -102,6 +126,10 @@ pub trait Rule: Sync {
 
     fn standards(&self) -> &'static [&'static str] {
         standards_for(self.id())
+    }
+
+    fn cwe(&self) -> Option<&'static str> {
+        cwe_for(self.id())
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>);

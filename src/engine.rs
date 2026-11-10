@@ -21,6 +21,7 @@ pub struct RuleSummary {
     pub short_id: String,
     pub default_severity: Severity,
     pub standards: &'static [&'static str],
+    pub cwe: Option<String>,
 }
 
 #[derive(Debug)]
@@ -50,6 +51,7 @@ pub fn scan(
             short_id: rule.short_id().to_string(),
             default_severity: rule.default_severity(),
             standards: rule.standards(),
+            cwe: rule.cwe().map(|cwe| cwe.to_string()),
         })
         .collect();
 
@@ -237,10 +239,23 @@ fn scan_file(
             }
             finding.confidence = rule.confidence();
             finding.short_id = rule.short_id().to_string();
+            finding.cwe = rule.cwe().map(|cwe| cwe.to_string());
         }
     }
 
     findings.retain(|finding| finding.confidence >= cli.min_confidence);
+
+    if !cli.cwe.is_empty() {
+        let wanted: std::collections::HashSet<String> =
+            cli.cwe.iter().map(|cwe| cwe.to_lowercase()).collect();
+        findings.retain(|finding| {
+            finding
+                .cwe
+                .as_ref()
+                .map(|cwe| wanted.contains(&cwe.to_lowercase()))
+                .unwrap_or(false)
+        });
+    }
 
     let suppression_set = SuppressionSet::from_source(&source);
     let invalid_suppressions = suppression_set.invalid(

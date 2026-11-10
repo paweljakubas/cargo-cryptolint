@@ -85,6 +85,10 @@ pub struct Cli {
     #[arg(long, value_enum, default_value_t = Confidence::Low)]
     pub min_confidence: Confidence,
 
+    /// Report only findings matching these CWE codes (repeatable).
+    #[arg(long = "cwe", value_name = "CWE")]
+    pub cwe: Vec<String>,
+
     /// Require suppression annotations to list at least one rule ID.
     #[arg(long)]
     pub require_suppression_rules: bool,

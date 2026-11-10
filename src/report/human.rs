@@ -106,6 +106,10 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         output.push_str(&format!("     = refs: {}\n", finding.references.join(", ")));
     }
 
+    if let Some(cwe) = &finding.cwe {
+        output.push_str(&format!("     = cwe: {cwe}\n"));
+    }
+
     output.push_str(&format!(
         "     = confidence: {}\n",
         confidence_label(finding.confidence)

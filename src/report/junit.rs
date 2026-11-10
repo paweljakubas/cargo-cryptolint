@@ -32,12 +32,14 @@ pub fn render(outcome: &ScanOutcome) -> String {
 
         if finding.severity == Severity::Deny {
             let message = escape_xml(&finding.message);
+            let cwe = finding.cwe.as_deref().unwrap_or("n/a");
             let details = format!(
-                "{}:{}:{}\n{}\n\nattack: {}\nhelp: {}\nrefs: {}\nfingerprint: {}",
+                "{}:{}:{}\n{}\n\ncwe: {}\nattack: {}\nhelp: {}\nrefs: {}\nfingerprint: {}",
                 escape_xml(&path),
                 finding.location.line,
                 finding.location.column,
                 escape_xml(&finding.message),
+                escape_xml(cwe),
                 escape_xml(&finding.attack),
                 escape_xml(&finding.help),
                 escape_xml(&finding.references.join(", ")),
