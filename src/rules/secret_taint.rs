@@ -31,12 +31,15 @@ impl Rule for TaintExposure {
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let secret_types = collect_secret_types(context.ast);
         let secret_returning = collect_secret_returning_functions(context.ast, &secret_types);
+        let exposing_functions =
+            collect_exposing_functions(context.ast, &secret_types, &secret_returning);
 
         let mut visitor = TaintVisitor {
             context,
             findings,
             secret_types,
             secret_returning,
+            exposing_functions,
             secret_locals: HashSet::new(),
             self_is_secret: false,
             item_path: Vec::new(),
@@ -51,6 +54,7 @@ struct TaintVisitor<'a, 'ast> {
     findings: &'a mut Vec<Finding>,
     secret_types: HashSet<String>,
     secret_returning: HashSet<String>,
+    exposing_functions: HashSet<String>,
     secret_locals: HashSet<String>,
     self_is_secret: bool,
     item_path: Vec<String>,
@@ -276,15 +280,21 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec" | "send"
         );
 
-        if !is_sink {
-            return;
-        }
-
-        if call.args.iter().any(|arg| self.is_secret_expr(arg)) {
+        if is_sink && call.args.iter().any(|arg| self.is_secret_expr(arg)) {
             self.emit(
                 call.span(),
                 &format!("{name}(...)"),
                 "/* remove or replace with audited operation */",
+            );
+        }
+
+        if self.exposing_functions.contains(&name)
+            && call.args.iter().any(|arg| self.is_secret_expr(arg))
+        {
+            self.emit(
+                call.span(),
+                &format!("{name}(...) cross-function exposure"),
+                "/* do not pass secret material to this helper */",
             );
         }
     }
@@ -450,6 +460,305 @@ fn collect_secret_returning_functions(
     }
 
     functions
+}
+
+fn collect_exposing_functions(
+    file: &syn::File,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+) -> HashSet<String> {
+    let mut summaries: Vec<FnSummary> = Vec::new();
+
+    for item in &file.items {
+        match item {
+            syn::Item::Fn(func) => {
+                if let Some(summary) = summarize_function(
+                    &func.sig,
+                    &func.block,
+                    false,
+                    secret_types,
+                    secret_returning,
+                ) {
+                    summaries.push(summary);
+                }
+            }
+            syn::Item::Impl(imp) => {
+                let self_is_secret = is_secret_type_path(&imp.self_ty, secret_types);
+                for impl_item in &imp.items {
+                    if let syn::ImplItem::Fn(func) = impl_item {
+                        if let Some(summary) = summarize_function(
+                            &func.sig,
+                            &func.block,
+                            self_is_secret,
+                            secret_types,
+                            secret_returning,
+                        ) {
+                            summaries.push(summary);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    compute_exposing_functions(summaries)
+}
+
+struct FnSummary {
+    name: String,
+    calls: Vec<(String, Vec<usize>)>,
+    direct_exposure: bool,
+}
+
+fn summarize_function(
+    sig: &syn::Signature,
+    block: &syn::Block,
+    self_is_secret: bool,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+) -> Option<FnSummary> {
+    let mut locals: HashSet<String> = HashSet::new();
+    if self_is_secret {
+        locals.insert("self".to_string());
+    }
+
+    for arg in &sig.inputs {
+        if let syn::FnArg::Typed(pat_type) = arg {
+            if is_secret_type_path(&pat_type.ty, secret_types) {
+                add_pat_names(&pat_type.pat, &mut locals);
+            }
+        }
+    }
+
+    if locals.is_empty() {
+        return None;
+    }
+
+    let mut collector = ExposureCollector {
+        secret_types,
+        secret_returning,
+        locals: &mut locals,
+        calls: Vec::new(),
+        direct_exposure: false,
+    };
+    collector.visit_block(block);
+
+    Some(FnSummary {
+        name: sig.ident.to_string(),
+        calls: collector.calls,
+        direct_exposure: collector.direct_exposure,
+    })
+}
+
+struct ExposureCollector<'a> {
+    secret_types: &'a HashSet<String>,
+    secret_returning: &'a HashSet<String>,
+    locals: &'a mut HashSet<String>,
+    calls: Vec<(String, Vec<usize>)>,
+    direct_exposure: bool,
+}
+
+impl ExposureCollector<'_> {
+    fn is_secret_expr(&self, expr: &Expr) -> bool {
+        match expr {
+            Expr::Path(path) => self.is_secret_path(&path.path),
+            Expr::Reference(reference) => self.is_secret_expr(&reference.expr),
+            Expr::Cast(cast) => self.is_secret_expr(&cast.expr),
+            Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
+            Expr::Call(call) => self.is_secret_call(&call.func),
+            Expr::MethodCall(call) => self.is_secret_expr(&call.receiver),
+            Expr::Field(field) => self.is_secret_expr(&field.base),
+            _ => false,
+        }
+    }
+
+    fn is_secret_path(&self, path: &Path) -> bool {
+        let Some(last) = path.segments.last() else {
+            return false;
+        };
+        let name = last.ident.to_string();
+        self.locals.contains(&name)
+            || self.secret_types.contains(&name)
+            || is_secret_like(&name)
+    }
+
+    fn is_secret_call(&self, func: &Expr) -> bool {
+        let Expr::Path(path) = func else {
+            return false;
+        };
+        let Some(last) = path.path.segments.last() else {
+            return false;
+        };
+        self.secret_returning.contains(&last.ident.to_string())
+    }
+
+    fn is_sink_macro(&self, mac: &syn::Macro) -> bool {
+        let sink = mac.path.segments.last().map(|s| s.ident.to_string());
+        sink.as_ref().is_some_and(|name| {
+            matches!(
+                name.as_str(),
+                "println"
+                    | "eprintln"
+                    | "print"
+                    | "format"
+                    | "format_args"
+                    | "dbg"
+                    | "write"
+                    | "writeln"
+                    | "panic"
+                    | "unreachable"
+                    | "todo"
+                    | "info"
+                    | "warn"
+                    | "error"
+                    | "debug"
+                    | "trace"
+            )
+        })
+    }
+
+    fn is_secret_pat_type(&self, pat_type: &syn::PatType) -> bool {
+        is_secret_type_path(&pat_type.ty, self.secret_types)
+    }
+}
+
+impl<'ast> Visit<'ast> for ExposureCollector<'_> {
+    fn visit_local(&mut self, node: &'ast Local) {
+        let is_secret_init = node
+            .init
+            .as_ref()
+            .is_some_and(|init| self.is_secret_expr(&init.expr));
+        let is_secret_ty = matches!(&node.pat, Pat::Type(pat_type) if self.is_secret_pat_type(pat_type));
+
+        if is_secret_init || is_secret_ty {
+            add_pat_names(&node.pat, self.locals);
+        }
+
+        syn::visit::visit_local(self, node);
+    }
+
+    fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
+        if self.is_secret_expr(&node.right) {
+            if let Expr::Path(path) = &*node.left {
+                if let Some(last) = path.path.segments.last() {
+                    self.locals.insert(last.ident.to_string());
+                }
+            }
+        }
+        syn::visit::visit_expr_assign(self, node);
+    }
+
+    fn visit_stmt(&mut self, node: &'ast syn::Stmt) {
+        if let syn::Stmt::Macro(stmt_macro) = node {
+            let mac = &stmt_macro.mac;
+            if self.is_sink_macro(mac) {
+                let tokens = mac.tokens.to_string();
+                if self.locals.iter().any(|name| tokens.contains(name)) {
+                    self.direct_exposure = true;
+                }
+            }
+        }
+        syn::visit::visit_stmt(self, node);
+    }
+
+    fn visit_expr_macro(&mut self, node: &'ast syn::ExprMacro) {
+        let mac = &node.mac;
+        if self.is_sink_macro(mac) {
+            let tokens = mac.tokens.to_string();
+            if self.locals.iter().any(|name| tokens.contains(name)) {
+                self.direct_exposure = true;
+            }
+        }
+        syn::visit::visit_expr_macro(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let Expr::Path(func) = &*node.func {
+            if let Some(last) = func.path.segments.last() {
+                let name = last.ident.to_string();
+                let secret_indices: Vec<usize> = node
+                    .args
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, arg)| self.is_secret_expr(arg))
+                    .map(|(idx, _)| idx)
+                    .collect();
+                if !secret_indices.is_empty() {
+                    self.calls.push((name.clone(), secret_indices));
+                }
+
+                let is_sink = matches!(
+                    name.as_str(),
+                    "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec"
+                        | "send"
+                );
+                if is_sink && node.args.iter().any(|arg| self.is_secret_expr(arg)) {
+                    self.direct_exposure = true;
+                }
+            }
+        }
+        syn::visit::visit_expr_call(self, node);
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        if self.is_secret_expr(&node.receiver) {
+            let method = node.method.to_string();
+            if matches!(
+                method.as_str(),
+                "to_string" | "to_owned" | "clone" | "serialize" | "send" | "into"
+            ) {
+                self.direct_exposure = true;
+            }
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+}
+
+fn compute_exposing_functions(summaries: Vec<FnSummary>) -> HashSet<String> {
+    let mut exposing: HashSet<String> = HashSet::new();
+
+    for summary in &summaries {
+        if summary.direct_exposure {
+            exposing.insert(summary.name.clone());
+        }
+    }
+
+    loop {
+        let mut changed = false;
+        for summary in &summaries {
+            if exposing.contains(&summary.name) {
+                continue;
+            }
+            for (callee, _) in &summary.calls {
+                if exposing.contains(callee) {
+                    exposing.insert(summary.name.clone());
+                    changed = true;
+                    break;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+
+    exposing
+}
+
+fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
+    match pat {
+        Pat::Ident(ident) => {
+            names.insert(ident.ident.to_string());
+        }
+        Pat::Tuple(tuple) => {
+            for element in &tuple.elems {
+                add_pat_names(element, names);
+            }
+        }
+        Pat::Type(pat_type) => add_pat_names(&pat_type.pat, names),
+        _ => {}
+    }
 }
 
 fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {
