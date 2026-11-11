@@ -28,3 +28,18 @@ fn fips_140_3_builtin_profile_resolves() {
         .success()
         .stdout(contains("error[weak-hash/md5]"));
 }
+
+#[test]
+fn cnsa_2_0_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "cnsa-2.0",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}

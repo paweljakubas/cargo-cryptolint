@@ -16,6 +16,7 @@
 "secret-lifecycle/insecure-display" = "warn"
 "secret-lifecycle/missing-zeroize" = "warn"
 "secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/constant-time" = "warn"
 "secret-lifecycle/hardcoded-secret" = "warn"
 "insecure-tls/weak-protocol" = "warn"
 "pqc/classical-algorithm" = "warn"

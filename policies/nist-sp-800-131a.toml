@@ -12,3 +12,4 @@
 "rng-misuse/thread-rng" = "warn"
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/constant-time" = "warn"

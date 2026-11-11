@@ -470,6 +470,7 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
         "bsi" => Some(include_str!("../policies/bsi.toml")),
         "fips-140-3" => Some(include_str!("../policies/fips-140-3.toml")),
+        "cnsa-2.0" => Some(include_str!("../policies/cnsa-2.0.toml")),
         _ => None,
     }
 }
