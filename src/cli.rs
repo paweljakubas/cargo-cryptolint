@@ -189,4 +189,6 @@ pub enum OutputFormat {
     Junit,
     /// GitHub Actions workflow annotations.
     Github,
+    /// Markdown report suitable for documentation or CI artifacts.
+    Markdown,
 }

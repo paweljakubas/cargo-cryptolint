@@ -4,6 +4,7 @@ pub mod human;
 pub mod inventory;
 pub mod json;
 pub mod junit;
+pub mod markdown;
 pub mod sarif;
 
 pub const SCHEMA_VERSION: &str = "0.8.0";

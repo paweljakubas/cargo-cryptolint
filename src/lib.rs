@@ -228,6 +228,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Github => {
                 print!("{}", report::github::render(&outcome));
             }
+            OutputFormat::Markdown => {
+                print!("{}", report::markdown::render(&outcome));
+            }
         }
     }
 
