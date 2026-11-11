@@ -53,6 +53,7 @@ fn inventory_json_contains_items_and_summary() {
 
     assert!(report["summary"]["total"].is_number());
     assert!(report["summary"]["by_family"].is_object());
+    assert!(report["summary"]["by_approval"].is_object());
 
     let pqc = &report["pqc_readiness"];
     assert!(pqc["score"].is_number());
@@ -89,7 +90,9 @@ fn inventory_csv_has_header_and_rows() {
         .expect("command should run");
 
     let stdout = String::from_utf8(output.stdout).expect("stdout should be utf-8");
-    assert!(stdout.starts_with("family,name,matched_path,path,line,column\n"));
+    assert!(
+        stdout.starts_with("family,name,approval,replacement,note,matched_path,path,line,column\n")
+    );
     assert!(stdout.contains("SHA-256"));
     assert!(stdout.lines().count() > 1);
 }

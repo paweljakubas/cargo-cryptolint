@@ -17,6 +17,7 @@ struct InventoryReport<'a> {
 struct Summary {
     total: usize,
     by_family: BTreeMap<String, usize>,
+    by_approval: BTreeMap<String, usize>,
 }
 
 #[derive(Serialize)]
@@ -66,12 +67,16 @@ fn render_json(items: &[InventoryItem]) -> anyhow::Result<String> {
 }
 
 fn render_csv(items: &[InventoryItem]) -> anyhow::Result<String> {
-    let mut output = String::from("family,name,matched_path,path,line,column\n");
+    let mut output =
+        String::from("family,name,approval,replacement,note,matched_path,path,line,column\n");
     for item in items {
         output.push_str(&format!(
-            "{},{},{},{},{},{}\n",
+            "{},{},{},{},{},{},{},{},{}\n",
             item.family,
             escape_csv(item.name),
+            item.approval,
+            escape_csv(item.replacement.as_deref().unwrap_or("")),
+            escape_csv(&item.note),
             escape_csv(&item.matched_path),
             escape_csv(&item.location.path.to_string_lossy()),
             item.location.line,
@@ -88,18 +93,19 @@ fn render_human(items: &[InventoryItem]) -> String {
 
     let mut output = String::new();
     output.push_str(&format!(
-        "{:<10} {:<20} {:<30} {}\n",
-        "family", "primitive", "matched path", "location"
+        "{:<10} {:<20} {:<12} {:<25} {}\n",
+        "family", "primitive", "approval", "replacement", "location"
     ));
-    output.push_str(&"-".repeat(80));
+    output.push_str(&"-".repeat(90));
     output.push('\n');
 
     for item in items {
         output.push_str(&format!(
-            "{:<10} {:<20} {:<30} {}:{}:{}\n",
+            "{:<10} {:<20} {:<12} {:<25} {}:{}:{}\n",
             item.family,
             item.name,
-            truncate(&item.matched_path, 30),
+            item.approval,
+            truncate(item.replacement.as_deref().unwrap_or("-"), 25),
             item.location.path.display(),
             item.location.line,
             item.location.column
@@ -138,12 +144,15 @@ fn render_human(items: &[InventoryItem]) -> String {
 
 fn build_summary(items: &[InventoryItem]) -> Summary {
     let mut by_family: BTreeMap<String, usize> = BTreeMap::new();
+    let mut by_approval: BTreeMap<String, usize> = BTreeMap::new();
     for item in items {
         *by_family.entry(item.family.to_string()).or_insert(0) += 1;
+        *by_approval.entry(item.approval.to_string()).or_insert(0) += 1;
     }
     Summary {
         total: items.len(),
         by_family,
+        by_approval,
     }
 }
 
