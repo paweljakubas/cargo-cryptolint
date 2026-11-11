@@ -9,6 +9,7 @@ pub mod finding;
 pub mod fingerprint;
 pub mod fix;
 pub mod inventory;
+pub mod recommendations;
 pub mod report;
 pub mod rules;
 pub mod span;

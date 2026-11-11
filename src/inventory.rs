@@ -6,7 +6,7 @@ use crate::context::FileContext;
 use crate::finding::{Confidence, Location};
 
 /// High-level category of a cryptographic primitive.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PrimitiveFamily {
     Hash,
