@@ -1,0 +1,262 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/paweljakubas/cargo-cryptolint/main/schemas/cargo-cryptolint-report-0.8.0.json",
+  "title": "cargo-cryptolint JSON Report",
+  "description": "Stable JSON output schema for cargo-cryptolint.",
+  "type": "object",
+  "required": ["version", "schema_version", "metadata", "findings", "allowed", "suppressed", "summary"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Version of cargo-cryptolint that produced the report."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "0.8.0",
+      "description": "Version of this report schema."
+    },
+    "metadata": {
+      "type": "object",
+      "required": ["name", "version", "schema_version", "rules"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "const": "cargo-cryptolint"
+        },
+        "version": {
+          "type": "string"
+        },
+        "schema_version": {
+          "type": "string",
+          "const": "0.8.0"
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/ruleMetadata"
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "description": "Active findings that are not allowed by policy or baseline.",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "allowed": {
+      "type": "array",
+      "description": "Findings suppressed by the allowlist.",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "suppressed": {
+      "type": "array",
+      "description": "Findings suppressed by inline annotations.",
+      "items": {
+        "$ref": "#/definitions/finding"
+      }
+    },
+    "summary": {
+      "$ref": "#/definitions/summary"
+    }
+  },
+  "definitions": {
+    "ruleMetadata": {
+      "type": "object",
+      "required": ["id", "short_id", "default_severity", "standards"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "short_id": {
+          "type": "string"
+        },
+        "default_severity": {
+          "type": "string",
+          "enum": ["deny", "warn", "info"]
+        },
+        "standards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cwe": {
+          "type": ["string", "null"],
+          "description": "Primary CWE code for this rule."
+        }
+      }
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "rule_id",
+        "short_id",
+        "severity",
+        "confidence",
+        "message",
+        "attack",
+        "help",
+        "references",
+        "location",
+        "snippet",
+        "fingerprint",
+        "standards"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "rule_id": {
+          "type": "string"
+        },
+        "short_id": {
+          "type": "string"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["deny", "warn", "info"]
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "cwe": {
+          "type": ["string", "null"],
+          "description": "Primary CWE code for this finding."
+        },
+        "ai_fix": {
+          "type": ["string", "null"],
+          "description": "AI-suggested code fix, when --ai-fix is enabled."
+        },
+        "ai_explanation": {
+          "type": ["string", "null"],
+          "description": "AI explanation of the issue, when --ai-explain is enabled."
+        },
+        "attack": {
+          "type": "string"
+        },
+        "help": {
+          "type": "string"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "location": {
+          "$ref": "#/definitions/location"
+        },
+        "snippet": {
+          "type": "string"
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "allowed": {
+          "type": "boolean",
+          "description": "Present and true for findings in the 'allowed' array."
+        },
+        "allow_reason": {
+          "type": ["string", "null"]
+        },
+        "allow_ticket": {
+          "type": ["string", "null"]
+        },
+        "allow_expires": {
+          "type": ["string", "null"]
+        },
+        "suppressed": {
+          "type": "boolean",
+          "description": "Present and true for findings in the 'suppressed' array."
+        },
+        "suppression_kind": {
+          "type": ["string", "null"]
+        },
+        "suppression_justification": {
+          "type": ["string", "null"]
+        },
+        "standards": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "required": ["path", "line", "column", "end_line", "end_column"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "column": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_column": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "files_scanned",
+        "parsed",
+        "parse_errors",
+        "deny",
+        "warn",
+        "info",
+        "allowed",
+        "suppressed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "files_scanned": {
+          "type": "integer"
+        },
+        "parsed": {
+          "type": "integer"
+        },
+        "parse_errors": {
+          "type": "integer"
+        },
+        "deny": {
+          "type": "integer"
+        },
+        "warn": {
+          "type": "integer"
+        },
+        "info": {
+          "type": "integer"
+        },
+        "allowed": {
+          "type": "integer"
+        },
+        "suppressed": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

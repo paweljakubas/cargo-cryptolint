@@ -43,10 +43,14 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   flags `==`, `!=`, `if`, `match`, and comparison methods on secret material.
 - GitHub Actions annotation output (`--format github`) for native PR review
   integration.
+- Recommendation catalog for cryptographic primitives with selectable authorities
+  (`nist-sp-800-131a` default, `bsi`, `cnsa-2.0`) and support for custom TOML
+  catalogs via `--recommendations-file`.
+- Catalog-driven policy rule (`crypto-catalog/primitive`) that flags
+  disallowed, legacy, and transitional primitives using the configured authority.
 - Built-in compliance profiles: `default`, `nist-sp-800-131a`, `pqc-ready`,
   `bsi`, `fips-140-3`, and `cnsa-2.0`.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
-- Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
 - Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
@@ -74,6 +78,7 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy 
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy nist-sp-800-131a
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy bsi
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --policy my-org-crypto-policy.toml
+$ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --recommendations cnsa-2.0
 $ cargo run -- --manifest-path tests/fixtures/rules_pack/Cargo.toml --rules-pack tests/fixtures/rules_pack/pack.toml
 $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --dry-run-fix
 $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --fix
@@ -116,6 +121,37 @@ expires = "2026-12-31"
 
 ```console
 $ cargo cryptolint --policy my-org-crypto-policy.toml
+```
+
+### Recommendation catalogs
+
+Choose the cryptographic recommendation authority that drives the inventory
+approval column and the `crypto-catalog/primitive` rule. Built-in authorities
+are `nist-sp-800-131a` (default), `bsi`, and `cnsa-2.0`. You can also supply a
+custom TOML catalog with `--recommendations-file`.
+
+```toml
+[recommendations]
+authority = "bsi"
+# file = "my-org-crypto-catalog.toml"
+```
+
+```console
+$ cargo cryptolint --recommendations bsi
+$ cargo cryptolint --recommendations-file my-org-crypto-catalog.toml
+```
+
+A custom catalog looks like:
+
+```toml
+authority = "my-org"
+
+[[recommendations]]
+family = "hash"
+name = "LegacyHash"
+approval = "forbidden"
+replacement = "SHA-256"
+note = "LegacyHash is no longer approved by our security team."
 ```
 
 ### External rule packs
@@ -330,7 +366,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.7.0.json`](schemas/cargo-cryptolint-report-0.7.0.json).
+[`schemas/cargo-cryptolint-report-0.8.0.json`](schemas/cargo-cryptolint-report-0.8.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers. CSV and JUnit XML output are
 also available for spreadsheet and CI consumption.
