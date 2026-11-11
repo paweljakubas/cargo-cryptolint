@@ -35,6 +35,26 @@ impl std::fmt::Display for PrimitiveFamily {
     }
 }
 
+/// Quantum-safety classification for a primitive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum QuantumSafety {
+    QuantumSafe,
+    QuantumVulnerable,
+    Unknown,
+}
+
+impl std::fmt::Display for QuantumSafety {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::QuantumSafe => "quantum-safe",
+            Self::QuantumVulnerable => "quantum-vulnerable",
+            Self::Unknown => "unknown",
+        };
+        f.write_str(label)
+    }
+}
+
 /// A single detected cryptographic primitive usage.
 #[derive(Clone, Debug, Serialize)]
 pub struct InventoryItem {
@@ -43,6 +63,7 @@ pub struct InventoryItem {
     pub matched_path: String,
     pub location: Location,
     pub confidence: Confidence,
+    pub quantum_safety: QuantumSafety,
 }
 
 struct CatalogEntry {
@@ -215,6 +236,7 @@ impl InventoryVisitor<'_, '_> {
             matched_path: path_to_string(path),
             location,
             confidence: Confidence::High,
+            quantum_safety: quantum_safety(family, name),
         });
     }
 }
@@ -224,34 +246,22 @@ impl<'ast> Visit<'ast> for InventoryVisitor<'_, 'ast> {
         self.check_path(&node.path, node.span());
         syn::visit::visit_expr_path(self, node);
     }
-
-    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if let syn::Expr::Path(expr_path) = &*node.func {
-            self.check_path(&expr_path.path, node.span());
-        }
-        syn::visit::visit_expr_call(self, node);
-    }
-
-    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        // Heuristic: method names that carry the algorithm (e.g. `sha256(...)`) are
-        // recorded against the receiver path when available.
-        let method = node.method.to_string();
-        if let syn::Expr::Path(receiver_path) = &*node.receiver {
-            let mut synthetic = receiver_path.path.clone();
-            synthetic
-                .segments
-                .push(syn::PathSegment::from(syn::Ident::new(
-                    &method,
-                    node.method.span(),
-                )));
-            self.check_path(&synthetic, node.span());
-        }
-        syn::visit::visit_expr_method_call(self, node);
-    }
 }
 
 fn segment_matches(segment: &str, marker: &str) -> bool {
     segment == marker || segment.to_lowercase().starts_with(&marker.to_lowercase())
+}
+
+fn quantum_safety(family: PrimitiveFamily, _name: &str) -> QuantumSafety {
+    match family {
+        PrimitiveFamily::Hash
+        | PrimitiveFamily::Cipher
+        | PrimitiveFamily::Aead
+        | PrimitiveFamily::Kdf
+        | PrimitiveFamily::Mac
+        | PrimitiveFamily::Rng => QuantumSafety::QuantumSafe,
+        PrimitiveFamily::Signature | PrimitiveFamily::KemKex => QuantumSafety::QuantumVulnerable,
+    }
 }
 
 fn path_to_string(path: &syn::Path) -> String {

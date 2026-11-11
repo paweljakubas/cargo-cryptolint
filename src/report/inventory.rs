@@ -3,18 +3,37 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::cli::OutputFormat;
+use crate::finding::Location;
 use crate::inventory::InventoryItem;
 
 #[derive(Serialize)]
 struct InventoryReport<'a> {
     items: &'a [InventoryItem],
     summary: Summary,
+    pqc_readiness: PqcReadiness<'a>,
 }
 
 #[derive(Serialize)]
 struct Summary {
     total: usize,
     by_family: BTreeMap<String, usize>,
+}
+
+#[derive(Serialize)]
+struct PqcReadiness<'a> {
+    score: u8,
+    assessed_count: usize,
+    quantum_safe_count: usize,
+    quantum_vulnerable_count: usize,
+    unknown_count: usize,
+    vulnerable_items: Vec<VulnerableItem<'a>>,
+}
+
+#[derive(Serialize)]
+struct VulnerableItem<'a> {
+    name: &'a str,
+    family: String,
+    location: &'a Location,
 }
 
 pub fn render(items: &[InventoryItem], format: OutputFormat) -> anyhow::Result<String> {
@@ -37,7 +56,12 @@ pub fn render(items: &[InventoryItem], format: OutputFormat) -> anyhow::Result<S
 
 fn render_json(items: &[InventoryItem]) -> anyhow::Result<String> {
     let summary = build_summary(items);
-    let report = InventoryReport { items, summary };
+    let pqc_readiness = build_pqc_readiness(items);
+    let report = InventoryReport {
+        items,
+        summary,
+        pqc_readiness,
+    };
     Ok(serde_json::to_string_pretty(&report)?)
 }
 
@@ -88,6 +112,27 @@ fn render_human(items: &[InventoryItem]) -> String {
         output.push_str(&format!("  {family}: {count}\n"));
     }
 
+    let pqc = build_pqc_readiness(items);
+    output.push_str("\nPQC readiness\n");
+    output.push_str(&format!("  score: {}%\n", pqc.score));
+    output.push_str(&format!(
+        "  quantum-safe: {}, vulnerable: {}, unknown: {}\n",
+        pqc.quantum_safe_count, pqc.quantum_vulnerable_count, pqc.unknown_count
+    ));
+    if !pqc.vulnerable_items.is_empty() {
+        output.push_str("  vulnerable items:\n");
+        for item in &pqc.vulnerable_items {
+            output.push_str(&format!(
+                "    - {} ({}) at {}:{}:{}\n",
+                item.name,
+                item.family,
+                item.location.path.display(),
+                item.location.line,
+                item.location.column
+            ));
+        }
+    }
+
     output
 }
 
@@ -99,6 +144,49 @@ fn build_summary(items: &[InventoryItem]) -> Summary {
     Summary {
         total: items.len(),
         by_family,
+    }
+}
+
+fn build_pqc_readiness(items: &[InventoryItem]) -> PqcReadiness<'_> {
+    use crate::inventory::QuantumSafety;
+
+    let safe = items
+        .iter()
+        .filter(|item| item.quantum_safety == QuantumSafety::QuantumSafe)
+        .count();
+    let vulnerable = items
+        .iter()
+        .filter(|item| item.quantum_safety == QuantumSafety::QuantumVulnerable)
+        .count();
+    let unknown = items
+        .iter()
+        .filter(|item| item.quantum_safety == QuantumSafety::Unknown)
+        .count();
+    let assessed = safe + vulnerable;
+
+    let score = if assessed == 0 {
+        100
+    } else {
+        ((safe as f64 / assessed as f64) * 100.0).round() as u8
+    };
+
+    let vulnerable_items: Vec<VulnerableItem<'_>> = items
+        .iter()
+        .filter(|item| item.quantum_safety == QuantumSafety::QuantumVulnerable)
+        .map(|item| VulnerableItem {
+            name: item.name,
+            family: item.family.to_string(),
+            location: &item.location,
+        })
+        .collect();
+
+    PqcReadiness {
+        score,
+        assessed_count: assessed,
+        quantum_safe_count: safe,
+        quantum_vulnerable_count: vulnerable,
+        unknown_count: unknown,
+        vulnerable_items,
     }
 }
 

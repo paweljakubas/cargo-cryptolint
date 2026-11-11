@@ -15,7 +15,9 @@ fn inventory_human_lists_primitives() {
         .stdout(contains("SHA-256"))
         .stdout(contains("AES-256-GCM"))
         .stdout(contains("Ed25519"))
-        .stdout(contains("total:"));
+        .stdout(contains("total:"))
+        .stdout(contains("PQC readiness"))
+        .stdout(contains("vulnerable:"));
 }
 
 #[test]
@@ -51,6 +53,25 @@ fn inventory_json_contains_items_and_summary() {
 
     assert!(report["summary"]["total"].is_number());
     assert!(report["summary"]["by_family"].is_object());
+
+    let pqc = &report["pqc_readiness"];
+    assert!(pqc["score"].is_number());
+    assert_eq!(
+        pqc["quantum_vulnerable_count"].as_u64().unwrap(),
+        2,
+        "Ed25519 and X25519 should be quantum-vulnerable: {pqc}"
+    );
+    let vulnerable_names: Vec<&str> = pqc["vulnerable_items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|item| item["name"].as_str())
+        .collect();
+    assert!(
+        vulnerable_names.contains(&"Ed25519"),
+        "{vulnerable_names:?}"
+    );
+    assert!(vulnerable_names.contains(&"X25519"), "{vulnerable_names:?}");
 }
 
 #[test]
