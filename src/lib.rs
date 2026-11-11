@@ -59,6 +59,18 @@ pub fn run(cli: Cli) -> Result<u8> {
     if cli.ai_api_key.is_some() {
         config.ai.api_key = cli.ai_api_key.clone();
     }
+    if let Some(provider) = cli.ai_fallback_provider.as_deref() {
+        config.ai.fallback_provider = Some(provider.to_string());
+    }
+    if let Some(model) = cli.ai_fallback_model.as_deref() {
+        config.ai.fallback_model = Some(model.to_string());
+    }
+    if let Some(base_url) = cli.ai_fallback_base_url.as_deref() {
+        config.ai.fallback_base_url = Some(base_url.to_string());
+    }
+    if cli.ai_fallback_api_key.is_some() {
+        config.ai.fallback_api_key = cli.ai_fallback_api_key.clone();
+    }
 
     if let Some(policy) = cli.policy.as_deref() {
         let policy_config = Config::load_policy(policy)

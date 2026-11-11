@@ -156,6 +156,22 @@ pub struct Cli {
     /// AI API key (overrides config).
     #[arg(long, value_name = "KEY")]
     pub ai_api_key: Option<String>,
+
+    /// AI fallback provider to use when the primary provider fails (overrides config).
+    #[arg(long, value_name = "NAME")]
+    pub ai_fallback_provider: Option<String>,
+
+    /// AI fallback model to request (overrides config).
+    #[arg(long, value_name = "MODEL")]
+    pub ai_fallback_model: Option<String>,
+
+    /// AI fallback API base URL (overrides config).
+    #[arg(long, value_name = "URL")]
+    pub ai_fallback_base_url: Option<String>,
+
+    /// AI fallback API key (overrides config).
+    #[arg(long, value_name = "KEY")]
+    pub ai_fallback_api_key: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]

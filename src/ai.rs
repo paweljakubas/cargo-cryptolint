@@ -32,6 +32,34 @@ pub struct AiConfig {
     /// Fixed response used when `provider = "mock"`. Parsed as fix + explanation.
     #[serde(default)]
     pub mock_response: Option<String>,
+
+    /// Optional fallback provider used when the primary provider fails.
+    #[serde(default)]
+    pub fallback_provider: Option<String>,
+
+    /// Model to request from the fallback provider.
+    #[serde(default)]
+    pub fallback_model: Option<String>,
+
+    /// API key for the fallback provider.
+    #[serde(default)]
+    pub fallback_api_key: Option<String>,
+
+    /// Base URL for the fallback provider.
+    #[serde(default)]
+    pub fallback_base_url: Option<String>,
+
+    /// Timeout for the fallback provider.
+    #[serde(default = "default_timeout")]
+    pub fallback_timeout: u64,
+
+    /// Extra parameters for the fallback provider.
+    #[serde(default)]
+    pub fallback_parameters: HashMap<String, serde_json::Value>,
+
+    /// Fixed response for the fallback mock provider.
+    #[serde(default)]
+    pub fallback_mock_response: Option<String>,
 }
 
 impl Default for AiConfig {
@@ -44,6 +72,13 @@ impl Default for AiConfig {
             timeout: default_timeout(),
             parameters: HashMap::new(),
             mock_response: None,
+            fallback_provider: None,
+            fallback_model: None,
+            fallback_api_key: None,
+            fallback_base_url: None,
+            fallback_timeout: default_timeout(),
+            fallback_parameters: HashMap::new(),
+            fallback_mock_response: None,
         }
     }
 }
@@ -94,6 +129,16 @@ pub trait AiProvider: Send + Sync + std::fmt::Debug {
 
 /// Create a provider from the given configuration.
 pub fn provider_from_config(config: &AiConfig) -> anyhow::Result<Box<dyn AiProvider>> {
+    let primary = build_provider(config)?;
+    if let Some(fallback_config) = config.fallback_config() {
+        let fallback = build_provider(&fallback_config)?;
+        Ok(Box::new(FallbackAiProvider::new(primary, fallback)))
+    } else {
+        Ok(primary)
+    }
+}
+
+fn build_provider(config: &AiConfig) -> anyhow::Result<Box<dyn AiProvider>> {
     match config.provider.as_str() {
         "ollama" | "openai" => Ok(Box::new(HttpAiProvider::new(config.clone()))),
         "mock" => {
@@ -105,6 +150,82 @@ pub fn provider_from_config(config: &AiConfig) -> anyhow::Result<Box<dyn AiProvi
             Ok(Box::new(MockAiProvider::new(suggestion)))
         }
         other => Err(anyhow::anyhow!("unknown AI provider: {other}")),
+    }
+}
+
+impl AiConfig {
+    /// Build a fallback configuration, inheriting unset fields from the primary config.
+    pub fn fallback_config(&self) -> Option<AiConfig> {
+        let provider = self.fallback_provider.as_ref()?;
+        Some(AiConfig {
+            provider: provider.clone(),
+            model: self
+                .fallback_model
+                .clone()
+                .unwrap_or_else(|| self.model.clone()),
+            api_key: self
+                .fallback_api_key
+                .clone()
+                .or_else(|| self.api_key.clone()),
+            base_url: self
+                .fallback_base_url
+                .clone()
+                .unwrap_or_else(|| default_base_url_for_provider(provider)),
+            timeout: self.fallback_timeout,
+            parameters: if self.fallback_parameters.is_empty() {
+                self.parameters.clone()
+            } else {
+                self.fallback_parameters.clone()
+            },
+            mock_response: self.fallback_mock_response.clone().or_else(|| {
+                if provider == "mock" {
+                    self.mock_response.clone()
+                } else {
+                    None
+                }
+            }),
+            fallback_provider: None,
+            fallback_model: None,
+            fallback_api_key: None,
+            fallback_base_url: None,
+            fallback_timeout: default_timeout(),
+            fallback_parameters: HashMap::new(),
+            fallback_mock_response: None,
+        })
+    }
+}
+
+fn default_base_url_for_provider(provider: &str) -> String {
+    match provider {
+        "openai" => "https://api.openai.com/v1".to_string(),
+        _ => "http://localhost:11434/v1".to_string(),
+    }
+}
+
+/// Provider that tries the primary provider first and falls back on failure.
+#[derive(Debug)]
+pub struct FallbackAiProvider {
+    primary: Box<dyn AiProvider>,
+    fallback: Box<dyn AiProvider>,
+}
+
+impl FallbackAiProvider {
+    pub fn new(primary: Box<dyn AiProvider>, fallback: Box<dyn AiProvider>) -> Self {
+        Self { primary, fallback }
+    }
+}
+
+impl AiProvider for FallbackAiProvider {
+    fn suggest(&self, context: &FindingContext<'_>) -> anyhow::Result<AiSuggestion> {
+        match self.primary.suggest(context) {
+            Ok(suggestion) => Ok(suggestion),
+            Err(primary_error) => match self.fallback.suggest(context) {
+                Ok(suggestion) => Ok(suggestion),
+                Err(fallback_error) => Err(anyhow::anyhow!(
+                    "primary provider failed: {primary_error}; fallback provider failed: {fallback_error}"
+                )),
+            },
+        }
     }
 }
 
@@ -334,5 +455,64 @@ timeout = 30
         let suggestion = provider.suggest(&FindingContext::default()).unwrap();
         assert_eq!(suggestion.fix, Some("fix".to_string()));
         assert_eq!(suggestion.explanation, Some("explanation".to_string()));
+    }
+
+    #[test]
+    fn fallback_config_inherits_primary_fields() {
+        let config = AiConfig {
+            provider: "ollama".to_string(),
+            model: "codellama".to_string(),
+            api_key: Some("shared-key".to_string()),
+            base_url: "http://localhost:11434/v1".to_string(),
+            timeout: 60,
+            fallback_provider: Some("openai".to_string()),
+            ..AiConfig::default()
+        };
+        let fallback = config.fallback_config().expect("fallback configured");
+        assert_eq!(fallback.provider, "openai");
+        assert_eq!(fallback.model, "codellama");
+        assert_eq!(fallback.api_key.as_deref(), Some("shared-key"));
+        assert_eq!(fallback.base_url, "https://api.openai.com/v1");
+        assert_eq!(fallback.timeout, 60);
+    }
+
+    #[test]
+    fn fallback_uses_primary_when_secondary_succeeds() {
+        let primary = MockAiProvider::new(AiSuggestion {
+            fix: Some("primary-fix".to_string()),
+            explanation: None,
+        });
+        let fallback = MockAiProvider::new(AiSuggestion {
+            fix: Some("fallback-fix".to_string()),
+            explanation: None,
+        });
+        let provider = FallbackAiProvider::new(Box::new(primary), Box::new(fallback));
+        let suggestion = provider.suggest(&FindingContext::default()).unwrap();
+        assert_eq!(suggestion.fix, Some("primary-fix".to_string()));
+    }
+
+    #[test]
+    fn fallback_uses_fallback_when_primary_fails() {
+        let primary = FailingAiProvider;
+        let fallback = MockAiProvider::new(AiSuggestion {
+            fix: Some("fallback-fix".to_string()),
+            explanation: Some("fallback-explanation".to_string()),
+        });
+        let provider = FallbackAiProvider::new(Box::new(primary), Box::new(fallback));
+        let suggestion = provider.suggest(&FindingContext::default()).unwrap();
+        assert_eq!(suggestion.fix, Some("fallback-fix".to_string()));
+        assert_eq!(
+            suggestion.explanation,
+            Some("fallback-explanation".to_string())
+        );
+    }
+
+    #[derive(Debug)]
+    struct FailingAiProvider;
+
+    impl AiProvider for FailingAiProvider {
+        fn suggest(&self, _context: &FindingContext<'_>) -> anyhow::Result<AiSuggestion> {
+            Err(anyhow::anyhow!("primary failed"))
+        }
     }
 }
