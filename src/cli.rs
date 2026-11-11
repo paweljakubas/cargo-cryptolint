@@ -49,6 +49,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub recommendations_file: Option<PathBuf>,
 
+    /// List built-in recommendation authorities and exit.
+    #[arg(long)]
+    pub list_catalogs: bool,
+
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]
     pub init: bool,

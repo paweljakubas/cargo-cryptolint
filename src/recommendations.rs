@@ -131,6 +131,13 @@ pub const DEFAULT_AUTHORITY: &str = "nist-sp-800-131a";
 /// List of built-in authorities.
 pub const BUILT_IN_AUTHORITIES: &[&str] = &["nist-sp-800-131a", "bsi", "cnsa-2.0"];
 
+/// Human-readable descriptions of built-in authorities.
+pub const BUILT_IN_DESCRIPTIONS: &[(&str, &str)] = &[
+    ("nist-sp-800-131a", "NIST SP 800-131A Rev. 2 (default)"),
+    ("bsi", "BSI technical guidelines (TR-02102)"),
+    ("cnsa-2.0", "NSA CNSA 2.0 suite"),
+];
+
 #[derive(Debug, Deserialize)]
 struct CatalogFile {
     authority: String,

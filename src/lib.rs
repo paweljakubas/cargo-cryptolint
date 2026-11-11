@@ -33,6 +33,14 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    if cli.list_catalogs {
+        println!("Built-in recommendation authorities:");
+        for (authority, description) in crate::recommendations::BUILT_IN_DESCRIPTIONS {
+            println!("  {:<20} {}", authority, description);
+        }
+        return Ok(0);
+    }
+
     let mut config = Config::load(cli.config.as_deref(), cli.manifest_path.as_deref())?;
     config.global.audit |= cli.audit;
     config.global.show_suppressed |= cli.show_suppressed;
