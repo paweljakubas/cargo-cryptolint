@@ -108,12 +108,77 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 3. Consider adding an allowlist for test-only RNG usage with a short expiry and
   ticket reference.
 
-## Cross-repo totals (v0.7.0)
+## amaru
 
-| Repository | Deny | Warn | Rules |
-|------------|------|------|-------|
-| nova-slim  | 41   | 2    | `rng-misuse/thread-rng` (CR007), `secret-lifecycle/taint-exposure` (CR014) |
-| bls        | 32   | 1    | `rng-misuse/thread-rng` (CR007), `rng-misuse/missing-cryptorng-bound` (CR008) |
+Repository: `/tmp/amaru` (cloned from `https://github.com/pragma-org/amaru.git`)
+Remote: `https://github.com/pragma-org/amaru.git`
+
+`amaru` is an open-source Rust implementation of a Cardano node.
+
+### Commands
+
+```console
+cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --no-fail
+cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --inventory --no-fail
+cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cnsa-2.0 --no-fail
+```
+
+### Findings summary (v0.8.0)
+
+| Authority                  | Files scanned | Deny | Warn | Info | Notable rules |
+|----------------------------|---------------|------|------|------|---------------|
+| nist-sp-800-131a (default) | 820           | 0    | 22   | 0    | `secret-lifecycle/*`, `pqc/classical-algorithm` (CR017), `rng-misuse/missing-cryptorng-bound` (CR008) |
+| cnsa-2.0                   | 820           | 0    | 22   | 30   | `crypto-catalog/primitive` (CR021) flags Ed25519 and SHA-256 as transitional |
+
+### Inventory summary (v0.8.0)
+
+- 61 cryptographic primitives detected:
+  - `hash`: 44 (43 BLAKE2b, 1 SHA-256)
+  - `signature`: 17 (Ed25519)
+- PQC readiness score: 72% (44 quantum-safe hashes, 17 quantum-vulnerable Ed25519 signatures)
+
+### Observations
+
+- No deny-level findings under the NIST default authority.
+- The 22 warnings are concentrated in secret-lifecycle rules:
+  - `secret-lifecycle/missing-zeroize` (CR013) on `GenerateRandomSeed`, KES
+    `SecretKey`, VRF `SecretKey`/`SecretKeyError`/`WrappedSecretKey`.
+  - `secret-lifecycle/insecure-debug` (CR010) and `insecure-clone` (CR011) on
+    `GenerateRandomSeed` and VRF `SecretKeyError`.
+  - `secret-lifecycle/taint-exposure` (CR014) on `secret_key.into()` in
+    `src/aws.rs` and a `write!` display of a VRF secret key in `src/vrf/mod.rs`.
+  - `secret-lifecycle/constant-time` (CR020) on UI key-code comparisons in
+    `src/model/interaction.rs`, `src/model/key_aliases.rs`, and
+    `src/model/prompt.rs`.
+- `pqc/classical-algorithm` (CR017) warns about `Secp256k1` usage in
+  `src/machine/error.rs` and `src/machine/runtime.rs`.
+- `rng-misuse/missing-cryptorng-bound` (CR008) warns in simulator data
+  generation helpers (`src/simulator/data_generation/*`).
+- Under CNSA 2.0, the catalog-driven rule `crypto-catalog/primitive` (CR021)
+  reports 30 info-level findings because Ed25519 and SHA-256 are transitional
+  in that profile. Cardano consensus mandates Ed25519, so these would need to
+  be documented or allowlisted rather than replaced.
+
+### Recommended action
+
+1. Review secret-lifecycle findings in `src/effects/random_effects.rs`,
+   `src/kes/mod.rs`, and `src/vrf/mod.rs`; add `Zeroize`/`ZeroizeOnDrop` where
+   secret bytes are held directly and avoid `Debug`/`Clone` on secret types.
+2. Add `CryptoRng` bounds to simulator RNG helpers or document why
+   non-cryptographic generators are acceptable there.
+3. Document or allowlist Ed25519 usage as protocol-mandated when targeting
+   CNSA 2.0.
+4. Continue monitoring PQC roadmap for Cardano signature schemes.
+
+## Cross-repo totals (v0.8.0)
+
+| Repository | Deny | Warn | Info | Rules |
+|------------|------|------|------|-------|
+| nova-slim  | 41   | 2    | 0    | `rng-misuse/thread-rng` (CR007), `secret-lifecycle/taint-exposure` (CR014) |
+| bls        | 32   | 1    | 0    | `rng-misuse/thread-rng` (CR007), `rng-misuse/missing-cryptorng-bound` (CR008) |
+| amaru      | 0    | 22   | 30*  | `secret-lifecycle/*`, `pqc/classical-algorithm` (CR017), `crypto-catalog/primitive` (CR021)* |
+
+\* The 30 info-level findings under `amaru` appear only with `--recommendations cnsa-2.0`.
 
 ## Tool improvement noted
 
