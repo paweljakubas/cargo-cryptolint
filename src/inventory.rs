@@ -7,7 +7,7 @@ use crate::finding::{Confidence, Location};
 use crate::recommendations::{Approval, Catalog};
 
 /// High-level category of a cryptographic primitive.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PrimitiveFamily {
     Hash,

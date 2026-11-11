@@ -78,6 +78,12 @@ pub fn run(cli: Cli) -> Result<u8> {
         config.recommendations.file.as_deref(),
     )
     .context("cannot load recommendation catalog")?;
+
+    if cli.show_catalog {
+        print!("{}", catalog.render());
+        return Ok(0);
+    }
+
     if cli.verbose > 0 {
         eprintln!(
             "info: using recommendation authority '{}'",

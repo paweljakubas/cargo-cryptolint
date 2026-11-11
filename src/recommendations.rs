@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::Path;
 
@@ -102,6 +102,43 @@ impl Catalog {
             "cnsa-2.0" => Some(cnsa_2_0()),
             _ => None,
         }
+    }
+
+    /// Iterate over all entries in the catalog.
+    pub fn entries(&self) -> impl Iterator<Item = (PrimitiveFamily, &str, &Recommendation)> + '_ {
+        self.recommendations
+            .iter()
+            .map(|((family, name), rec)| (*family, name.as_str(), rec))
+    }
+
+    /// Render the catalog grouped by primitive family.
+    pub fn render(&self) -> String {
+        let mut by_family: BTreeMap<PrimitiveFamily, Vec<(&str, &Recommendation)>> =
+            BTreeMap::new();
+        for (family, name, rec) in self.entries() {
+            by_family.entry(family).or_default().push((name, rec));
+        }
+
+        let mut output = format!("Recommendation catalog: {}\n\n", self.authority);
+        for (family, mut entries) in by_family {
+            entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+            let header = family.to_string();
+            output.push_str(&format!("{}\n", header));
+            output.push_str(&"-".repeat(header.len()));
+            output.push('\n');
+            for (name, rec) in entries {
+                let replacement = rec.replacement.as_deref().unwrap_or("-");
+                output.push_str(&format!(
+                    "  {:<25} {:<12} -> {}  {}\n",
+                    name,
+                    rec.approval.to_string(),
+                    replacement,
+                    rec.note
+                ));
+            }
+            output.push('\n');
+        }
+        output
     }
 
     /// Parse a catalog from a TOML description.

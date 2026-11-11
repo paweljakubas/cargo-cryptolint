@@ -53,6 +53,10 @@ pub struct Cli {
     #[arg(long)]
     pub list_catalogs: bool,
 
+    /// Display the configured recommendation catalog grouped by primitive family and exit.
+    #[arg(long)]
+    pub show_catalog: bool,
+
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]
     pub init: bool,
