@@ -70,14 +70,18 @@ struct TaintVisitor<'a, 'ast> {
 
 impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     fn is_secret_type(&self, ty: &Type) -> bool {
-        let Type::Path(type_path) = ty else {
-            return false;
-        };
-        let Some(last) = type_path.path.segments.last() else {
-            return false;
-        };
-        let name = last.ident.to_string();
-        self.secret_types.contains(&name) || is_secret_like(&name)
+        match ty {
+            Type::Reference(reference) => self.is_secret_type(&reference.elem),
+            Type::Paren(paren) => self.is_secret_type(&paren.elem),
+            Type::Path(type_path) => {
+                let Some(last) = type_path.path.segments.last() else {
+                    return false;
+                };
+                let name = last.ident.to_string();
+                self.secret_types.contains(&name) || is_secret_like(&name)
+            }
+            _ => false,
+        }
     }
 
     fn is_secret_expr(&self, expr: &Expr) -> bool {
@@ -289,6 +293,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                     | "panic"
                     | "unreachable"
                     | "todo"
+                    | "unimplemented"
                     | "info"
                     | "warn"
                     | "error"
@@ -302,7 +307,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         }
 
         let tokens = mac.tokens.to_string();
-        if self.secret_locals.iter().any(|name| tokens.contains(name)) {
+        let mentions_secret = self.secret_locals.iter().any(|name| tokens.contains(name))
+            || tokens
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|token| self.secret_types.contains(token) || is_secret_like(token));
+        if mentions_secret {
             self.emit(
                 mac.span(),
                 &format!("{}! macro", sink.unwrap()),
@@ -312,18 +321,30 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     }
 
     fn check_method_call_sink(&mut self, call: &syn::ExprMethodCall) {
-        if !self.is_secret_expr(&call.receiver) {
-            return;
-        }
-
         let method = call.method.to_string();
-        if matches!(
-            method.as_str(),
-            "to_string" | "to_owned" | "clone" | "serialize" | "send" | "into"
-        ) {
+        let receiver_secret = self.is_secret_expr(&call.receiver);
+        let arg_secret = call.args.iter().any(|arg| self.is_secret_expr(arg));
+
+        if receiver_secret
+            && matches!(
+                method.as_str(),
+                "to_string" | "to_owned" | "clone" | "serialize" | "send" | "into"
+            )
+        {
             self.emit(
                 call.span(),
                 &format!(".{method}()"),
+                "/* remove or replace with audited operation */",
+            );
+        } else if arg_secret
+            && matches!(
+                method.as_str(),
+                "write" | "write_all" | "send" | "expect" | "unwrap" | "serialize" | "to_string"
+            )
+        {
+            self.emit(
+                call.span(),
+                &format!(".{method}(...) with secret argument"),
                 "/* remove or replace with audited operation */",
             );
         }
@@ -340,7 +361,23 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 
         let is_sink = matches!(
             name.as_str(),
-            "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec" | "send"
+            "to_string"
+                | "format"
+                | "write"
+                | "writeln"
+                | "serialize"
+                | "to_vec"
+                | "to_writer"
+                | "send"
+                | "get"
+                | "post"
+                | "put"
+                | "patch"
+                | "delete"
+                | "request"
+                | "connect"
+                | "create"
+                | "set_var"
         );
 
         if is_sink && call.args.iter().any(|arg| self.is_secret_expr(arg)) {
@@ -760,6 +797,7 @@ impl ExposureCollector<'_> {
                     | "panic"
                     | "unreachable"
                     | "todo"
+                    | "unimplemented"
                     | "info"
                     | "warn"
                     | "error"
@@ -767,6 +805,14 @@ impl ExposureCollector<'_> {
                     | "trace"
             )
         })
+    }
+
+    fn macro_mentions_secret(&self, mac: &syn::Macro) -> bool {
+        let tokens = mac.tokens.to_string();
+        self.locals.iter().any(|name| tokens.contains(name))
+            || tokens
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|token| self.secret_types.contains(token) || is_secret_like(token))
     }
 
     fn is_secret_pat_type(&self, pat_type: &syn::PatType) -> bool {
@@ -804,11 +850,8 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
     fn visit_stmt(&mut self, node: &'ast syn::Stmt) {
         if let syn::Stmt::Macro(stmt_macro) = node {
             let mac = &stmt_macro.mac;
-            if self.is_sink_macro(mac) {
-                let tokens = mac.tokens.to_string();
-                if self.locals.iter().any(|name| tokens.contains(name)) {
-                    self.direct_exposure = true;
-                }
+            if self.is_sink_macro(mac) && self.macro_mentions_secret(mac) {
+                self.direct_exposure = true;
             }
         }
         syn::visit::visit_stmt(self, node);
@@ -816,11 +859,8 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
 
     fn visit_expr_macro(&mut self, node: &'ast syn::ExprMacro) {
         let mac = &node.mac;
-        if self.is_sink_macro(mac) {
-            let tokens = mac.tokens.to_string();
-            if self.locals.iter().any(|name| tokens.contains(name)) {
-                self.direct_exposure = true;
-            }
+        if self.is_sink_macro(mac) && self.macro_mentions_secret(mac) {
+            self.direct_exposure = true;
         }
         syn::visit::visit_expr_macro(self, node);
     }
@@ -842,7 +882,23 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
 
                 let is_sink = matches!(
                     name.as_str(),
-                    "to_string" | "format" | "write" | "writeln" | "serialize" | "to_vec" | "send"
+                    "to_string"
+                        | "format"
+                        | "write"
+                        | "writeln"
+                        | "serialize"
+                        | "to_vec"
+                        | "to_writer"
+                        | "send"
+                        | "get"
+                        | "post"
+                        | "put"
+                        | "patch"
+                        | "delete"
+                        | "request"
+                        | "connect"
+                        | "create"
+                        | "set_var"
                 );
                 if is_sink && node.args.iter().any(|arg| self.is_secret_expr(arg)) {
                     self.direct_exposure = true;
@@ -853,14 +909,27 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        if self.is_secret_expr(&node.receiver) {
-            let method = node.method.to_string();
-            if matches!(
+        let method = node.method.to_string();
+        let receiver_secret = self.is_secret_expr(&node.receiver);
+        let arg_secret = node.args.iter().any(|arg| self.is_secret_expr(arg));
+        let is_exposure = receiver_secret
+            && matches!(
                 method.as_str(),
                 "to_string" | "to_owned" | "clone" | "serialize" | "send" | "into"
-            ) {
-                self.direct_exposure = true;
-            }
+            )
+            || arg_secret
+                && matches!(
+                    method.as_str(),
+                    "write"
+                        | "write_all"
+                        | "send"
+                        | "expect"
+                        | "unwrap"
+                        | "serialize"
+                        | "to_string"
+                );
+        if is_exposure {
+            self.direct_exposure = true;
         }
         syn::visit::visit_expr_method_call(self, node);
     }
@@ -915,14 +984,18 @@ fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
 }
 
 fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {
-    let Type::Path(type_path) = ty else {
-        return false;
-    };
-    let Some(last) = type_path.path.segments.last() else {
-        return false;
-    };
-    let name = last.ident.to_string();
-    secret_types.contains(&name) || is_secret_like(&name)
+    match ty {
+        Type::Reference(reference) => is_secret_type_path(&reference.elem, secret_types),
+        Type::Paren(paren) => is_secret_type_path(&paren.elem, secret_types),
+        Type::Path(type_path) => {
+            let Some(last) = type_path.path.segments.last() else {
+                return false;
+            };
+            let name = last.ident.to_string();
+            secret_types.contains(&name) || is_secret_like(&name)
+        }
+        _ => false,
+    }
 }
 
 fn derives_zeroize(item: &syn::Item) -> bool {
