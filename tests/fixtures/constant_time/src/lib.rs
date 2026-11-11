@@ -1,0 +1,33 @@
+pub struct SecretKey([u8; 32]);
+pub struct SecretBool(bool);
+
+pub fn compare_secret(left: SecretKey, right: SecretKey) -> bool {
+    // Should flag: direct equality comparison on secret-typed values.
+    left == right
+}
+
+pub fn branch_secret(flag: SecretBool) {
+    // Should flag: branching on secret material.
+    if flag.0 {
+        println!("true");
+    }
+}
+
+pub fn match_secret(flag: SecretBool) {
+    // Should flag: matching on secret material.
+    match flag.0 {
+        true => {}
+        false => {}
+    }
+}
+
+pub fn safe_compare(left: SecretKey, right: SecretKey) -> bool {
+    // Should NOT flag: constant-time comparison.
+    use subtle::ConstantTimeEq;
+    left.ct_eq(&right).into()
+}
+
+pub fn public_compare(a: u64, b: u64) -> bool {
+    // Should NOT flag: non-secret scalar comparison.
+    a == b
+}

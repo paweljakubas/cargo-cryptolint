@@ -41,6 +41,7 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "pqc/classical-algorithm" => Some("CR017"),
         "ffi-crypto/openssl-weak-symbol" => Some("CR018"),
         "import-blocklist/banned-crate" => Some("CR019"),
+        "secret-lifecycle/constant-time" => Some("CR020"),
         _ => None,
     }
 }
@@ -61,6 +62,7 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "secret-lifecycle/insecure-display" => Some("CWE-532"),
         "secret-lifecycle/missing-zeroize" => Some("CWE-316"),
         "secret-lifecycle/taint-exposure" => Some("CWE-532"),
+        "secret-lifecycle/constant-time" => Some("CWE-208"),
         "secret-lifecycle/hardcoded-secret" => Some("CWE-798"),
         "insecure-tls/weak-protocol" => Some("CWE-326"),
         "pqc/classical-algorithm" => Some("CWE-1240"),
@@ -87,12 +89,14 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/insecure-display" => &["CWE-532", "CWE-319"],
         "secret-lifecycle/missing-zeroize" => &["CWE-316"],
         "secret-lifecycle/taint-exposure" => &["CWE-532", "CWE-319", "CWE-311"],
+        "secret-lifecycle/constant-time" => &["CWE-208"],
         "secret-lifecycle/hardcoded-secret" => &["CWE-798", "CWE-259"],
         "insecure-tls/weak-protocol" => &["RFC-8996", "BSI-TR-02102-2", "CWE-326"],
         _ => &[],
     }
 }
 
+pub mod constant_time;
 pub mod ffi_crypto;
 pub mod hardcoded_secret;
 pub mod import_blocklist;
@@ -153,6 +157,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &secret_lifecycle::INSECURE_DISPLAY,
         &secret_lifecycle::MISSING_ZEROIZE,
         &secret_taint::TAINT_EXPOSURE,
+        &constant_time::CONSTANT_TIME,
         &hardcoded_secret::HARDCODED_SECRET,
         &weak_tls::WEAK_TLS_PROTOCOL,
         &pqc_readiness::CLASSICAL_ALGORITHM,
