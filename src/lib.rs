@@ -205,13 +205,17 @@ pub fn run(cli: Cli) -> Result<u8> {
                     "{}",
                     report::human::render(&outcome.findings, &outcome.allowed, &outcome.suppressed)
                 );
-                println!(
+                print!(
                     "scanned {} files, parsed {}, {} errors; {} suppressed",
                     outcome.files_scanned,
                     outcome.parsed,
                     outcome.parse_errors,
                     outcome.suppressed.len()
                 );
+                if !outcome.resolved.is_empty() {
+                    print!("; {} resolved since baseline", outcome.resolved.len());
+                }
+                println!();
             }
             OutputFormat::Json => {
                 print!("{}", report::json::render(&outcome));

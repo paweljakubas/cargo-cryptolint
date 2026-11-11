@@ -35,8 +35,13 @@ pub fn render(outcome: &ScanOutcome) -> String {
             outcome.suppressed.len()
         ));
     }
+    if !outcome.resolved.is_empty() {
+        output.push_str(&format!(
+            "{} baseline fingerprint(s) no longer present.\n",
+            outcome.resolved.len()
+        ));
+    }
 
-    // Findings
     if outcome.findings.is_empty() {
         output.push_str("\nNo findings.\n");
         return output;
@@ -90,6 +95,13 @@ pub fn render(outcome: &ScanOutcome) -> String {
         }
         if let Some(explanation) = &finding.ai_explanation {
             output.push_str(&format!("\n**AI explanation:** {}\n", explanation));
+        }
+    }
+
+    if !outcome.resolved.is_empty() {
+        output.push_str("\n---\n\n## Resolved baseline findings\n\n");
+        for fingerprint in &outcome.resolved {
+            output.push_str(&format!("- `{}`\n", fingerprint));
         }
     }
 

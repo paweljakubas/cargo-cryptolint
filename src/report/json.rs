@@ -14,6 +14,7 @@ struct JsonReport {
     findings: Vec<Value>,
     allowed: Vec<Value>,
     suppressed: Vec<Value>,
+    resolved: Vec<String>,
     summary: Summary,
 }
 
@@ -43,12 +44,14 @@ struct Summary {
     info: usize,
     allowed: usize,
     suppressed: usize,
+    resolved: usize,
 }
 
 pub fn render(outcome: &ScanOutcome) -> String {
     let findings = serialize_findings(&outcome.findings);
     let allowed = serialize_findings(&outcome.allowed);
     let suppressed = serialize_findings(&outcome.suppressed);
+    let resolved = outcome.resolved.clone();
 
     let mut rules: Vec<RuleMetadata> = rules::all()
         .iter()
@@ -82,6 +85,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
         info: count(&findings, crate::finding::Severity::Info),
         allowed: allowed.len(),
         suppressed: suppressed.len(),
+        resolved: resolved.len(),
     };
 
     let report = JsonReport {
@@ -91,6 +95,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
         findings,
         allowed,
         suppressed,
+        resolved,
         summary,
     };
 

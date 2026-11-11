@@ -126,7 +126,7 @@ impl Catalog {
 
         let mut output = format!("Recommendation catalog: {}\n\n", self.authority);
         for (family, mut entries) in by_family {
-            entries.sort_by(|(a, _), (b, _)| a.cmp(b));
+            entries.sort_by_key(|(a, _)| *a);
             let header = family.to_string();
             output.push_str(&format!("{}\n", header));
             output.push_str(&"-".repeat(header.len()));

@@ -166,3 +166,69 @@ fn baseline_reports_only_new_findings() {
     let stdout = String::from_utf8(second.stdout).expect("stdout should be utf-8");
     assert!(stdout.contains("1 finding(s): 1 deny, 0 warn, 0 info"));
 }
+
+#[test]
+fn diff_reports_resolved_baseline_fingerprints() {
+    let baseline = NamedTempFile::new().expect("temp file");
+
+    let first = cryptolint()
+        .args(["--manifest-path", FIXTURE, "--format", "json", "--no-fail"])
+        .output()
+        .expect("first run should succeed");
+    let first_report: serde_json::Value =
+        serde_json::from_slice(&first.stdout).expect("valid json");
+    let fingerprints: Vec<String> = first_report["findings"]
+        .as_array()
+        .expect("findings array")
+        .iter()
+        .map(|f| {
+            f["fingerprint"]
+                .as_str()
+                .expect("fingerprint string")
+                .to_string()
+        })
+        .collect();
+
+    let mut text = String::from("# baseline\n");
+    for fp in &fingerprints {
+        text.push_str(fp);
+        text.push('\n');
+    }
+    // Add a fingerprint that no longer exists in the current scan.
+    text.push_str("blake3:0000000000000000000000000000000000000000000000000000000000000000\n");
+    fs::write(baseline.path(), text).expect("write baseline");
+
+    let second = cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "json",
+            "--baseline",
+            baseline.path().to_str().unwrap(),
+            "--diff",
+            "--no-fail",
+        ])
+        .output()
+        .expect("second run should succeed");
+
+    let second_report: serde_json::Value =
+        serde_json::from_slice(&second.stdout).expect("valid json");
+    let resolved = second_report["resolved"]
+        .as_array()
+        .expect("resolved array");
+    assert_eq!(
+        resolved.len(),
+        1,
+        "expected one resolved baseline fingerprint: {resolved:?}"
+    );
+    assert!(
+        resolved[0].as_str().unwrap().starts_with("blake3:00000000"),
+        "resolved fingerprint should be the synthetic one"
+    );
+    assert_eq!(
+        second_report["summary"]["resolved"].as_u64(),
+        Some(1),
+        "summary should report one resolved fingerprint"
+    );
+}

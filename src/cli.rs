@@ -33,6 +33,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub write_baseline: Option<PathBuf>,
 
+    /// When a baseline is provided, also report fingerprints that existed in the baseline but are no longer present.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub diff: bool,
+
     /// Policy file or built-in profile name to apply before project config.
     #[arg(long, value_name = "PATH|NAME")]
     pub policy: Option<String>,

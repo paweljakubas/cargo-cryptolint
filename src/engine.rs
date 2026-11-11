@@ -34,6 +34,7 @@ pub struct ScanOutcome {
     pub findings: Vec<Finding>,
     pub allowed: Vec<Finding>,
     pub suppressed: Vec<Finding>,
+    pub resolved: Vec<String>,
     pub extra_rules: Vec<RuleSummary>,
     pub inventory: Vec<InventoryItem>,
 }
@@ -83,6 +84,7 @@ pub fn scan(
     let mut allowed = Vec::new();
     let mut suppressed = Vec::new();
     let mut inventory = Vec::new();
+    let mut current_fingerprints: HashSet<String> = HashSet::new();
 
     for outcome in outcomes.into_iter().flatten() {
         if outcome.parsed {
@@ -108,6 +110,7 @@ pub fn scan(
         inventory.extend(outcome.inventory);
 
         for finding in outcome.findings {
+            current_fingerprints.insert(finding.fingerprint.clone());
             if let Some(entry) = config.allowing_entry(&finding) {
                 let mut allowed_finding = finding;
                 allowed_finding.allowed = true;
@@ -144,6 +147,19 @@ pub fn scan(
         findings_active.sort_by(sort);
     }
 
+    let resolved = if cli.diff {
+        baseline
+            .map(|set| {
+                set.iter()
+                    .filter(|fp| !current_fingerprints.contains(*fp))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
+
     Ok(ScanOutcome {
         files_scanned: files.len(),
         parsed,
@@ -151,6 +167,7 @@ pub fn scan(
         findings: findings_active,
         allowed,
         suppressed,
+        resolved,
         extra_rules: extra_rule_summaries,
         inventory,
     })

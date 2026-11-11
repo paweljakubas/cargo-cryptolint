@@ -86,12 +86,10 @@ impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
                     self.add_local(element);
                 }
             }
-            Pat::Type(pat_type) => {
-                if self.is_secret_type(&pat_type.ty) {
-                    self.add_local(&pat_type.pat);
-                }
+            Pat::Type(pat_type) if self.is_secret_type(&pat_type.ty) => {
+                self.add_local(&pat_type.pat);
             }
-            _ => {}
+            Pat::Type(_) | _ => {}
         }
     }
 
