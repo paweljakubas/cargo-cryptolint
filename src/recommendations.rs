@@ -576,22 +576,13 @@ const PQC: &[CatalogRec] = &[
     ),
 ];
 
-const SECP256K1_BLS: &[CatalogRec] = &[
-    (
-        PrimitiveFamily::Signature,
-        "secp256k1",
-        Approval::Transitional,
-        Some("ECDSA P-256/P-384 or ML-DSA"),
-        "secp256k1 is not a NIST/BSI curve; use only for protocol compatibility.",
-    ),
-    (
-        PrimitiveFamily::Signature,
-        "BLS12-381",
-        Approval::Transitional,
-        Some("ML-DSA or ECDSA P-384"),
-        "BLS12-381 is a pairing-friendly curve; ensure it meets your compliance target.",
-    ),
-];
+const SECP256K1_BLS: &[CatalogRec] = &[(
+    PrimitiveFamily::Signature,
+    "secp256k1",
+    Approval::Transitional,
+    Some("ECDSA P-256/P-384 or ML-DSA"),
+    "secp256k1 is not a NIST/BSI curve; use only for protocol compatibility.",
+)];
 
 fn nist_sp_800_131a() -> Catalog {
     let mut recs: Vec<CatalogRec> = Vec::new();

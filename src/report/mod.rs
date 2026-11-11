@@ -7,4 +7,4 @@ pub mod junit;
 pub mod markdown;
 pub mod sarif;
 
-pub const SCHEMA_VERSION: &str = "0.8.0";
+pub const SCHEMA_VERSION: &str = "0.9.0";
