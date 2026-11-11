@@ -42,6 +42,7 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "ffi-crypto/openssl-weak-symbol" => Some("CR018"),
         "import-blocklist/banned-crate" => Some("CR019"),
         "secret-lifecycle/constant-time" => Some("CR020"),
+        "crypto-catalog/primitive" => Some("CR021"),
         _ => None,
     }
 }
@@ -63,6 +64,7 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "secret-lifecycle/missing-zeroize" => Some("CWE-316"),
         "secret-lifecycle/taint-exposure" => Some("CWE-532"),
         "secret-lifecycle/constant-time" => Some("CWE-208"),
+        "crypto-catalog/primitive" => Some("CWE-327"),
         "secret-lifecycle/hardcoded-secret" => Some("CWE-798"),
         "insecure-tls/weak-protocol" => Some("CWE-326"),
         "pqc/classical-algorithm" => Some("CWE-1240"),
@@ -96,6 +98,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     }
 }
 
+pub mod catalog_policy;
 pub mod constant_time;
 pub mod ffi_crypto;
 pub mod hardcoded_secret;
@@ -163,6 +166,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &pqc_readiness::CLASSICAL_ALGORITHM,
         &ffi_crypto::OPENSSL_FFI,
         &import_blocklist::IMPORT_BLOCKLIST,
+        &catalog_policy::PRIMITIVE,
     ];
     RULES
 }

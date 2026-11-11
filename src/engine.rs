@@ -230,6 +230,7 @@ fn scan_file(
         package: &file.package,
         dependencies: file.dependencies.as_ref(),
         config,
+        catalog,
     };
 
     let inventory = if cli.inventory {

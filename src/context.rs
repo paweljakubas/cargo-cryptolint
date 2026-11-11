@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::path::Path;
 
 use crate::config::Config;
+use crate::recommendations::Catalog;
 
 pub struct FileContext<'a> {
     pub path: &'a Path,
@@ -10,4 +11,5 @@ pub struct FileContext<'a> {
     pub package: &'a str,
     pub dependencies: &'a HashSet<String>,
     pub config: &'a Config,
+    pub catalog: &'a Catalog,
 }

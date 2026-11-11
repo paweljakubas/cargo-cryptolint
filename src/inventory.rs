@@ -189,6 +189,22 @@ const CATALOG: &[CatalogEntry] = &[
     },
 ];
 
+/// Try to identify a cryptographic primitive in `path`.
+pub fn match_primitive(path: &syn::Path) -> Option<(PrimitiveFamily, &'static str)> {
+    let segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+    for entry in CATALOG {
+        for marker in entry.markers {
+            if segments
+                .iter()
+                .any(|segment| segment_matches(segment, marker))
+            {
+                return Some((entry.family, entry.name));
+            }
+        }
+    }
+    None
+}
+
 /// Collect cryptographic primitives used in `context`, enriched with
 /// recommendations from `catalog`.
 pub fn collect(context: &FileContext<'_>, catalog: &Catalog) -> Vec<InventoryItem> {
