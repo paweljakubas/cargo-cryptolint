@@ -94,7 +94,7 @@ pub fn run(cli: Cli) -> Result<u8> {
         .as_deref()
         .map(baseline::load_fingerprints)
         .transpose()?;
-    let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref())?;
+    let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref(), &catalog)?;
 
     if cli.ai_fix || cli.ai_explain {
         match provider_from_config(&config.ai) {

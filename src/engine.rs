@@ -12,6 +12,7 @@ use crate::context::FileContext;
 use crate::discovery::{self, DiscoveredFile};
 use crate::finding::{Finding, Severity};
 use crate::inventory::InventoryItem;
+use crate::recommendations::Catalog;
 use crate::rules;
 use crate::rules::{NodeInterest, Rule};
 use crate::suppression::SuppressionSet;
@@ -42,6 +43,7 @@ pub fn scan(
     config: &Config,
     extra_rules: &[&dyn Rule],
     baseline: Option<&HashSet<String>>,
+    catalog: &Catalog,
 ) -> Result<ScanOutcome> {
     let manifest = resolve_manifest(&cli.path, cli.manifest_path.as_deref())?;
     let files = discovery::discover(manifest.as_deref(), cli.include_tests, &cli.exclude)?;
@@ -66,12 +68,12 @@ pub fn scan(
     let outcomes: Vec<Option<FileOutcome>> = if cli.debug_files {
         files
             .iter()
-            .map(|file| scan_file(file, cli, config, &rules))
+            .map(|file| scan_file(file, cli, config, &rules, catalog))
             .collect()
     } else {
         files
             .par_iter()
-            .map(|file| scan_file(file, cli, config, &rules))
+            .map(|file| scan_file(file, cli, config, &rules, catalog))
             .collect()
     };
 
@@ -170,6 +172,7 @@ fn scan_file(
     cli: &Cli,
     config: &Config,
     rules: &[&dyn Rule],
+    catalog: &Catalog,
 ) -> Option<FileOutcome> {
     let source = match fs::read_to_string(&file.path) {
         Ok(source) => source,
@@ -230,7 +233,7 @@ fn scan_file(
     };
 
     let inventory = if cli.inventory {
-        crate::inventory::collect(&context)
+        crate::inventory::collect(&context, catalog)
     } else {
         Vec::new()
     };

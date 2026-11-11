@@ -4,6 +4,7 @@ use syn::visit::Visit;
 
 use crate::context::FileContext;
 use crate::finding::{Confidence, Location};
+use crate::recommendations::{Approval, Catalog};
 
 /// High-level category of a cryptographic primitive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -64,6 +65,9 @@ pub struct InventoryItem {
     pub location: Location,
     pub confidence: Confidence,
     pub quantum_safety: QuantumSafety,
+    pub approval: Approval,
+    pub replacement: Option<String>,
+    pub note: String,
 }
 
 struct CatalogEntry {
@@ -185,10 +189,12 @@ const CATALOG: &[CatalogEntry] = &[
     },
 ];
 
-/// Collect cryptographic primitives used in `context`.
-pub fn collect(context: &FileContext<'_>) -> Vec<InventoryItem> {
+/// Collect cryptographic primitives used in `context`, enriched with
+/// recommendations from `catalog`.
+pub fn collect(context: &FileContext<'_>, catalog: &Catalog) -> Vec<InventoryItem> {
     let mut visitor = InventoryVisitor {
         context,
+        catalog,
         items: Vec::new(),
     };
     visitor.visit_file(context.ast);
@@ -197,6 +203,7 @@ pub fn collect(context: &FileContext<'_>) -> Vec<InventoryItem> {
 
 struct InventoryVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
+    catalog: &'a Catalog,
     items: Vec<InventoryItem>,
 }
 
@@ -230,6 +237,8 @@ impl InventoryVisitor<'_, '_> {
             return;
         };
 
+        let recommendation = self.catalog.recommend(family, name);
+
         self.items.push(InventoryItem {
             family,
             name,
@@ -237,6 +246,9 @@ impl InventoryVisitor<'_, '_> {
             location,
             confidence: Confidence::High,
             quantum_safety: quantum_safety(family, name),
+            approval: recommendation.approval,
+            replacement: recommendation.replacement,
+            note: recommendation.note,
         });
     }
 }
