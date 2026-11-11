@@ -1,0 +1,36 @@
+# Mozilla Modern TLS/configuration-oriented policy.
+# Disallows legacy primitives and requires authenticated encryption, modern
+# hashes, and TLS 1.2+ configuration discipline.
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = { severity = "deny", min_bits = 2048 }
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/thread-rng" = "deny"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "deny"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"secret-lifecycle/constant-time" = "warn"
+"insecure-tls/weak-protocol" = "deny"
+"pqc/classical-algorithm" = "warn"
+"ffi-crypto/openssl-weak-symbol" = "warn"
+"import-blocklist/banned-crate" = "warn"
+"memory-hygiene/static-secret" = "warn"
+"memory-hygiene/secret-forgotten" = "warn"
+"memory-hygiene/secret-to-growable-buffer" = "warn"
+"memory-hygiene/secret-raw-pointer" = "warn"
+"memory-hygiene/manual-zeroize-raw-ptr" = "info"
+"primitive-misuse/aes-ecb" = "deny"
+"primitive-misuse/rsa-pkcs1v15" = "warn"
+"primitive-misuse/md5-hmac" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"primitive-misuse/deterministic-ecdsa" = "warn"
+"primitive-misuse/weak-kdf-params" = "info"

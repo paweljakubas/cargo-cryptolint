@@ -487,9 +487,11 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "default" => Some(include_str!("../policies/default.toml")),
         "nist-sp-800-131a" => Some(include_str!("../policies/nist-sp-800-131a.toml")),
         "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
-        "bsi" => Some(include_str!("../policies/bsi.toml")),
+        "bsi" | "bsi-tr02102-2" => Some(include_str!("../policies/bsi.toml")),
         "fips-140-3" => Some(include_str!("../policies/fips-140-3.toml")),
         "cnsa-2.0" => Some(include_str!("../policies/cnsa-2.0.toml")),
+        "mozilla-modern" => Some(include_str!("../policies/mozilla-modern.toml")),
+        "pci-dss-v4" | "pci-dss" => Some(include_str!("../policies/pci-dss-v4.toml")),
         _ => None,
     }
 }

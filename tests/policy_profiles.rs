@@ -43,3 +43,33 @@ fn cnsa_2_0_builtin_profile_resolves() {
         .success()
         .stdout(contains("error[weak-hash/md5]"));
 }
+
+#[test]
+fn mozilla_modern_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "mozilla-modern",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}
+
+#[test]
+fn pci_dss_v4_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "pci-dss-v4",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}
