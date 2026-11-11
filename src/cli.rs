@@ -81,6 +81,10 @@ pub struct Cli {
     #[arg(long, value_enum, default_value_t = OutputFormat::Human)]
     pub format: OutputFormat,
 
+    /// Emit a cryptographic inventory instead of findings.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub inventory: bool,
+
     /// Minimum confidence to report (low, medium, high).
     #[arg(long, value_enum, default_value_t = Confidence::Low)]
     pub min_confidence: Confidence,

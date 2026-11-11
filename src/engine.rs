@@ -11,6 +11,7 @@ use crate::config::{Config, RuleEntry};
 use crate::context::FileContext;
 use crate::discovery::{self, DiscoveredFile};
 use crate::finding::{Finding, Severity};
+use crate::inventory::InventoryItem;
 use crate::rules;
 use crate::rules::{NodeInterest, Rule};
 use crate::suppression::SuppressionSet;
@@ -33,6 +34,7 @@ pub struct ScanOutcome {
     pub allowed: Vec<Finding>,
     pub suppressed: Vec<Finding>,
     pub extra_rules: Vec<RuleSummary>,
+    pub inventory: Vec<InventoryItem>,
 }
 
 pub fn scan(
@@ -78,6 +80,7 @@ pub fn scan(
     let mut findings_active = Vec::new();
     let mut allowed = Vec::new();
     let mut suppressed = Vec::new();
+    let mut inventory = Vec::new();
 
     for outcome in outcomes.into_iter().flatten() {
         if outcome.parsed {
@@ -100,6 +103,7 @@ pub fn scan(
         }
 
         suppressed.extend(outcome.suppressed);
+        inventory.extend(outcome.inventory);
 
         for finding in outcome.findings {
             if let Some(entry) = config.allowing_entry(&finding) {
@@ -146,6 +150,7 @@ pub fn scan(
         allowed,
         suppressed,
         extra_rules: extra_rule_summaries,
+        inventory,
     })
 }
 
@@ -154,6 +159,7 @@ struct FileOutcome {
     findings: Vec<Finding>,
     suppressed: Vec<Finding>,
     invalid_suppressions: Vec<(usize, crate::suppression::InvalidReason)>,
+    inventory: Vec<InventoryItem>,
     parsed: bool,
     parse_error: bool,
     debug: Option<String>,
@@ -176,6 +182,7 @@ fn scan_file(
                 findings: Vec::new(),
                 suppressed: Vec::new(),
                 invalid_suppressions: Vec::new(),
+                inventory: Vec::new(),
                 parsed: false,
                 parse_error: true,
                 debug: None,
@@ -194,6 +201,7 @@ fn scan_file(
                 findings: Vec::new(),
                 suppressed: Vec::new(),
                 invalid_suppressions: Vec::new(),
+                inventory: Vec::new(),
                 parsed: false,
                 parse_error: true,
                 debug: None,
@@ -219,6 +227,12 @@ fn scan_file(
         package: &file.package,
         dependencies: file.dependencies.as_ref(),
         config,
+    };
+
+    let inventory = if cli.inventory {
+        crate::inventory::collect(&context)
+    } else {
+        Vec::new()
     };
 
     let present = PresentNodes::collect(&ast);
@@ -276,6 +290,7 @@ fn scan_file(
             findings,
             suppressed: Vec::new(),
             invalid_suppressions: Vec::new(),
+            inventory,
             parsed: true,
             parse_error: false,
             debug,
@@ -311,6 +326,7 @@ fn scan_file(
         findings: active,
         suppressed,
         invalid_suppressions,
+        inventory,
         parsed: true,
         parse_error: false,
         debug,

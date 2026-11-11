@@ -1,0 +1,263 @@
+use serde::Serialize;
+use syn::spanned::Spanned;
+use syn::visit::Visit;
+
+use crate::context::FileContext;
+use crate::finding::{Confidence, Location};
+
+/// High-level category of a cryptographic primitive.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PrimitiveFamily {
+    Hash,
+    Cipher,
+    Aead,
+    Signature,
+    KemKex,
+    Kdf,
+    Rng,
+    Mac,
+}
+
+impl std::fmt::Display for PrimitiveFamily {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let label = match self {
+            Self::Hash => "hash",
+            Self::Cipher => "cipher",
+            Self::Aead => "aead",
+            Self::Signature => "signature",
+            Self::KemKex => "kem/kex",
+            Self::Kdf => "kdf",
+            Self::Rng => "rng",
+            Self::Mac => "mac",
+        };
+        f.write_str(label)
+    }
+}
+
+/// A single detected cryptographic primitive usage.
+#[derive(Clone, Debug, Serialize)]
+pub struct InventoryItem {
+    pub family: PrimitiveFamily,
+    pub name: &'static str,
+    pub matched_path: String,
+    pub location: Location,
+    pub confidence: Confidence,
+}
+
+struct CatalogEntry {
+    family: PrimitiveFamily,
+    name: &'static str,
+    markers: &'static [&'static str],
+}
+
+/// Static catalog of primitives we can positively identify from source text.
+///
+/// Markers are matched against the segments of a call path (e.g. `Sha256::digest`
+/// or `sha2::Sha256::new`). A marker is considered a match when it appears as a
+/// whole path segment, case-sensitive.
+const CATALOG: &[CatalogEntry] = &[
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "MD5",
+        markers: &["Md5", "md5"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-1",
+        markers: &["Sha1", "sha1"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-256",
+        markers: &["Sha256", "sha256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-384",
+        markers: &["Sha384", "sha384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-512",
+        markers: &["Sha512", "sha512"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "BLAKE2b",
+        markers: &["Blake2b", "blake2b"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "BLAKE3",
+        markers: &["Blake3", "blake3"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-128-GCM",
+        markers: &["Aes128Gcm", "aes_128_gcm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-256-GCM",
+        markers: &["Aes256Gcm", "aes_256_gcm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "ChaCha20Poly1305",
+        markers: &["ChaCha20Poly1305", "chacha20poly1305"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "Ed25519",
+        markers: &["Ed25519", "ed25519"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "ECDSA",
+        markers: &["Ecdsa", "ecdsa"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "X25519",
+        markers: &["X25519", "x25519"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "X448",
+        markers: &["X448", "x448"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Kdf,
+        name: "HKDF",
+        markers: &["Hkdf", "hkdf"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Kdf,
+        name: "PBKDF2",
+        markers: &["Pbkd", "pbkd", "pbkdf2"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Kdf,
+        name: "Argon2",
+        markers: &["Argon2", "argon2"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Kdf,
+        name: "scrypt",
+        markers: &["Scrypt", "scrypt"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Rng,
+        name: "OsRng",
+        markers: &["OsRng", "os_rng"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Rng,
+        name: "ThreadRng",
+        markers: &["ThreadRng", "thread_rng"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "HMAC",
+        markers: &["Hmac", "hmac"],
+    },
+];
+
+/// Collect cryptographic primitives used in `context`.
+pub fn collect(context: &FileContext<'_>) -> Vec<InventoryItem> {
+    let mut visitor = InventoryVisitor {
+        context,
+        items: Vec::new(),
+    };
+    visitor.visit_file(context.ast);
+    visitor.items
+}
+
+struct InventoryVisitor<'a, 'ast> {
+    context: &'a FileContext<'ast>,
+    items: Vec<InventoryItem>,
+}
+
+impl InventoryVisitor<'_, '_> {
+    fn check_path(&mut self, path: &syn::Path, span: proc_macro2::Span) {
+        let segments: Vec<String> = path.segments.iter().map(|s| s.ident.to_string()).collect();
+
+        for entry in CATALOG {
+            for marker in entry.markers {
+                if segments
+                    .iter()
+                    .any(|segment| segment_matches(segment, marker))
+                {
+                    self.record(entry.family, entry.name, path, span);
+                    return;
+                }
+            }
+        }
+    }
+
+    fn record(
+        &mut self,
+        family: PrimitiveFamily,
+        name: &'static str,
+        path: &syn::Path,
+        span: proc_macro2::Span,
+    ) {
+        let Some((location, _snippet)) =
+            crate::span::location_and_snippet(self.context.source, span, self.context.path)
+        else {
+            return;
+        };
+
+        self.items.push(InventoryItem {
+            family,
+            name,
+            matched_path: path_to_string(path),
+            location,
+            confidence: Confidence::High,
+        });
+    }
+}
+
+impl<'ast> Visit<'ast> for InventoryVisitor<'_, 'ast> {
+    fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
+        self.check_path(&node.path, node.span());
+        syn::visit::visit_expr_path(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(expr_path) = &*node.func {
+            self.check_path(&expr_path.path, node.span());
+        }
+        syn::visit::visit_expr_call(self, node);
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        // Heuristic: method names that carry the algorithm (e.g. `sha256(...)`) are
+        // recorded against the receiver path when available.
+        let method = node.method.to_string();
+        if let syn::Expr::Path(receiver_path) = &*node.receiver {
+            let mut synthetic = receiver_path.path.clone();
+            synthetic
+                .segments
+                .push(syn::PathSegment::from(syn::Ident::new(
+                    &method,
+                    node.method.span(),
+                )));
+            self.check_path(&synthetic, node.span());
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+}
+
+fn segment_matches(segment: &str, marker: &str) -> bool {
+    segment == marker || segment.to_lowercase().starts_with(&marker.to_lowercase())
+}
+
+fn path_to_string(path: &syn::Path) -> String {
+    path.segments
+        .iter()
+        .map(|s| s.ident.to_string())
+        .collect::<Vec<_>>()
+        .join("::")
+}

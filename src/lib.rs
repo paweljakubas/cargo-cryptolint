@@ -8,6 +8,7 @@ pub mod engine;
 pub mod finding;
 pub mod fingerprint;
 pub mod fix;
+pub mod inventory;
 pub mod report;
 pub mod rules;
 pub mod span;
@@ -130,6 +131,16 @@ pub fn run(cli: Cli) -> Result<u8> {
                 "Wrote {} fingerprint(s) to {}",
                 fingerprints.len(),
                 path.display()
+            );
+        }
+        return Ok(0);
+    }
+
+    if cli.inventory {
+        if !cli.quiet {
+            print!(
+                "{}",
+                report::inventory::render(&outcome.inventory, cli.format)?
             );
         }
         return Ok(0);

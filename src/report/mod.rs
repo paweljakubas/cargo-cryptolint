@@ -1,5 +1,6 @@
 pub mod csv;
 pub mod human;
+pub mod inventory;
 pub mod json;
 pub mod junit;
 pub mod sarif;
