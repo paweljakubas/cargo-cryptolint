@@ -55,6 +55,14 @@ pub fn default_toml() -> String {
 
     lines.extend([
         "".to_string(),
+        "# Recommendation authority for cryptographic primitives.".to_string(),
+        "# Built-in: nist-sp-800-131a (default), bsi, cnsa-2.0.".to_string(),
+        "# Use 'file' to load a custom catalog instead.".to_string(),
+        "#".to_string(),
+        "# [recommendations]".to_string(),
+        "# authority = \"nist-sp-800-131a\"".to_string(),
+        "# file = \"crypto-catalog.toml\"".to_string(),
+        "".to_string(),
         "# Allowlist a finding with justification and expiry (YYYY-MM-DD).".to_string(),
         "#".to_string(),
         "# [[allowlist]]".to_string(),
@@ -220,6 +228,14 @@ pub struct GlobalConfig {
 }
 
 #[derive(Debug, Default, Deserialize)]
+pub struct RecommendationsConfig {
+    #[serde(default)]
+    pub authority: Option<String>,
+    #[serde(default)]
+    pub file: Option<PathBuf>,
+}
+
+#[derive(Debug, Default, Deserialize)]
 pub struct Config {
     #[serde(default)]
     pub rules: HashMap<String, RuleEntry>,
@@ -237,6 +253,8 @@ pub struct Config {
     pub ai: AiConfig,
     #[serde(default)]
     pub extends: Option<String>,
+    #[serde(default)]
+    pub recommendations: RecommendationsConfig,
 }
 
 impl Config {
@@ -370,6 +388,7 @@ impl Config {
             import_blocklist,
             ai,
             extends: None,
+            recommendations: merge_recommendations(base.recommendations, override_.recommendations),
         }
     }
 
@@ -475,6 +494,16 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
     }
 }
 
+fn merge_recommendations(
+    base: RecommendationsConfig,
+    override_: RecommendationsConfig,
+) -> RecommendationsConfig {
+    RecommendationsConfig {
+        authority: override_.authority.or(base.authority),
+        file: override_.file.or(base.file),
+    }
+}
+
 fn merge_context(mut base: ContextConfig, override_: ContextConfig) -> ContextConfig {
     base.production.extend(override_.production);
     base.tests.extend(override_.tests);
@@ -557,6 +586,29 @@ CR005 = { severity = "deny", min_bits = 3072 }
         assert_eq!(
             config.rule_param::<i64>("weak-rsa/key-size", "min_bits"),
             Some(3072)
+        );
+    }
+
+    #[test]
+    fn parse_recommendations_config() {
+        let config: Config = toml::from_str(
+            r#"
+[recommendations]
+authority = "bsi"
+file = "custom-catalog.toml"
+"#,
+        )
+        .unwrap();
+        assert_eq!(config.recommendations.authority.as_deref(), Some("bsi"));
+        assert_eq!(
+            config
+                .recommendations
+                .file
+                .as_ref()
+                .unwrap()
+                .file_name()
+                .unwrap(),
+            "custom-catalog.toml"
         );
     }
 

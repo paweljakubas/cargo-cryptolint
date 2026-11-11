@@ -1,5 +1,8 @@
 use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
 
+use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
 use crate::inventory::PrimitiveFamily;
@@ -52,8 +55,8 @@ impl Recommendation {
 /// A collection of recommendations published by a standards body or organization.
 #[derive(Clone, Debug)]
 pub struct Catalog {
-    pub authority: &'static str,
-    recommendations: HashMap<(PrimitiveFamily, &'static str), Recommendation>,
+    pub authority: String,
+    recommendations: HashMap<(PrimitiveFamily, String), Recommendation>,
 }
 
 impl Catalog {
@@ -61,7 +64,7 @@ impl Catalog {
     /// assumed to be approved with no specific guidance.
     pub fn recommend(&self, family: PrimitiveFamily, name: &str) -> Recommendation {
         self.recommendations
-            .get(&(family, name))
+            .get(&(family, name.to_string()))
             .cloned()
             .unwrap_or_else(|| {
                 Recommendation::new(
@@ -71,6 +74,55 @@ impl Catalog {
                 )
             })
     }
+
+    /// Load a catalog from an optional authority name and optional custom file.
+    ///
+    /// If a file is supplied it takes precedence. Otherwise a built-in authority
+    /// is selected (`authority` defaults to [`DEFAULT_AUTHORITY`]).
+    pub fn load(authority: Option<&str>, file: Option<&Path>) -> Result<Self> {
+        if let Some(path) = file {
+            let content = fs::read_to_string(path).with_context(|| {
+                format!("cannot read recommendation catalog {}", path.display())
+            })?;
+            return Self::from_toml(&content).with_context(|| {
+                format!("cannot parse recommendation catalog {}", path.display())
+            });
+        }
+
+        let authority = authority.unwrap_or(DEFAULT_AUTHORITY);
+        Self::builtin(authority)
+            .with_context(|| format!("unknown recommendation authority '{authority}'"))
+    }
+
+    /// Load a built-in catalog by authority name.
+    pub fn builtin(authority: &str) -> Option<Self> {
+        match authority {
+            "nist-sp-800-131a" => Some(nist_sp_800_131a()),
+            "bsi" => Some(bsi()),
+            "cnsa-2.0" => Some(cnsa_2_0()),
+            _ => None,
+        }
+    }
+
+    /// Parse a catalog from a TOML description.
+    pub fn from_toml(content: &str) -> Result<Self> {
+        let file: CatalogFile = toml::from_str(content)?;
+        let mut recommendations = HashMap::new();
+        for entry in file.recommendations {
+            recommendations.insert(
+                (entry.family, entry.name),
+                Recommendation {
+                    approval: entry.approval,
+                    replacement: entry.replacement,
+                    note: entry.note,
+                },
+            );
+        }
+        Ok(Self {
+            authority: file.authority,
+            recommendations,
+        })
+    }
 }
 
 /// Default recommendation authority when none is configured.
@@ -79,20 +131,29 @@ pub const DEFAULT_AUTHORITY: &str = "nist-sp-800-131a";
 /// List of built-in authorities.
 pub const BUILT_IN_AUTHORITIES: &[&str] = &["nist-sp-800-131a", "bsi", "cnsa-2.0"];
 
-pub fn catalog(authority: &str) -> Option<Catalog> {
-    match authority {
-        "nist-sp-800-131a" => Some(nist_sp_800_131a()),
-        "bsi" => Some(bsi()),
-        "cnsa-2.0" => Some(cnsa_2_0()),
-        _ => None,
-    }
+#[derive(Debug, Deserialize)]
+struct CatalogFile {
+    authority: String,
+    #[serde(default)]
+    recommendations: Vec<CatalogFileEntry>,
+}
+
+#[derive(Debug, Deserialize)]
+struct CatalogFileEntry {
+    family: PrimitiveFamily,
+    name: String,
+    approval: Approval,
+    #[serde(default)]
+    replacement: Option<String>,
+    #[serde(default)]
+    note: String,
 }
 
 fn nist_sp_800_131a() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, &'static str), Recommendation> = HashMap::new();
+    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
 
     recs.insert(
-        (PrimitiveFamily::Hash, "MD5"),
+        (PrimitiveFamily::Hash, "MD5".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-256"),
@@ -100,7 +161,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1"),
+        (PrimitiveFamily::Hash, "SHA-1".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-256"),
@@ -108,20 +169,20 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256"),
+        (PrimitiveFamily::Hash, "SHA-256".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-256 is approved by NIST."),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384"),
+        (PrimitiveFamily::Hash, "SHA-384".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-384 is approved by NIST."),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512"),
+        (PrimitiveFamily::Hash, "SHA-512".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-512 is approved by NIST."),
     );
 
     recs.insert(
-        (PrimitiveFamily::Cipher, "DES"),
+        (PrimitiveFamily::Cipher, "DES".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -129,7 +190,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Cipher, "RC4"),
+        (PrimitiveFamily::Cipher, "RC4".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -138,15 +199,15 @@ fn nist_sp_800_131a() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM"),
+        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
         Recommendation::new(Approval::Approved, None, "AES-128-GCM is approved by NIST."),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM"),
+        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
         Recommendation::new(Approval::Approved, None, "AES-256-GCM is approved by NIST."),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305"),
+        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -155,7 +216,7 @@ fn nist_sp_800_131a() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519"),
+        (PrimitiveFamily::Signature, "Ed25519".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -163,7 +224,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA"),
+        (PrimitiveFamily::Signature, "ECDSA".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -172,7 +233,7 @@ fn nist_sp_800_131a() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::KemKex, "X25519"),
+        (PrimitiveFamily::KemKex, "X25519".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -180,7 +241,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::KemKex, "X448"),
+        (PrimitiveFamily::KemKex, "X448".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -189,11 +250,11 @@ fn nist_sp_800_131a() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Kdf, "HKDF"),
+        (PrimitiveFamily::Kdf, "HKDF".to_string()),
         Recommendation::new(Approval::Approved, None, "HKDF is approved by NIST."),
     );
     recs.insert(
-        (PrimitiveFamily::Kdf, "PBKDF2"),
+        (PrimitiveFamily::Kdf, "PBKDF2".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("Argon2"),
@@ -201,7 +262,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Kdf, "Argon2"),
+        (PrimitiveFamily::Kdf, "Argon2".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -209,12 +270,12 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Kdf, "scrypt"),
+        (PrimitiveFamily::Kdf, "scrypt".to_string()),
         Recommendation::new(Approval::Approved, None, "scrypt is a memory-hard KDF."),
     );
 
     recs.insert(
-        (PrimitiveFamily::Rng, "OsRng"),
+        (PrimitiveFamily::Rng, "OsRng".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -222,7 +283,7 @@ fn nist_sp_800_131a() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng"),
+        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("OsRng"),
@@ -231,21 +292,21 @@ fn nist_sp_800_131a() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Mac, "HMAC"),
+        (PrimitiveFamily::Mac, "HMAC".to_string()),
         Recommendation::new(Approval::Approved, None, "HMAC is approved by NIST."),
     );
 
     Catalog {
-        authority: "nist-sp-800-131a",
+        authority: "nist-sp-800-131a".to_string(),
         recommendations: recs,
     }
 }
 
 fn bsi() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, &'static str), Recommendation> = HashMap::new();
+    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
 
     recs.insert(
-        (PrimitiveFamily::Hash, "MD5"),
+        (PrimitiveFamily::Hash, "MD5".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-256"),
@@ -253,7 +314,7 @@ fn bsi() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1"),
+        (PrimitiveFamily::Hash, "SHA-1".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-256"),
@@ -261,20 +322,20 @@ fn bsi() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256"),
+        (PrimitiveFamily::Hash, "SHA-256".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-256 is approved by BSI."),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384"),
+        (PrimitiveFamily::Hash, "SHA-384".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-384 is approved by BSI."),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512"),
+        (PrimitiveFamily::Hash, "SHA-512".to_string()),
         Recommendation::new(Approval::Approved, None, "SHA-512 is approved by BSI."),
     );
 
     recs.insert(
-        (PrimitiveFamily::Cipher, "DES"),
+        (PrimitiveFamily::Cipher, "DES".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -282,7 +343,7 @@ fn bsi() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Cipher, "RC4"),
+        (PrimitiveFamily::Cipher, "RC4".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -291,7 +352,7 @@ fn bsi() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM"),
+        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -299,11 +360,11 @@ fn bsi() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM"),
+        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
         Recommendation::new(Approval::Approved, None, "AES-256-GCM is approved by BSI."),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305"),
+        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -312,11 +373,11 @@ fn bsi() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519"),
+        (PrimitiveFamily::Signature, "Ed25519".to_string()),
         Recommendation::new(Approval::Approved, None, "Ed25519 is approved by BSI."),
     );
     recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA"),
+        (PrimitiveFamily::Signature, "ECDSA".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -325,16 +386,16 @@ fn bsi() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::KemKex, "X25519"),
+        (PrimitiveFamily::KemKex, "X25519".to_string()),
         Recommendation::new(Approval::Approved, None, "X25519 is approved by BSI."),
     );
     recs.insert(
-        (PrimitiveFamily::KemKex, "X448"),
+        (PrimitiveFamily::KemKex, "X448".to_string()),
         Recommendation::new(Approval::Approved, None, "X448 is approved by BSI."),
     );
 
     recs.insert(
-        (PrimitiveFamily::Rng, "OsRng"),
+        (PrimitiveFamily::Rng, "OsRng".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -342,7 +403,7 @@ fn bsi() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng"),
+        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("OsRng"),
@@ -351,16 +412,16 @@ fn bsi() -> Catalog {
     );
 
     Catalog {
-        authority: "bsi",
+        authority: "bsi".to_string(),
         recommendations: recs,
     }
 }
 
 fn cnsa_2_0() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, &'static str), Recommendation> = HashMap::new();
+    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
 
     recs.insert(
-        (PrimitiveFamily::Hash, "MD5"),
+        (PrimitiveFamily::Hash, "MD5".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-384"),
@@ -368,7 +429,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1"),
+        (PrimitiveFamily::Hash, "SHA-1".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("SHA-384"),
@@ -376,7 +437,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256"),
+        (PrimitiveFamily::Hash, "SHA-256".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("SHA-384"),
@@ -384,7 +445,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384"),
+        (PrimitiveFamily::Hash, "SHA-384".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -392,7 +453,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512"),
+        (PrimitiveFamily::Hash, "SHA-512".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -401,7 +462,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Cipher, "DES"),
+        (PrimitiveFamily::Cipher, "DES".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -409,7 +470,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Cipher, "RC4"),
+        (PrimitiveFamily::Cipher, "RC4".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -418,7 +479,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM"),
+        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("AES-256-GCM"),
@@ -426,7 +487,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM"),
+        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -434,7 +495,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305"),
+        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("AES-256-GCM"),
@@ -443,7 +504,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519"),
+        (PrimitiveFamily::Signature, "Ed25519".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("ECDSA P-384 or ML-DSA"),
@@ -451,7 +512,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA"),
+        (PrimitiveFamily::Signature, "ECDSA".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("ECDSA P-384 or ML-DSA"),
@@ -460,7 +521,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::KemKex, "X25519"),
+        (PrimitiveFamily::KemKex, "X25519".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("ECDH P-384 or ML-KEM"),
@@ -468,7 +529,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::KemKex, "X448"),
+        (PrimitiveFamily::KemKex, "X448".to_string()),
         Recommendation::new(
             Approval::Transitional,
             Some("ECDH P-384 or ML-KEM"),
@@ -477,7 +538,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     recs.insert(
-        (PrimitiveFamily::Rng, "OsRng"),
+        (PrimitiveFamily::Rng, "OsRng".to_string()),
         Recommendation::new(
             Approval::Approved,
             None,
@@ -485,7 +546,7 @@ fn cnsa_2_0() -> Catalog {
         ),
     );
     recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng"),
+        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
         Recommendation::new(
             Approval::Forbidden,
             Some("OsRng"),
@@ -494,7 +555,7 @@ fn cnsa_2_0() -> Catalog {
     );
 
     Catalog {
-        authority: "cnsa-2.0",
+        authority: "cnsa-2.0".to_string(),
         recommendations: recs,
     }
 }
@@ -505,7 +566,7 @@ mod tests {
 
     #[test]
     fn nist_forbids_md5_and_sha1() {
-        let catalog = catalog("nist-sp-800-131a").unwrap();
+        let catalog = Catalog::builtin("nist-sp-800-131a").unwrap();
         assert_eq!(
             catalog.recommend(PrimitiveFamily::Hash, "MD5").approval,
             Approval::Forbidden
@@ -518,7 +579,7 @@ mod tests {
 
     #[test]
     fn nist_approves_sha256_and_aes256_gcm() {
-        let catalog = catalog("nist-sp-800-131a").unwrap();
+        let catalog = Catalog::builtin("nist-sp-800-131a").unwrap();
         assert_eq!(
             catalog.recommend(PrimitiveFamily::Hash, "SHA-256").approval,
             Approval::Approved
@@ -533,7 +594,7 @@ mod tests {
 
     #[test]
     fn cnsa_prefers_sha384_over_sha256() {
-        let catalog = catalog("cnsa-2.0").unwrap();
+        let catalog = Catalog::builtin("cnsa-2.0").unwrap();
         assert_eq!(
             catalog.recommend(PrimitiveFamily::Hash, "SHA-256").approval,
             Approval::Transitional
@@ -546,9 +607,43 @@ mod tests {
 
     #[test]
     fn unknown_primitive_defaults_to_approved() {
-        let catalog = catalog("nist-sp-800-131a").unwrap();
+        let catalog = Catalog::builtin("nist-sp-800-131a").unwrap();
         let rec = catalog.recommend(PrimitiveFamily::Hash, "FancyHash-9000");
         assert_eq!(rec.approval, Approval::Approved);
         assert!(rec.replacement.is_none());
+    }
+
+    #[test]
+    fn load_defaults_to_nist() {
+        let catalog = Catalog::load(None, None).unwrap();
+        assert_eq!(catalog.authority, "nist-sp-800-131a");
+        assert_eq!(
+            catalog.recommend(PrimitiveFamily::Hash, "MD5").approval,
+            Approval::Forbidden
+        );
+    }
+
+    #[test]
+    fn load_unknown_authority_fails() {
+        assert!(Catalog::load(Some("no-such-body"), None).is_err());
+    }
+
+    #[test]
+    fn load_custom_catalog_from_toml() {
+        let toml = r#"
+authority = "acme-corp"
+
+[[recommendations]]
+family = "hash"
+name = "SuperHash"
+approval = "forbidden"
+replacement = "SHA-384"
+note = "do not use"
+"#;
+        let catalog = Catalog::from_toml(toml).unwrap();
+        assert_eq!(catalog.authority, "acme-corp");
+        let rec = catalog.recommend(PrimitiveFamily::Hash, "SuperHash");
+        assert_eq!(rec.approval, Approval::Forbidden);
+        assert_eq!(rec.replacement.as_deref(), Some("SHA-384"));
     }
 }

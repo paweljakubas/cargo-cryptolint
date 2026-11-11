@@ -21,6 +21,7 @@ use crate::ai::{FindingContext, provider_from_config};
 use crate::cli::{Cli, OutputFormat};
 use crate::config::Config;
 use crate::finding::Severity;
+use crate::recommendations::Catalog;
 
 pub fn run(cli: Cli) -> Result<u8> {
     if cli.init {
@@ -55,6 +56,25 @@ pub fn run(cli: Cli) -> Result<u8> {
         let policy_config = Config::load_policy(policy)
             .with_context(|| format!("cannot load policy '{policy}'"))?;
         config = Config::merge(policy_config, config);
+    }
+
+    if let Some(authority) = cli.recommendations.as_deref() {
+        config.recommendations.authority = Some(authority.to_string());
+    }
+    if let Some(path) = cli.recommendations_file.as_deref() {
+        config.recommendations.file = Some(path.to_path_buf());
+    }
+
+    let catalog = Catalog::load(
+        config.recommendations.authority.as_deref(),
+        config.recommendations.file.as_deref(),
+    )
+    .context("cannot load recommendation catalog")?;
+    if cli.verbose > 0 {
+        eprintln!(
+            "info: using recommendation authority '{}'",
+            catalog.authority
+        );
     }
 
     let rules_pack = cli

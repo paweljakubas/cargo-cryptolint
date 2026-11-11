@@ -41,6 +41,14 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub rules_pack: Option<PathBuf>,
 
+    /// Recommendation authority for cryptographic primitives.
+    #[arg(long, value_name = "AUTHORITY")]
+    pub recommendations: Option<String>,
+
+    /// Path to a custom recommendation catalog TOML file.
+    #[arg(long, value_name = "PATH")]
+    pub recommendations_file: Option<PathBuf>,
+
     /// Write a starter cargo-cryptolint.toml in the current directory and exit.
     #[arg(long)]
     pub init: bool,
