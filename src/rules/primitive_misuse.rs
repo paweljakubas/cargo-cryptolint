@@ -1,0 +1,457 @@
+use syn::spanned::Spanned;
+use syn::visit::Visit;
+
+use crate::context::FileContext;
+use crate::finding::{Confidence, Finding, Severity};
+use crate::fingerprint::{fingerprint, normalize_snippet};
+use crate::rules::{NodeInterest, Rule};
+use crate::span::{location_and_snippet, span_text};
+
+pub static AES_ECB: AesEcb = AesEcb;
+pub static RSA_PKCS1V15: RsaPkcs1v15 = RsaPkcs1v15;
+pub static MD5_HMAC: Md5Hmac = Md5Hmac;
+pub static STATIC_NONCE: StaticNonce = StaticNonce;
+pub static DETERMINISTIC_ECDSA: DeterministicEcdsa = DeterministicEcdsa;
+pub static WEAK_KDF_PARAMS: WeakKdfParams = WeakKdfParams;
+
+pub struct AesEcb;
+pub struct RsaPkcs1v15;
+pub struct Md5Hmac;
+pub struct StaticNonce;
+pub struct DeterministicEcdsa;
+pub struct WeakKdfParams;
+
+impl Rule for AesEcb {
+    fn id(&self) -> &str {
+        "primitive-misuse/aes-ecb"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Deny
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::AesEcb);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for RsaPkcs1v15 {
+    fn id(&self) -> &str {
+        "primitive-misuse/rsa-pkcs1v15"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::RsaPkcs1v15);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for Md5Hmac {
+    fn id(&self) -> &str {
+        "primitive-misuse/md5-hmac"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Deny
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::Md5Hmac);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for StaticNonce {
+    fn id(&self) -> &str {
+        "primitive-misuse/static-nonce"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Any])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::StaticNonce);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for DeterministicEcdsa {
+    fn id(&self) -> &str {
+        "primitive-misuse/deterministic-ecdsa"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::ExprMethodCall])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::DeterministicEcdsa);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for WeakKdfParams {
+    fn id(&self) -> &str {
+        "primitive-misuse/weak-kdf-params"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Info
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Low
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::ExprMethodCall])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::WeakKdfParams);
+        visitor.visit_file(context.ast);
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Check {
+    AesEcb,
+    RsaPkcs1v15,
+    Md5Hmac,
+    StaticNonce,
+    DeterministicEcdsa,
+    WeakKdfParams,
+}
+
+impl Check {
+    fn rule_id(self) -> &'static str {
+        match self {
+            Check::AesEcb => "primitive-misuse/aes-ecb",
+            Check::RsaPkcs1v15 => "primitive-misuse/rsa-pkcs1v15",
+            Check::Md5Hmac => "primitive-misuse/md5-hmac",
+            Check::StaticNonce => "primitive-misuse/static-nonce",
+            Check::DeterministicEcdsa => "primitive-misuse/deterministic-ecdsa",
+            Check::WeakKdfParams => "primitive-misuse/weak-kdf-params",
+        }
+    }
+
+    fn default_severity(self) -> Severity {
+        match self {
+            Check::AesEcb => Severity::Deny,
+            Check::RsaPkcs1v15 => Severity::Warn,
+            Check::Md5Hmac => Severity::Deny,
+            Check::StaticNonce => Severity::Warn,
+            Check::DeterministicEcdsa => Severity::Warn,
+            Check::WeakKdfParams => Severity::Info,
+        }
+    }
+
+    fn confidence(self) -> Confidence {
+        match self {
+            Check::AesEcb => Confidence::High,
+            Check::RsaPkcs1v15 => Confidence::High,
+            Check::Md5Hmac => Confidence::High,
+            Check::StaticNonce => Confidence::Medium,
+            Check::DeterministicEcdsa => Confidence::Medium,
+            Check::WeakKdfParams => Confidence::Low,
+        }
+    }
+
+    fn message(self) -> &'static str {
+        match self {
+            Check::AesEcb => {
+                "AES-ECB does not provide semantic security and leaks plaintext patterns"
+            }
+            Check::RsaPkcs1v15 => {
+                "RSA PKCS#1 v1.5 padding is vulnerable to Bleichenbacher attacks; use OAEP/PSS"
+            }
+            Check::Md5Hmac => {
+                "HMAC-MD5 is no longer collision-resistant enough for keyed message authentication"
+            }
+            Check::StaticNonce => {
+                "Static nonce/IV undermines confidentiality for many modes and ciphers"
+            }
+            Check::DeterministicEcdsa => {
+                "Deterministic ECDSA signatures may leak the private key if the nonce is ever reused or biased"
+            }
+            Check::WeakKdfParams => {
+                "KDF parameters should be reviewed for cost strength (memory, iterations, parallelism)"
+            }
+        }
+    }
+
+    fn attack(self) -> &'static str {
+        match self {
+            Check::AesEcb => {
+                "ECB encrypts identical blocks to identical ciphertext, revealing structure and enabling replay/block manipulation."
+            }
+            Check::RsaPkcs1v15 => {
+                "Bleichenbacher attacks can decrypt or forge messages by exploiting PKCS#1 v1.5 padding oracles."
+            }
+            Check::Md5Hmac => {
+                "MD5 collisions can be chosen to produce identical HMAC tags for different messages, breaking authentication."
+            }
+            Check::StaticNonce => {
+                "Reusing a nonce with stream ciphers, CTR, GCM, or ChaCha20Poly1305 catastrophically leaks the keystream and enables forgeries."
+            }
+            Check::DeterministicEcdsa => {
+                "Deterministic nonce derivation can leak the signing key if the same message is signed with a biased or weak nonce, or if the randomness source is compromised."
+            }
+            Check::WeakKdfParams => {
+                "Low-cost KDF parameters make offline brute-force attacks feasible against stolen password hashes."
+            }
+        }
+    }
+
+    fn help(self) -> &'static str {
+        match self {
+            Check::AesEcb => "Use an authenticated mode such as AES-GCM or ChaCha20Poly1305.",
+            Check::RsaPkcs1v15 => "Use RSA-OAEP for encryption and RSA-PSS for signatures.",
+            Check::Md5Hmac => "Use HMAC-SHA-256 or HMAC-SHA-384 instead of HMAC-MD5.",
+            Check::StaticNonce => {
+                "Generate nonces randomly from a CSPRNG and ensure they are unique per key/message."
+            }
+            Check::DeterministicEcdsa => {
+                "Prefer randomized ECDSA with a trustworthy CSPRNG, or use Ed25519/Ed448 which are designed for deterministic nonce derivation."
+            }
+            Check::WeakKdfParams => {
+                "Verify KDF parameters meet current recommendations (e.g., Argon2id m≥19 MiB, t≥2, p≥1; scrypt N≥2^14, r≥8, p≥1)."
+            }
+        }
+    }
+
+    fn references(self) -> &'static [&'static str] {
+        match self {
+            Check::AesEcb => &["CWE-327", "NIST-SP-800-38A"],
+            Check::RsaPkcs1v15 => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
+            Check::Md5Hmac => &["CWE-328", "CWE-327", "RFC-6151"],
+            Check::StaticNonce => &["CWE-329", "CWE-330"],
+            Check::DeterministicEcdsa => &["CWE-338", "CWE-1244"],
+            Check::WeakKdfParams => &["CWE-916", "OWASP-Password-Storage"],
+        }
+    }
+}
+
+struct MisuseVisitor<'a, 'ast> {
+    context: &'a FileContext<'ast>,
+    findings: &'a mut Vec<Finding>,
+    check: Check,
+}
+
+impl<'a, 'ast> MisuseVisitor<'a, 'ast> {
+    fn new(context: &'a FileContext<'ast>, findings: &'a mut Vec<Finding>, check: Check) -> Self {
+        Self {
+            context,
+            findings,
+            check,
+        }
+    }
+
+    fn emit(&mut self, span: proc_macro2::Span) {
+        let Some((location, snippet)) =
+            location_and_snippet(self.context.source, span, self.context.path)
+        else {
+            return;
+        };
+
+        let normalized = normalize_snippet(span_text(self.context.source, span));
+        let fingerprint = fingerprint(
+            self.check.rule_id(),
+            self.context.package,
+            self.context.path,
+            "<primitive-misuse>",
+            &normalized,
+            1,
+        );
+
+        self.findings.push(Finding {
+            rule_id: self.check.rule_id().to_string(),
+            severity: self.check.default_severity(),
+            confidence: self.check.confidence(),
+            message: self.check.message().to_string(),
+            attack: self.check.attack().to_string(),
+            help: self.check.help().to_string(),
+            references: self
+                .check
+                .references()
+                .iter()
+                .map(|&r| r.to_string())
+                .collect(),
+            location,
+            snippet,
+            fingerprint,
+            ..Default::default()
+        });
+    }
+}
+
+impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
+    fn visit_path(&mut self, node: &'ast syn::Path) {
+        match self.check {
+            Check::AesEcb => {
+                if node.segments.iter().any(|s| {
+                    matches!(
+                        s.ident.to_string().as_str(),
+                        "Aes128Ecb" | "Aes256Ecb" | "aes_128_ecb" | "aes_256_ecb"
+                    )
+                }) {
+                    self.emit(node.span());
+                }
+            }
+            Check::RsaPkcs1v15 => {
+                if node.segments.iter().any(|s| {
+                    s.ident.to_string().contains("Pkcs1v15")
+                        || s.ident.to_string().contains("pkcs1v15")
+                }) {
+                    self.emit(node.span());
+                }
+            }
+            Check::Md5Hmac => {
+                if is_md5_hmac_path(node) {
+                    self.emit(node.span());
+                }
+            }
+            _ => {}
+        }
+        syn::visit::visit_path(self, node);
+    }
+
+    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
+        if matches!(self.check, Check::StaticNonce) && is_static_nonce(&node.ident.to_string()) {
+            self.emit(node.span());
+        }
+        syn::visit::visit_item_static(self, node);
+    }
+
+    fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
+        if matches!(self.check, Check::StaticNonce) && is_static_nonce(&node.ident.to_string()) {
+            self.emit(node.span());
+        }
+        syn::visit::visit_item_const(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if matches!(self.check, Check::WeakKdfParams) {
+            if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
+                if path
+                    .segments
+                    .last()
+                    .map(|s| s.ident == "new")
+                    .unwrap_or(false)
+                {
+                    let text = path
+                        .segments
+                        .iter()
+                        .map(|s| s.ident.to_string())
+                        .collect::<Vec<_>>()
+                        .join("::");
+                    if (text.contains("Argon2")
+                        || text.contains("argon2")
+                        || text.contains("Scrypt")
+                        || text.contains("scrypt"))
+                        && text.contains("Params")
+                    {
+                        self.emit(node.span());
+                    }
+                }
+            }
+        }
+        syn::visit::visit_expr_call(self, node);
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        if matches!(self.check, Check::DeterministicEcdsa) {
+            let method = node.method.to_string();
+            if method.contains("deterministic")
+                && (method.contains("sign") || method.contains("prehash"))
+            {
+                self.emit(node.span());
+            }
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+}
+
+fn is_md5_hmac_path(path: &syn::Path) -> bool {
+    for segment in &path.segments {
+        if segment.ident != "Hmac" && segment.ident != "hmac" {
+            continue;
+        }
+        if let syn::PathArguments::AngleBracketed(args) = &segment.arguments {
+            for arg in &args.args {
+                if let syn::GenericArgument::Type(ty) = arg {
+                    if type_mentions_md5(ty) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+    false
+}
+
+fn type_mentions_md5(ty: &syn::Type) -> bool {
+    match ty {
+        syn::Type::Path(syn::TypePath { path, .. }) => path
+            .segments
+            .iter()
+            .any(|s| s.ident == "Md5" || s.ident == "md5"),
+        syn::Type::Reference(reference) => type_mentions_md5(&reference.elem),
+        syn::Type::Paren(paren) => type_mentions_md5(&paren.elem),
+        _ => false,
+    }
+}
+
+fn is_static_nonce(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    lower.contains("nonce")
+        || lower == "iv"
+        || lower.contains("initialization_vector")
+        || lower.contains("initializationvector")
+}

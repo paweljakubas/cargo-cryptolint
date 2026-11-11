@@ -48,6 +48,12 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "memory-hygiene/secret-to-growable-buffer" => Some("CR024"),
         "memory-hygiene/secret-raw-pointer" => Some("CR025"),
         "memory-hygiene/manual-zeroize-raw-ptr" => Some("CR026"),
+        "primitive-misuse/aes-ecb" => Some("CR027"),
+        "primitive-misuse/rsa-pkcs1v15" => Some("CR028"),
+        "primitive-misuse/md5-hmac" => Some("CR029"),
+        "primitive-misuse/static-nonce" => Some("CR030"),
+        "primitive-misuse/deterministic-ecdsa" => Some("CR031"),
+        "primitive-misuse/weak-kdf-params" => Some("CR032"),
         _ => None,
     }
 }
@@ -79,6 +85,12 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "memory-hygiene/secret-to-growable-buffer" => Some("CWE-316"),
         "memory-hygiene/secret-raw-pointer" => Some("CWE-316"),
         "memory-hygiene/manual-zeroize-raw-ptr" => Some("CWE-316"),
+        "primitive-misuse/aes-ecb" => Some("CWE-327"),
+        "primitive-misuse/rsa-pkcs1v15" => Some("CWE-780"),
+        "primitive-misuse/md5-hmac" => Some("CWE-328"),
+        "primitive-misuse/static-nonce" => Some("CWE-329"),
+        "primitive-misuse/deterministic-ecdsa" => Some("CWE-338"),
+        "primitive-misuse/weak-kdf-params" => Some("CWE-916"),
         _ => None,
     }
 }
@@ -109,6 +121,12 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "memory-hygiene/secret-to-growable-buffer" => &["CWE-316", "CWE-312"],
         "memory-hygiene/secret-raw-pointer" => &["CWE-316", "CWE-822"],
         "memory-hygiene/manual-zeroize-raw-ptr" => &["CWE-316"],
+        "primitive-misuse/aes-ecb" => &["CWE-327", "NIST-SP-800-38A"],
+        "primitive-misuse/rsa-pkcs1v15" => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
+        "primitive-misuse/md5-hmac" => &["CWE-328", "CWE-327", "RFC-6151"],
+        "primitive-misuse/static-nonce" => &["CWE-329", "CWE-330"],
+        "primitive-misuse/deterministic-ecdsa" => &["CWE-338", "CWE-1244"],
+        "primitive-misuse/weak-kdf-params" => &["CWE-916", "OWASP-Password-Storage"],
         _ => &[],
     }
 }
@@ -124,6 +142,7 @@ pub mod pack;
 pub mod path_scan;
 pub mod pqc_readiness;
 pub mod predictable_nonce;
+pub mod primitive_misuse;
 pub mod rng_misuse;
 pub mod secret_lifecycle;
 pub mod secret_taint;
@@ -188,6 +207,12 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &memory_hygiene::SECRET_TO_GROWABLE_BUFFER,
         &memory_hygiene::SECRET_RAW_POINTER,
         &memory_hygiene::MANUAL_ZEROIZE_RAW_PTR,
+        &primitive_misuse::AES_ECB,
+        &primitive_misuse::RSA_PKCS1V15,
+        &primitive_misuse::MD5_HMAC,
+        &primitive_misuse::STATIC_NONCE,
+        &primitive_misuse::DETERMINISTIC_ECDSA,
+        &primitive_misuse::WEAK_KDF_PARAMS,
     ];
     RULES
 }
