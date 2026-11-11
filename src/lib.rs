@@ -178,6 +178,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Junit => {
                 print!("{}", report::junit::render(&outcome));
             }
+            OutputFormat::Github => {
+                print!("{}", report::github::render(&outcome));
+            }
         }
     }
 

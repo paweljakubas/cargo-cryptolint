@@ -155,4 +155,6 @@ pub enum OutputFormat {
     Csv,
     /// JUnit XML report with findings as test cases.
     Junit,
+    /// GitHub Actions workflow annotations.
+    Github,
 }

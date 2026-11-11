@@ -1,4 +1,5 @@
 pub mod csv;
+pub mod github;
 pub mod human;
 pub mod inventory;
 pub mod json;
