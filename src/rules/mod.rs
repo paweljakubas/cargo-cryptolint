@@ -43,6 +43,11 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "import-blocklist/banned-crate" => Some("CR019"),
         "secret-lifecycle/constant-time" => Some("CR020"),
         "crypto-catalog/primitive" => Some("CR021"),
+        "memory-hygiene/static-secret" => Some("CR022"),
+        "memory-hygiene/secret-forgotten" => Some("CR023"),
+        "memory-hygiene/secret-to-growable-buffer" => Some("CR024"),
+        "memory-hygiene/secret-raw-pointer" => Some("CR025"),
+        "memory-hygiene/manual-zeroize-raw-ptr" => Some("CR026"),
         _ => None,
     }
 }
@@ -69,6 +74,11 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "insecure-tls/weak-protocol" => Some("CWE-326"),
         "pqc/classical-algorithm" => Some("CWE-1240"),
         "ffi-crypto/openssl-weak-symbol" => Some("CWE-327"),
+        "memory-hygiene/static-secret" => Some("CWE-316"),
+        "memory-hygiene/secret-forgotten" => Some("CWE-316"),
+        "memory-hygiene/secret-to-growable-buffer" => Some("CWE-316"),
+        "memory-hygiene/secret-raw-pointer" => Some("CWE-316"),
+        "memory-hygiene/manual-zeroize-raw-ptr" => Some("CWE-316"),
         _ => None,
     }
 }
@@ -94,6 +104,11 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/constant-time" => &["CWE-208"],
         "secret-lifecycle/hardcoded-secret" => &["CWE-798", "CWE-259"],
         "insecure-tls/weak-protocol" => &["RFC-8996", "BSI-TR-02102-2", "CWE-326"],
+        "memory-hygiene/static-secret" => &["CWE-316", "CWE-497"],
+        "memory-hygiene/secret-forgotten" => &["CWE-316", "CWE-459"],
+        "memory-hygiene/secret-to-growable-buffer" => &["CWE-316", "CWE-312"],
+        "memory-hygiene/secret-raw-pointer" => &["CWE-316", "CWE-822"],
+        "memory-hygiene/manual-zeroize-raw-ptr" => &["CWE-316"],
         _ => &[],
     }
 }
@@ -103,6 +118,7 @@ pub mod constant_time;
 pub mod ffi_crypto;
 pub mod hardcoded_secret;
 pub mod import_blocklist;
+pub mod memory_hygiene;
 pub mod missing_cryptorng;
 pub mod pack;
 pub mod path_scan;
@@ -167,6 +183,11 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &ffi_crypto::OPENSSL_FFI,
         &import_blocklist::IMPORT_BLOCKLIST,
         &catalog_policy::PRIMITIVE,
+        &memory_hygiene::STATIC_SECRET,
+        &memory_hygiene::SECRET_FORGOTTEN,
+        &memory_hygiene::SECRET_TO_GROWABLE_BUFFER,
+        &memory_hygiene::SECRET_RAW_POINTER,
+        &memory_hygiene::MANUAL_ZEROIZE_RAW_PTR,
     ];
     RULES
 }
