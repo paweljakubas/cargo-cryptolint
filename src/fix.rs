@@ -49,7 +49,7 @@ pub fn apply_or_dry_run(
             })
             .collect();
 
-        ranges.sort_by(|left, right| right.0.cmp(&left.0));
+        ranges.sort_by_key(|left| std::cmp::Reverse(left.0));
 
         let mut new_source = source.clone();
         for (start, end, replacement, description) in ranges {
@@ -78,10 +78,9 @@ pub fn apply_or_dry_run(
 }
 
 fn byte_offset(source: &str, line: usize, column: usize) -> usize {
-    let mut current_line = 1;
     let mut offset = 0;
 
-    for line_text in source.split_inclusive('\n') {
+    for (current_line, line_text) in (1..).zip(source.split_inclusive('\n')) {
         if current_line == line {
             let col_offset = line_text
                 .chars()
@@ -90,7 +89,6 @@ fn byte_offset(source: &str, line: usize, column: usize) -> usize {
                 .sum::<usize>();
             return offset + col_offset;
         }
-        current_line += 1;
         offset += line_text.len();
     }
 

@@ -22,8 +22,8 @@ struct Run {
     tool: Tool,
     results: Vec<Result>,
     invocations: Vec<Invocation>,
-    #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
-    cargo_cryptolint: Option<RunProperties>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    properties: Option<RunProperties>,
 }
 
 #[derive(Serialize)]
@@ -44,8 +44,8 @@ struct Driver {
     name: &'static str,
     version: &'static str,
     rules: Vec<ReportingDescriptor>,
-    #[serde(rename = "cargoCryptolint", skip_serializing_if = "Option::is_none")]
-    cargo_cryptolint: Option<DriverProperties>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    properties: Option<DriverProperties>,
 }
 
 #[derive(Serialize)]
@@ -232,7 +232,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
                     name: "cargo-cryptolint",
                     version: env!("CARGO_PKG_VERSION"),
                     rules,
-                    cargo_cryptolint: Some(DriverProperties {
+                    properties: Some(DriverProperties {
                         schema_version: SCHEMA_VERSION,
                     }),
                 },
@@ -241,7 +241,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
             invocations: vec![Invocation {
                 execution_successful: true,
             }],
-            cargo_cryptolint: Some(RunProperties {
+            properties: Some(RunProperties {
                 schema_version: SCHEMA_VERSION,
             }),
         }],
