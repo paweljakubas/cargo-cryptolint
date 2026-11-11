@@ -36,6 +36,15 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - AI-assisted remediation: optional `--ai-fix` and `--ai-explain` flags that
   ask a local Ollama or OpenAI-compatible endpoint for suggested fixes and
   explanations, rendered in human, JSON, and SARIF reports.
+- Cryptographic inventory (`--inventory`): enumerate hashes, ciphers, AEADs,
+  signatures, KEMs/KEXs, KDFs, RNGs, and MACs with JSON/CSV/human output and a
+  built-in PQC readiness score.
+- Constant-time / side-channel rule (`secret-lifecycle/constant-time`) that
+  flags `==`, `!=`, `if`, `match`, and comparison methods on secret material.
+- GitHub Actions annotation output (`--format github`) for native PR review
+  integration.
+- Built-in compliance profiles: `default`, `nist-sp-800-131a`, `pqc-ready`,
+  `bsi`, `fips-140-3`, and `cnsa-2.0`.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
 - Built-in policy profiles: `default`, `nist-sp-800-131a`, `pqc-ready`, `bsi`, `fips-140-3`.
 - Parallel file scanning via `rayon`.
@@ -71,6 +80,9 @@ $ cargo run -- --manifest-path tests/fixtures/fixable/Cargo.toml --fix
 $ cargo run -- --manifest-path tests/fixtures/simple/Cargo.toml --debug-files
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-explain
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-fix --format json
+$ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory
+$ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory --format json
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format github
 ```
 
 Generate a starter policy file:
@@ -83,9 +95,9 @@ $ cargo run -- --init
 
 Use `--policy <path>` to load a shared organizational policy, or `--policy
 <profile>` to select a built-in profile (`default`, `nist-sp-800-131a`,
-`pqc-ready`). Policies compose with `extends` and are merged with the project
-`cargo-cryptolint.toml`, so a central security team can publish defaults while
-individual projects add allowlist exceptions.
+`pqc-ready`, `bsi`, `fips-140-3`, `cnsa-2.0`). Policies compose with `extends`
+and are merged with the project `cargo-cryptolint.toml`, so a central security
+team can publish defaults while individual projects add allowlist exceptions.
 
 ```toml
 # my-org-crypto-policy.toml
@@ -318,7 +330,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.6.0.json`](schemas/cargo-cryptolint-report-0.6.0.json).
+[`schemas/cargo-cryptolint-report-0.7.0.json`](schemas/cargo-cryptolint-report-0.7.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers. CSV and JUnit XML output are
 also available for spreadsheet and CI consumption.

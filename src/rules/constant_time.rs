@@ -73,8 +73,7 @@ impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
         let Some(last) = path.segments.last() else {
             return false;
         };
-        let name = last.ident.to_string();
-        self.secret_locals.contains(&name) || is_secret_like(&name)
+        self.secret_locals.contains(&last.ident.to_string())
     }
 
     fn add_local(&mut self, pat: &Pat) {

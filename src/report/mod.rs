@@ -6,4 +6,4 @@ pub mod json;
 pub mod junit;
 pub mod sarif;
 
-pub const SCHEMA_VERSION: &str = "0.6.0";
+pub const SCHEMA_VERSION: &str = "0.7.0";

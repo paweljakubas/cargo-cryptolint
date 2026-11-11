@@ -18,7 +18,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.6.0)
+### Findings summary (v0.7.0)
 
 | Crate   | Files scanned | Deny | Warn | Rule |
 |---------|--------------|------|------|------|
@@ -37,9 +37,9 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 - No `weak-hash/*`, `weak-cipher/*`, `weak-rsa/*`, or `weak-curve/*` findings
   were reported. This matches expectations: `nova-slim` uses modern elliptic
   curves and hash functions.
-- v0.6.0 adds AI-assisted remediation suggestions (`--ai-fix`/`--ai-explain`),
-  field-sensitive secret taint, and heuristic call-site minimization, on top of
-  the v0.5.0 features. Raw counts are unchanged from v0.4.0.
+- v0.7.0 adds cryptographic inventory with PQC scoring, constant-time
+  side-channel detection, GitHub Actions annotations, and a CNSA 2.0 policy
+  profile, on top of the v0.6.0 features. Raw counts are unchanged from v0.4.0.
 
 ### Recommended action
 
@@ -73,7 +73,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.6.0)
+### Findings summary (v0.7.0)
 
 | Crate                        | Files scanned | Deny | Warn | Rule |
 |------------------------------|--------------|------|------|------|
@@ -94,9 +94,9 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
   warning: a generic RNG parameter that is not bounded by `CryptoRng`.
 - No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
   curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
-- v0.6.0 output includes CWE codes, global toggles, import blocklist,
-  cross-function taint analysis, and optional AI fix/explanation fields, but
-  counts remain the same as v0.4.0.
+- v0.7.0 output includes CWE codes, global toggles, import blocklist,
+  cross-function taint analysis, AI fix/explanation fields, cryptographic
+  inventory, and PQC readiness scoring, but counts remain the same as v0.4.0.
 
 ### Recommended action
 
@@ -108,7 +108,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 3. Consider adding an allowlist for test-only RNG usage with a short expiry and
   ticket reference.
 
-## Cross-repo totals (v0.6.0)
+## Cross-repo totals (v0.7.0)
 
 | Repository | Deny | Warn | Rules |
 |------------|------|------|-------|
