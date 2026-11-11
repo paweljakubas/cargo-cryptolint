@@ -82,6 +82,7 @@ struct CatalogEntry {
 /// or `sha2::Sha256::new`). A marker is considered a match when it appears as a
 /// whole path segment, case-sensitive.
 const CATALOG: &[CatalogEntry] = &[
+    // Hashes
     CatalogEntry {
         family: PrimitiveFamily::Hash,
         name: "MD5",
@@ -109,14 +110,45 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Hash,
+        name: "SHA-3-256",
+        markers: &["Sha3_256", "sha3_256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-3-384",
+        markers: &["Sha3_384", "sha3_384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-3-512",
+        markers: &["Sha3_512", "sha3_512"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHAKE128",
+        markers: &["Shake128", "shake128"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHAKE256",
+        markers: &["Shake256", "shake256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
         name: "BLAKE2b",
         markers: &["Blake2b", "blake2b"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "BLAKE2s",
+        markers: &["Blake2s", "blake2s"],
     },
     CatalogEntry {
         family: PrimitiveFamily::Hash,
         name: "BLAKE3",
         markers: &["Blake3", "blake3"],
     },
+    // Authenticated encryption
     CatalogEntry {
         family: PrimitiveFamily::Aead,
         name: "AES-128-GCM",
@@ -129,9 +161,61 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Aead,
+        name: "AES-128-CCM",
+        markers: &["Aes128Ccm", "aes_128_ccm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-256-CCM",
+        markers: &["Aes256Ccm", "aes_256_ccm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
         name: "ChaCha20Poly1305",
         markers: &["ChaCha20Poly1305", "chacha20poly1305"],
     },
+    // Unauthenticated block-cipher modes
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "DES",
+        markers: &["Des", "des", "TripleDes", "triple_des", "Tdes", "tdes"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "RC4",
+        markers: &["Rc4", "rc4"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-128-CBC",
+        markers: &["Aes128Cbc", "aes_128_cbc"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-256-CBC",
+        markers: &["Aes256Cbc", "aes_256_cbc"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-128-CTR",
+        markers: &["Aes128Ctr", "aes_128_ctr"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-256-CTR",
+        markers: &["Aes256Ctr", "aes_256_ctr"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-128-ECB",
+        markers: &["Aes128Ecb", "aes_128_ecb"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-256-ECB",
+        markers: &["Aes256Ecb", "aes_256_ecb"],
+    },
+    // Signatures
     CatalogEntry {
         family: PrimitiveFamily::Signature,
         name: "Ed25519",
@@ -139,9 +223,40 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Signature,
+        name: "Ed448",
+        markers: &["Ed448", "ed448"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
         name: "ECDSA",
         markers: &["Ecdsa", "ecdsa"],
     },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "ECDSA P-256",
+        markers: &["P256", "p256", "NistP256", "nist_p256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "ECDSA P-384",
+        markers: &["P384", "p384", "NistP384", "nist_p384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "secp256k1",
+        markers: &["Secp256k1", "secp256k1", "K256", "k256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "BLS12-381",
+        markers: &["Bls12_381", "bls12_381", "Bls12381", "bls12381"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "ML-DSA",
+        markers: &["MlDsa", "ml_dsa", "MlDsa44", "MlDsa65", "MlDsa87"],
+    },
+    // Key encapsulation / key exchange
     CatalogEntry {
         family: PrimitiveFamily::KemKex,
         name: "X25519",
@@ -152,6 +267,22 @@ const CATALOG: &[CatalogEntry] = &[
         name: "X448",
         markers: &["X448", "x448"],
     },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "ECDH P-256",
+        markers: &["EcDhP256", "ecdh_p256", "P256", "p256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "ECDH P-384",
+        markers: &["EcDhP384", "ecdh_p384", "P384", "p384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "ML-KEM",
+        markers: &["MlKem", "ml_kem", "MlKem512", "MlKem768", "MlKem1024"],
+    },
+    // Key derivation
     CatalogEntry {
         family: PrimitiveFamily::Kdf,
         name: "HKDF",
@@ -172,6 +303,7 @@ const CATALOG: &[CatalogEntry] = &[
         name: "scrypt",
         markers: &["Scrypt", "scrypt"],
     },
+    // Random number generation
     CatalogEntry {
         family: PrimitiveFamily::Rng,
         name: "OsRng",
@@ -182,6 +314,7 @@ const CATALOG: &[CatalogEntry] = &[
         name: "ThreadRng",
         markers: &["ThreadRng", "thread_rng"],
     },
+    // Message authentication
     CatalogEntry {
         family: PrimitiveFamily::Mac,
         name: "HMAC",

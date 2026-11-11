@@ -100,6 +100,11 @@ impl Catalog {
             "nist-sp-800-131a" => Some(nist_sp_800_131a()),
             "bsi" => Some(bsi()),
             "cnsa-2.0" => Some(cnsa_2_0()),
+            "anssi" => Some(anssi()),
+            "sogis" => Some(sogis()),
+            "pci-dss-v4" => Some(pci_dss_v4()),
+            "enisa-2024" => Some(enisa_2024()),
+            "mozilla-modern" => Some(mozilla_modern()),
             _ => None,
         }
     }
@@ -166,13 +171,27 @@ impl Catalog {
 pub const DEFAULT_AUTHORITY: &str = "nist-sp-800-131a";
 
 /// List of built-in authorities.
-pub const BUILT_IN_AUTHORITIES: &[&str] = &["nist-sp-800-131a", "bsi", "cnsa-2.0"];
+pub const BUILT_IN_AUTHORITIES: &[&str] = &[
+    "nist-sp-800-131a",
+    "bsi",
+    "cnsa-2.0",
+    "anssi",
+    "sogis",
+    "pci-dss-v4",
+    "enisa-2024",
+    "mozilla-modern",
+];
 
 /// Human-readable descriptions of built-in authorities.
 pub const BUILT_IN_DESCRIPTIONS: &[(&str, &str)] = &[
     ("nist-sp-800-131a", "NIST SP 800-131A Rev. 2 (default)"),
     ("bsi", "BSI technical guidelines (TR-02102)"),
     ("cnsa-2.0", "NSA CNSA 2.0 suite"),
+    ("anssi", "French ANSSI cryptographic guidelines"),
+    ("sogis", "SOGIS Agreed Cryptographic Mechanisms (eIDAS)"),
+    ("pci-dss-v4", "PCI DSS v4.0 cryptographic requirements"),
+    ("enisa-2024", "ENISA 2024 recommendations"),
+    ("mozilla-modern", "Mozilla SSL Configuration (modern)"),
 ];
 
 #[derive(Debug, Deserialize)]
@@ -193,415 +212,890 @@ struct CatalogFileEntry {
     note: String,
 }
 
-fn nist_sp_800_131a() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
+type CatalogRec = (
+    PrimitiveFamily,
+    &'static str,
+    Approval,
+    Option<&'static str>,
+    &'static str,
+);
 
-    recs.insert(
-        (PrimitiveFamily::Hash, "MD5".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("SHA-256"),
-            "MD5 is disallowed under NIST SP 800-131A.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("SHA-256"),
-            "SHA-1 is disallowed for digital signature generation under NIST SP 800-131A.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-256 is approved by NIST."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-384 is approved by NIST."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-512 is approved by NIST."),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Cipher, "DES".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "DES is deprecated and disallowed by NIST.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Cipher, "RC4".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "RC4 is prohibited by RFC 7465 and NIST.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
-        Recommendation::new(Approval::Approved, None, "AES-128-GCM is approved by NIST."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
-        Recommendation::new(Approval::Approved, None, "AES-256-GCM is approved by NIST."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "ChaCha20-Poly1305 is approved for TLS and general use by NIST.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "Ed25519 is approved in FIPS 186-5.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "ECDSA is approved on NIST curves.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X25519".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "X25519 is approved in NIST SP 800-186.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X448".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "X448 is approved in NIST SP 800-186.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Kdf, "HKDF".to_string()),
-        Recommendation::new(Approval::Approved, None, "HKDF is approved by NIST."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Kdf, "PBKDF2".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
-            Some("Argon2"),
-            "PBKDF2 is acceptable but memory-hard KDFs are preferred.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Kdf, "Argon2".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "Argon2 is a recommended memory-hard KDF.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Kdf, "scrypt".to_string()),
-        Recommendation::new(Approval::Approved, None, "scrypt is a memory-hard KDF."),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Rng, "OsRng".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "OsRng is suitable for cryptographic use.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("OsRng"),
-            "ThreadRng is not approved for key generation or other high-assurance uses.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Mac, "HMAC".to_string()),
-        Recommendation::new(Approval::Approved, None, "HMAC is approved by NIST."),
-    );
-
-    Catalog {
-        authority: "nist-sp-800-131a".to_string(),
-        recommendations: recs,
+fn build_catalog(authority: &'static str, recs: &[CatalogRec]) -> Catalog {
+    let mut recommendations = HashMap::new();
+    for (family, name, approval, replacement, note) in recs {
+        recommendations.insert(
+            (*family, name.to_string()),
+            Recommendation::new(*approval, *replacement, note),
+        );
     }
+    Catalog {
+        authority: authority.to_string(),
+        recommendations,
+    }
+}
+
+const HASH_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Hash,
+        "MD5",
+        Approval::Forbidden,
+        Some("SHA-256"),
+        "MD5 is cryptographically broken and disallowed.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-1",
+        Approval::Forbidden,
+        Some("SHA-256"),
+        "SHA-1 is deprecated for digital signatures and collision-prone.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-256",
+        Approval::Approved,
+        None,
+        "SHA-256 is widely approved.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-384",
+        Approval::Approved,
+        None,
+        "SHA-384 is widely approved.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-512",
+        Approval::Approved,
+        None,
+        "SHA-512 is widely approved.",
+    ),
+];
+
+const SHA3_SHAKE: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Hash,
+        "SHA-3-256",
+        Approval::Approved,
+        None,
+        "SHA-3-256 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-3-384",
+        Approval::Approved,
+        None,
+        "SHA-3-384 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-3-512",
+        Approval::Approved,
+        None,
+        "SHA-3-512 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHAKE128",
+        Approval::Approved,
+        None,
+        "SHAKE128 is a NIST-approved extendable-output function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHAKE256",
+        Approval::Approved,
+        None,
+        "SHAKE256 is a NIST-approved extendable-output function.",
+    ),
+];
+
+const BLAKE_FAMILY: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE2b",
+        Approval::Approved,
+        None,
+        "BLAKE2b is considered secure and widely used.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE2s",
+        Approval::Approved,
+        None,
+        "BLAKE2s is considered secure and widely used.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE3",
+        Approval::Approved,
+        None,
+        "BLAKE3 is considered secure and widely used.",
+    ),
+];
+
+const CIPHER_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Cipher,
+        "DES",
+        Approval::Forbidden,
+        Some("AES-256-GCM"),
+        "DES has an effective 56-bit key and is deprecated.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "RC4",
+        Approval::Forbidden,
+        Some("AES-256-GCM"),
+        "RC4 is prohibited by RFC 7465.",
+    ),
+];
+
+const AES_MODES_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Aead,
+        "AES-128-GCM",
+        Approval::Approved,
+        None,
+        "AES-128-GCM is an approved AEAD.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-256-GCM",
+        Approval::Approved,
+        None,
+        "AES-256-GCM is an approved AEAD.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-128-CCM",
+        Approval::Approved,
+        None,
+        "AES-128-CCM is an approved AEAD for constrained environments.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-256-CCM",
+        Approval::Approved,
+        None,
+        "AES-256-CCM is an approved AEAD for constrained environments.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "ChaCha20Poly1305",
+        Approval::Approved,
+        None,
+        "ChaCha20-Poly1305 is an approved AEAD.",
+    ),
+];
+
+const CBC_CTR_ECB: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Cipher,
+        "AES-128-CBC",
+        Approval::Legacy,
+        Some("AES-256-GCM"),
+        "AES-CBC provides confidentiality but no authentication; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-256-CBC",
+        Approval::Legacy,
+        Some("AES-256-GCM"),
+        "AES-CBC provides confidentiality but no authentication; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-128-CTR",
+        Approval::Transitional,
+        Some("AES-256-GCM"),
+        "AES-CTR requires careful nonce handling; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-256-CTR",
+        Approval::Transitional,
+        Some("AES-256-GCM"),
+        "AES-CTR requires careful nonce handling; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-128-ECB",
+        Approval::Forbidden,
+        Some("AES-256-GCM"),
+        "AES-ECB leaks plaintext patterns and should never be used.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-256-ECB",
+        Approval::Forbidden,
+        Some("AES-256-GCM"),
+        "AES-ECB leaks plaintext patterns and should never be used.",
+    ),
+];
+
+const SIGNATURE_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Signature,
+        "Ed25519",
+        Approval::Approved,
+        None,
+        "Ed25519 is approved for digital signatures.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "Ed448",
+        Approval::Approved,
+        None,
+        "Ed448 is approved for digital signatures.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "ECDSA",
+        Approval::Approved,
+        None,
+        "ECDSA is approved on standard curves.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "ECDSA P-256",
+        Approval::Approved,
+        None,
+        "ECDSA on P-256 is approved.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "ECDSA P-384",
+        Approval::Approved,
+        None,
+        "ECDSA on P-384 is approved.",
+    ),
+];
+
+const KEM_KEX_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::KemKex,
+        "X25519",
+        Approval::Approved,
+        None,
+        "X25519 is approved for key exchange.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "X448",
+        Approval::Approved,
+        None,
+        "X448 is approved for key exchange.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "ECDH P-256",
+        Approval::Approved,
+        None,
+        "ECDH on P-256 is approved.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "ECDH P-384",
+        Approval::Approved,
+        None,
+        "ECDH on P-384 is approved.",
+    ),
+];
+
+const KDF_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Kdf,
+        "HKDF",
+        Approval::Approved,
+        None,
+        "HKDF is approved for key derivation.",
+    ),
+    (
+        PrimitiveFamily::Kdf,
+        "PBKDF2",
+        Approval::Transitional,
+        Some("Argon2id"),
+        "PBKDF2 is acceptable with high iteration counts, but memory-hard KDFs are preferred.",
+    ),
+    (
+        PrimitiveFamily::Kdf,
+        "Argon2",
+        Approval::Approved,
+        None,
+        "Argon2 (prefer Argon2id) is a recommended memory-hard KDF.",
+    ),
+    (
+        PrimitiveFamily::Kdf,
+        "scrypt",
+        Approval::Approved,
+        None,
+        "scrypt is a memory-hard KDF.",
+    ),
+];
+
+const RNG_COMMON: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Rng,
+        "OsRng",
+        Approval::Approved,
+        None,
+        "OsRng is suitable for cryptographic use.",
+    ),
+    (
+        PrimitiveFamily::Rng,
+        "ThreadRng",
+        Approval::Forbidden,
+        Some("OsRng"),
+        "ThreadRng is not approved for key generation or other high-assurance uses.",
+    ),
+];
+
+const MAC_COMMON: &[CatalogRec] = &[(
+    PrimitiveFamily::Mac,
+    "HMAC",
+    Approval::Approved,
+    None,
+    "HMAC is approved for message authentication.",
+)];
+
+const PQC: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Signature,
+        "ML-DSA",
+        Approval::Approved,
+        None,
+        "ML-DSA is the NIST-approved post-quantum signature algorithm.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "ML-KEM",
+        Approval::Approved,
+        None,
+        "ML-KEM is the NIST-approved post-quantum key-encapsulation mechanism.",
+    ),
+];
+
+const SECP256K1_BLS: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Signature,
+        "secp256k1",
+        Approval::Transitional,
+        Some("ECDSA P-256/P-384 or ML-DSA"),
+        "secp256k1 is not a NIST/BSI curve; use only for protocol compatibility.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "BLS12-381",
+        Approval::Transitional,
+        Some("ML-DSA or ECDSA P-384"),
+        "BLS12-381 is a pairing-friendly curve; ensure it meets your compliance target.",
+    ),
+];
+
+fn nist_sp_800_131a() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("nist-sp-800-131a", &recs)
 }
 
 fn bsi() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
-
-    recs.insert(
-        (PrimitiveFamily::Hash, "MD5".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("SHA-256"),
-            "MD5 is not permitted by BSI.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("SHA-256"),
-            "SHA-1 is not permitted by BSI.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-256 is approved by BSI."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-384 is approved by BSI."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512".to_string()),
-        Recommendation::new(Approval::Approved, None, "SHA-512 is approved by BSI."),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Cipher, "DES".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "DES is not permitted by BSI.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Cipher, "RC4".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "RC4 is not permitted by BSI.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "AES-128-GCM is approved by BSI for most use cases.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
-        Recommendation::new(Approval::Approved, None, "AES-256-GCM is approved by BSI."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "ChaCha20-Poly1305 is approved by BSI.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519".to_string()),
-        Recommendation::new(Approval::Approved, None, "Ed25519 is approved by BSI."),
-    );
-    recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "ECDSA on approved curves is permitted by BSI.",
-        ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X25519".to_string()),
-        Recommendation::new(Approval::Approved, None, "X25519 is approved by BSI."),
-    );
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X448".to_string()),
-        Recommendation::new(Approval::Approved, None, "X448 is approved by BSI."),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Rng, "OsRng".to_string()),
-        Recommendation::new(
-            Approval::Approved,
-            None,
-            "OsRng is suitable for cryptographic use.",
-        ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
-        Recommendation::new(
-            Approval::Forbidden,
-            Some("OsRng"),
-            "ThreadRng is not suitable for key generation under BSI guidance.",
-        ),
-    );
-
-    Catalog {
-        authority: "bsi".to_string(),
-        recommendations: recs,
-    }
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("bsi", &recs)
 }
 
 fn cnsa_2_0() -> Catalog {
-    let mut recs: HashMap<(PrimitiveFamily, String), Recommendation> = HashMap::new();
-
-    recs.insert(
-        (PrimitiveFamily::Hash, "MD5".to_string()),
-        Recommendation::new(
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Hash,
+            "MD5",
             Approval::Forbidden,
             Some("SHA-384"),
             "MD5 is not permitted under CNSA 2.0.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-1".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-1",
             Approval::Forbidden,
             Some("SHA-384"),
             "SHA-1 is not permitted under CNSA 2.0.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-256".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-256",
             Approval::Transitional,
             Some("SHA-384"),
             "CNSA 2.0 prefers SHA-384 or SHA-512.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-384".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-384",
             Approval::Approved,
             None,
             "SHA-384 is a CNSA 2.0 approved hash.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Hash, "SHA-512".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-512",
             Approval::Approved,
             None,
             "SHA-512 is a CNSA 2.0 approved hash.",
         ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Cipher, "DES".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-256",
             Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "DES is not permitted under CNSA 2.0.",
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Cipher, "RC4".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-384",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-512",
+            Approval::Transitional,
+            Some("SHA-512"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHAKE128",
             Approval::Forbidden,
-            Some("AES-256-GCM"),
-            "RC4 is not permitted under CNSA 2.0.",
+            Some("SHAKE256"),
+            "CNSA 2.0 prefers SHA-512 or SHAKE256 for XOF output.",
         ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-128-GCM".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Hash,
+            "SHAKE256",
+            Approval::Transitional,
+            Some("SHA-512"),
+            "CNSA 2.0 prefers SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE2b",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE2s",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE3",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+    ]);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Aead,
+            "AES-128-GCM",
             Approval::Transitional,
             Some("AES-256-GCM"),
             "CNSA 2.0 requires AES-256.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "AES-256-GCM".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Aead,
+            "AES-256-GCM",
             Approval::Approved,
             None,
             "AES-256-GCM is the CNSA 2.0 approved AEAD.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Aead, "ChaCha20Poly1305".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
+        (
+            PrimitiveFamily::Aead,
+            "AES-128-CCM",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-256-CCM",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "ChaCha20Poly1305",
+            Approval::Forbidden,
             Some("AES-256-GCM"),
             "CNSA 2.0 specifies AES-256-GCM.",
         ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Signature, "Ed25519".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
-            Some("ECDSA P-384 or ML-DSA"),
-            "CNSA 2.0 prefers ECDSA P-384 or the NIST PQC signature standard ML-DSA.",
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CBC",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Signature, "ECDSA".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
-            Some("ECDSA P-384 or ML-DSA"),
-            "CNSA 2.0 requires P-384 or ML-DSA.",
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CBC",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
         ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X25519".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
-            Some("ECDH P-384 or ML-KEM"),
-            "CNSA 2.0 prefers ECDH P-384 or the NIST PQC KEM ML-KEM.",
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CTR",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::KemKex, "X448".to_string()),
-        Recommendation::new(
-            Approval::Transitional,
-            Some("ECDH P-384 or ML-KEM"),
-            "CNSA 2.0 prefers ECDH P-384 or ML-KEM.",
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CTR",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
         ),
-    );
-
-    recs.insert(
-        (PrimitiveFamily::Rng, "OsRng".to_string()),
-        Recommendation::new(
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Signature,
+            "Ed25519",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "Ed448",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA P-256",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA P-384",
+            Approval::Transitional,
+            Some("ML-DSA"),
+            "CNSA 2.0 accepts ECDSA P-384 during transition, but prefers ML-DSA.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "secp256k1",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "BLS12-381",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ML-DSA",
             Approval::Approved,
             None,
-            "OsRng is suitable for cryptographic use.",
+            "ML-DSA is the CNSA 2.0 approved post-quantum signature algorithm.",
         ),
-    );
-    recs.insert(
-        (PrimitiveFamily::Rng, "ThreadRng".to_string()),
-        Recommendation::new(
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::KemKex,
+            "X25519",
             Approval::Forbidden,
-            Some("OsRng"),
-            "ThreadRng is not permitted for key generation under CNSA 2.0.",
+            Some("ML-KEM"),
+            "CNSA 2.0 requires ML-KEM for key establishment.",
         ),
-    );
+        (
+            PrimitiveFamily::KemKex,
+            "X448",
+            Approval::Forbidden,
+            Some("ML-KEM"),
+            "CNSA 2.0 requires ML-KEM for key establishment.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ECDH P-256",
+            Approval::Forbidden,
+            Some("ML-KEM"),
+            "CNSA 2.0 requires ML-KEM for key establishment.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ECDH P-384",
+            Approval::Transitional,
+            Some("ML-KEM"),
+            "CNSA 2.0 accepts ECDH P-384 during transition, but prefers ML-KEM.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ML-KEM",
+            Approval::Approved,
+            None,
+            "ML-KEM is the CNSA 2.0 approved post-quantum KEM.",
+        ),
+    ]);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    build_catalog("cnsa-2.0", &recs)
+}
 
-    Catalog {
-        authority: "cnsa-2.0".to_string(),
-        recommendations: recs,
-    }
+fn anssi() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("anssi", &recs)
+}
+
+fn sogis() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("sogis", &recs)
+}
+
+fn pci_dss_v4() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CBC",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CBC is allowed by PCI DSS but an AEAD is preferred.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CBC",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CBC is allowed by PCI DSS but an AEAD is preferred.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CTR",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CTR is allowed by PCI DSS but an AEAD is preferred.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CTR",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CTR is allowed by PCI DSS but an AEAD is preferred.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "AES-ECB is not allowed by PCI DSS.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "AES-ECB is not allowed by PCI DSS.",
+        ),
+    ]);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("pci-dss-v4", &recs)
+}
+
+fn enisa_2024() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Signature,
+            "secp256k1",
+            Approval::Transitional,
+            Some("ECDSA P-256/P-384 or ML-DSA"),
+            "secp256k1 is acceptable for blockchain interoperability; plan PQC migration.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "BLS12-381",
+            Approval::Approved,
+            None,
+            "BLS12-381 is approved for pairing-based signatures in ENISA 2024 guidance.",
+        ),
+    ]);
+    build_catalog("enisa-2024", &recs)
+}
+
+fn mozilla_modern() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CBC",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids CBC mode.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CBC",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids CBC mode.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CTR",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids non-authenticated modes.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CTR",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids non-authenticated modes.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids ECB mode.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Mozilla modern configuration forbids ECB mode.",
+        ),
+    ]);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    build_catalog("mozilla-modern", &recs)
 }
 
 #[cfg(test)]
@@ -689,5 +1183,35 @@ note = "do not use"
         let rec = catalog.recommend(PrimitiveFamily::Hash, "SuperHash");
         assert_eq!(rec.approval, Approval::Forbidden);
         assert_eq!(rec.replacement.as_deref(), Some("SHA-384"));
+    }
+
+    #[test]
+    fn all_built_in_authorities_load() {
+        for authority in BUILT_IN_AUTHORITIES {
+            let catalog = Catalog::builtin(authority).unwrap();
+            assert_eq!(&catalog.authority, *authority);
+        }
+    }
+
+    #[test]
+    fn cnsa_forbids_ed25519() {
+        let catalog = Catalog::builtin("cnsa-2.0").unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "Ed25519")
+                .approval,
+            Approval::Forbidden
+        );
+    }
+
+    #[test]
+    fn mozilla_modern_forbids_aes_cbc() {
+        let catalog = Catalog::builtin("mozilla-modern").unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Cipher, "AES-256-CBC")
+                .approval,
+            Approval::Forbidden
+        );
     }
 }
