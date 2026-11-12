@@ -336,6 +336,10 @@ $ cargo cryptolint --ai-fix --format json
 Suggestions appear as `ai_fix` and `ai_explanation` in JSON/SARIF and as
 `ai-fix`/`ai-explanation` lines in human output.
 
+HTTP requests retry automatically on transport or 5xx errors, and responses
+without a code block or explanation are rejected so the fallback provider (if
+configured) can take over.
+
 ## Installation
 
 From crates.io (once published):

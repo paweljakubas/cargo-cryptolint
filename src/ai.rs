@@ -268,7 +268,14 @@ impl AiProvider for HttpAiProvider {
             .map(|choice| choice.message.content)
             .unwrap_or_default();
 
-        Ok(parse_suggestion(&content))
+        let suggestion = parse_suggestion(&content);
+        if suggestion.fix.is_none() && suggestion.explanation.is_none() {
+            return Err(anyhow::anyhow!(
+                "AI response did not contain a usable suggestion"
+            ));
+        }
+
+        Ok(suggestion)
     }
 }
 
@@ -307,20 +314,46 @@ fn post_chat(
     api_key: Option<&str>,
     timeout: u64,
 ) -> anyhow::Result<ChatResponse> {
+    const MAX_RETRIES: u32 = 3;
+
     let url = format!("{base_url}/chat/completions");
     let body = serde_json::to_string(request)?;
 
-    let mut req = ureq::post(&url)
-        .timeout(std::time::Duration::from_secs(timeout))
-        .set("Content-Type", "application/json");
+    let mut last_error = None;
 
-    if let Some(key) = api_key {
-        req = req.set("Authorization", &format!("Bearer {key}"));
+    for attempt in 0..MAX_RETRIES {
+        let mut req = ureq::post(&url)
+            .timeout(std::time::Duration::from_secs(timeout))
+            .set("Content-Type", "application/json");
+
+        if let Some(key) = api_key {
+            req = req.set("Authorization", &format!("Bearer {key}"));
+        }
+
+        match req.send_string(&body) {
+            Ok(response) => {
+                let text = response.into_string()?;
+                return Ok(serde_json::from_str(&text)?);
+            }
+            Err(ureq::Error::Status(code, response)) => {
+                let message = response
+                    .into_string()
+                    .unwrap_or_else(|_| format!("HTTP {code}"));
+                if code >= 500 {
+                    last_error = Some(anyhow::anyhow!("server error {code}: {message}"));
+                    std::thread::sleep(std::time::Duration::from_secs(1 << attempt));
+                } else {
+                    return Err(anyhow::anyhow!("HTTP {code}: {message}"));
+                }
+            }
+            Err(ureq::Error::Transport(error)) => {
+                last_error = Some(anyhow::anyhow!("transport error: {error}"));
+                std::thread::sleep(std::time::Duration::from_secs(1 << attempt));
+            }
+        }
     }
 
-    let response = req.send_string(&body)?;
-    let text = response.into_string()?;
-    Ok(serde_json::from_str(&text)?)
+    Err(last_error.unwrap_or_else(|| anyhow::anyhow!("failed to contact AI provider")))
 }
 
 fn build_prompt(context: &FindingContext<'_>) -> String {
