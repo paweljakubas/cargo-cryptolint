@@ -5,6 +5,7 @@ use crate::context::FileContext;
 use crate::finding::{Confidence, Finding, Fix, Location, Severity};
 use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::Rule;
+use crate::rules::bip39_words::BIP39_ENGLISH;
 
 pub static HARDCODED_SECRET: CredentialScanner = CredentialScanner;
 
@@ -49,6 +50,37 @@ impl Rule for CredentialScanner {
                 emit(context, findings, mat.start(), mat.end(), &pattern.message);
             }
         }
+
+        detect_bip39_seed_phrases(context, findings);
+    }
+}
+
+fn detect_bip39_seed_phrases(context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+    // Seed phrases are usually assigned to variables named seed/mnemonic/recovery.
+    let Ok(seed_re) = Regex::new(r#"(?i)(seed|mnemonic|recovery)\s*[:=]\s*["']([^"']{20,})["']"#)
+    else {
+        return;
+    };
+
+    for cap in seed_re.captures_iter(context.source) {
+        let Some(value) = cap.get(2) else {
+            continue;
+        };
+        let phrase = value.as_str();
+        let bip39_words = phrase
+            .split_whitespace()
+            .map(|word| word.to_lowercase())
+            .filter(|word| BIP39_ENGLISH.binary_search(&word.as_str()).is_ok())
+            .count();
+        if bip39_words >= 12 {
+            emit(
+                context,
+                findings,
+                value.start(),
+                value.end(),
+                "Possible hardcoded BIP-39 seed phrase",
+            );
+        }
     }
 }
 
@@ -84,6 +116,34 @@ fn default_patterns() -> Vec<RegexPattern> {
             regex: r"gh[pousr]_[A-Za-z0-9_]{36,}".to_string(),
             message: "Possible hardcoded GitHub token".to_string(),
         },
+        RegexPattern {
+            regex: r#"(?i)aws_secret_access_key\s*[:=]\s*["']([A-Za-z0-9/+=]{40})["']"#.to_string(),
+            message: "Possible hardcoded AWS secret access key".to_string(),
+        },
+        RegexPattern {
+            regex: r"(?s)-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----.*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----".to_string(),
+            message: "Possible hardcoded PEM private key".to_string(),
+        },
+        RegexPattern {
+            regex: r"eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*".to_string(),
+            message: "Possible hardcoded JWT".to_string(),
+        },
+        RegexPattern {
+            regex: r"(?i)sk_(live|test)_[0-9a-zA-Z]{24,}".to_string(),
+            message: "Possible hardcoded Stripe secret key".to_string(),
+        },
+        RegexPattern {
+            regex: r"xox[baprs]-[0-9]{10,13}-[0-9]{10,13}[a-zA-Z0-9-]*".to_string(),
+            message: "Possible hardcoded Slack token".to_string(),
+        },
+        RegexPattern {
+            regex: r#"(?i)(private_key|privkey|secret_key)\s*[:=]\s*["']([^"']+)["']"#.to_string(),
+            message: "Possible hardcoded private/secret key".to_string(),
+        },
+        RegexPattern {
+            regex: r#"(?i)(seed|mnemonic|recovery)\s*[:=]\s*["']([^"']{20,})["']"#.to_string(),
+            message: "Possible hardcoded seed phrase".to_string(),
+        },
     ]
 }
 
@@ -95,10 +155,12 @@ fn configured_patterns(context: &FileContext<'_>) -> Vec<RegexPattern> {
 }
 
 fn secret_value(snippet: &str) -> &str {
-    if let Some(start) = snippet.find('"') {
-        let after = &snippet[start + 1..];
-        if let Some(end) = after.find('"') {
-            return &after[..end];
+    for quote in ['"', '\''] {
+        if let Some(start) = snippet.find(quote) {
+            let after = &snippet[start + 1..];
+            if let Some(end) = after.find(quote) {
+                return &after[..end];
+            }
         }
     }
     snippet

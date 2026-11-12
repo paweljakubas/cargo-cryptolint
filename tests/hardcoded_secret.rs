@@ -41,6 +41,32 @@ fn detects_hardcoded_secrets() {
         messages.iter().any(|m| m.contains("AWS")),
         "should flag AWS key: {messages:?}"
     );
+    assert!(
+        messages.iter().any(|m| m.contains("PEM")),
+        "should flag PEM private key: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("JWT")),
+        "should flag JWT: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("Stripe")),
+        "should flag Stripe key: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("Slack")),
+        "should flag Slack token: {messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("private") && m.contains("key")),
+        "should flag private key: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("seed phrase")),
+        "should flag BIP-39 seed phrase: {messages:?}"
+    );
 
     assert!(
         !messages.iter().any(|m| m.contains("public description")),

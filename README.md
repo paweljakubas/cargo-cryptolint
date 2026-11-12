@@ -51,6 +51,9 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   disallowed, legacy, and transitional primitives using the configured authority.
 - Supply-chain audit rules (`supply-chain/*`) that scan `Cargo.lock` for
   vulnerable, deprecated, and unmaintained cryptographic dependencies.
+- Expanded hardcoded-secret detection: API keys, passwords, tokens, AWS/GitHub/
+  Slack/Stripe credentials, PEM private keys, JWTs, hex private keys, and BIP-39
+  seed phrases, with optional entropy filtering.
 - Built-in compliance profiles: `default`, `nist-sp-800-131a`, `pqc-ready`,
   `bsi`, `fips-140-3`, and `cnsa-2.0`.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.

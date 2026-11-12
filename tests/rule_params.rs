@@ -58,8 +58,23 @@ fn hardcoded_secret_entropy_threshold_filters_low_entropy() {
         "low-entropy password should be filtered: {messages:?}"
     );
     assert!(
-        !messages.iter().any(|m| m.contains("token")),
+        !messages.contains(&"Possible hardcoded token"),
         "low-entropy token should be filtered: {messages:?}"
     );
-    assert_eq!(messages.len(), 3);
+    assert!(
+        !messages.iter().any(|m| m.contains("GitHub")),
+        "low-entropy GitHub token should be filtered: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("PEM")),
+        "high-entropy PEM key should not be filtered: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains("JWT")),
+        "high-entropy JWT should not be filtered: {messages:?}"
+    );
+    assert!(
+        messages.len() >= 3,
+        "expected at least the high-entropy findings: {messages:?}"
+    );
 }

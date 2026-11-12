@@ -140,6 +140,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     }
 }
 
+pub mod bip39_words;
 pub mod catalog_policy;
 pub mod constant_time;
 pub mod ffi_crypto;
