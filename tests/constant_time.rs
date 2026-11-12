@@ -33,6 +33,20 @@ fn detects_non_constant_time_operations_on_secrets() {
         messages.iter().any(|m| m.contains("match on secret")),
         "should flag match on secret: {messages:?}"
     );
+    assert!(
+        messages.iter().any(|m| m.contains("< comparison")),
+        "should flag < ordering comparison on secrets: {messages:?}"
+    );
+    assert!(
+        messages
+            .iter()
+            .any(|m| m.contains("assert_eq! macro compares secrets")),
+        "should flag assert_eq! macro on secrets: {messages:?}"
+    );
+    assert!(
+        messages.iter().any(|m| m.contains(".clamp() on secret")),
+        "should flag .clamp() on secrets: {messages:?}"
+    );
 
     let constant_time: Vec<_> = findings
         .iter()
@@ -40,8 +54,8 @@ fn detects_non_constant_time_operations_on_secrets() {
         .collect();
 
     assert!(
-        constant_time.len() >= 3,
-        "expected at least three constant-time findings: {constant_time:?}"
+        constant_time.len() >= 6,
+        "expected at least six constant-time findings: {constant_time:?}"
     );
 }
 

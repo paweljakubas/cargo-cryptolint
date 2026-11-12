@@ -141,6 +141,21 @@ impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
             ..Finding::default()
         });
     }
+
+    fn check_assert_macro(&mut self, mac: &syn::Macro, span: proc_macro2::Span) {
+        let Some(last) = mac.path.segments.last() else {
+            return;
+        };
+
+        let name = last.ident.to_string();
+        if matches!(
+            name.as_str(),
+            "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne"
+        ) && tokens_contain_secret(&mac.tokens, &self.secret_locals)
+        {
+            self.emit(span, &format!("{name}! macro compares secrets"));
+        }
+    }
 }
 
 impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
@@ -203,12 +218,18 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
     }
 
     fn visit_expr_binary(&mut self, node: &'ast syn::ExprBinary) {
-        if matches!(node.op, BinOp::Eq(_) | BinOp::Ne(_))
-            && (self.is_secret_expr(&node.left) || self.is_secret_expr(&node.right))
+        if matches!(
+            node.op,
+            BinOp::Eq(_) | BinOp::Ne(_) | BinOp::Lt(_) | BinOp::Le(_) | BinOp::Gt(_) | BinOp::Ge(_)
+        ) && (self.is_secret_expr(&node.left) || self.is_secret_expr(&node.right))
         {
             let op_label = match node.op {
                 BinOp::Eq(_) => "==",
                 BinOp::Ne(_) => "!=",
+                BinOp::Lt(_) => "<",
+                BinOp::Le(_) => "<=",
+                BinOp::Gt(_) => ">",
+                BinOp::Ge(_) => ">=",
                 _ => "comparison",
             };
             self.emit(node.span(), &format!("{op_label} comparison"));
@@ -233,12 +254,34 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
         if self.is_secret_expr(&node.receiver) {
             let method = node.method.to_string();
-            if matches!(method.as_str(), "eq" | "ne" | "cmp" | "partial_cmp") {
+            if matches!(
+                method.as_str(),
+                "eq" | "ne" | "cmp" | "partial_cmp" | "min" | "max" | "clamp"
+            ) {
                 self.emit(node.span(), &format!(".{method}() on secret"));
             }
         }
         syn::visit::visit_expr_method_call(self, node);
     }
+
+    fn visit_expr_macro(&mut self, node: &'ast syn::ExprMacro) {
+        self.check_assert_macro(&node.mac, node.span());
+        syn::visit::visit_expr_macro(self, node);
+    }
+
+    fn visit_stmt_macro(&mut self, node: &'ast syn::StmtMacro) {
+        self.check_assert_macro(&node.mac, node.span());
+        syn::visit::visit_stmt_macro(self, node);
+    }
+}
+
+fn tokens_contain_secret(
+    tokens: &proc_macro2::TokenStream,
+    secret_locals: &HashSet<String>,
+) -> bool {
+    let text = tokens.to_string();
+    text.split(|character: char| !character.is_alphanumeric() && character != '_')
+        .any(|part| secret_locals.contains(part))
 }
 
 fn is_secret_like(name: &str) -> bool {

@@ -40,7 +40,9 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   signatures, KEMs/KEXs, KDFs, RNGs, and MACs with JSON/CSV/human output and a
   built-in PQC readiness score.
 - Constant-time / side-channel rule (`secret-lifecycle/constant-time`) that
-  flags `==`, `!=`, `if`, `match`, and comparison methods on secret material.
+  flags `==`, `!=`, ordering comparisons, `if`, `match`, `assert_eq!` /
+  `assert_ne!` macros, and comparison methods (`cmp`, `min`, `max`, `clamp`) on
+  secret material.
 - GitHub Actions annotation output (`--format github`) for native PR review
   integration.
 - Recommendation catalog for cryptographic primitives with selectable authorities

@@ -31,3 +31,18 @@ pub fn public_compare(a: u64, b: u64) -> bool {
     // Should NOT flag: non-secret scalar comparison.
     a == b
 }
+
+pub fn ordering_secret(left: SecretKey, right: SecretKey) -> bool {
+    // Should flag: ordering comparison on secret material.
+    left < right
+}
+
+pub fn assert_eq_secret(left: SecretKey, right: SecretKey) {
+    // Should flag: assert macro comparing secrets.
+    assert_eq!(left, right);
+}
+
+pub fn clamp_secret(value: SecretKey) -> SecretKey {
+    // Should flag: clamp on secret material.
+    value.clamp(SecretKey([0u8; 32]), SecretKey([255u8; 32]))
+}
