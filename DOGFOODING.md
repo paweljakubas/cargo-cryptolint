@@ -9,11 +9,11 @@ tool on real code.
 cargo run --quiet -- --no-fail
 ```
 
-### Findings summary (v0.10.0)
+### Findings summary (v0.11.0)
 
 | Files scanned | Deny | Warn | Info | Notable rules |
 |---------------|------|------|------|---------------|
-| 51            | 0    | 35   | 6    | `primitive-misuse/rsa-pkcs1v15` (CR028), `secret-lifecycle/taint-exposure` (CR014), `crypto-catalog/primitive` (CR021), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013) |
+| 51            | 0    | 44   | 6    | `primitive-misuse/rsa-pkcs1v15` (CR028), `secret-lifecycle/taint-exposure` (CR014), `crypto-catalog/primitive` (CR021), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013) |
 
 ### Observations
 
@@ -24,6 +24,8 @@ cargo run --quiet -- --no-fail
   known false-positive patterns in rule code.
 - Memory-hygiene and missing-zeroize findings are expected on secret-like types
   used in the test fixtures.
+- New v0.11.0 `memory-hygiene/static-secret` (CR022) findings appear in the
+  memory-hygiene test fixture and the tutorial example crate.
 
 ### Recommended action
 
@@ -47,7 +49,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.10.0)
+### Findings summary (v0.11.0)
 
 | Crate   | Files scanned | Deny | Warn | Info | Notable rules |
 |---------|--------------|------|------|------|---------------|
@@ -57,10 +59,9 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 ### Observations
 
 - All 41 deny findings are `rand::thread_rng()` calls in the `prover` crate.
-- New v0.10.0 `supply-chain/sbom-metadata` (CR036) warnings appear because the
-  `prover` and `cli` crates do not set `license` or `repository` in their
-  `Cargo.toml` files.
-- Memory-hygiene and taint-exposure findings are unchanged from v0.9.0.
+- `supply-chain/sbom-metadata` (CR036) warnings appear because the `prover` and
+  `cli` crates do not set `license` or `repository` in their `Cargo.toml` files.
+- Memory-hygiene and taint-exposure findings are unchanged from v0.10.0.
 
 ### Recommended action
 
@@ -88,7 +89,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.10.0)
+### Findings summary (v0.11.0)
 
 | Crate                        | Files scanned | Deny | Warn | Info | Notable rules |
 |------------------------------|--------------|------|------|------|---------------|
@@ -105,8 +106,8 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
   the CLI drivers.
 - `trusted-setup` also has one `rng-misuse/missing-cryptorng-bound` (CR008)
   warning: a generic RNG parameter that is not bounded by `CryptoRng`.
-- New v0.10.0 `supply-chain/sbom-metadata` (CR036) warnings appear on all three
-  crates because they lack `license` and `repository` metadata.
+- `supply-chain/sbom-metadata` (CR036) warnings appear on all three crates
+  because they lack `license` and `repository` metadata.
 - No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
   curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
 
@@ -134,14 +135,14 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --inventory --no-fail
 cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cnsa-2.0 --no-fail
 ```
 
-### Findings summary (v0.10.0)
+### Findings summary (v0.11.0)
 
 | Authority                  | Files scanned | Deny | Warn | Info | Notable rules |
 |----------------------------|---------------|------|------|------|---------------|
 | nist-sp-800-131a (default) | 820           | 1    | 47   | 11   | `supply-chain/vulnerable-crypto-crate` (CR033), `secret-lifecycle/*`, `memory-hygiene/*`, `primitive-misuse/static-nonce` (CR030), `pqc/classical-algorithm` (CR017), `crypto-catalog/primitive` (CR021) |
 | cnsa-2.0                   | 820           | 292  | 47   | 1    | `crypto-catalog/primitive` (CR021) flags Ed25519/SHA-256 as forbidden, plus the rules above |
 
-### Inventory summary (v0.10.0)
+### Inventory summary (v0.11.0)
 
 - 460 cryptographic primitives detected:
   - `cipher`: 204 (AES-CBC/CTR/ECB references in Plutus crypto builtins)
@@ -152,8 +153,8 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cns
 
 ### Observations
 
-- New v0.10.0 `supply-chain/vulnerable-crypto-crate` (CR033) reports a deny-level
-  finding for `rustls 0.21.12` (RUSTSEC-2024-0399).
+- `supply-chain/vulnerable-crypto-crate` (CR033) reports a deny-level finding
+  for `rustls 0.21.12` (RUSTSEC-2024-0399).
 - The 47 warnings include:
   - `primitive-misuse/static-nonce` (CR030): 7 static nonce/IV constants in
     Plutus builtin and VRF code.
@@ -185,14 +186,14 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cns
    CNSA 2.0.
 5. Continue monitoring PQC roadmap for Cardano signature schemes.
 
-## Cross-repo totals (v0.10.0)
+## Cross-repo totals (v0.11.0)
 
-| Repository      | Deny | Warn | Info | Key v0.10.0 additions |
+| Repository      | Deny | Warn | Info | Key v0.11.0 additions |
 |-----------------|------|------|------|-----------------------|
-| cargo-cryptolint| 0    | 35   | 6    | Self-scan sanity check |
-| nova-slim       | 41   | 11   | 0    | `supply-chain/sbom-metadata` (CR036) on both crates |
-| bls             | 32   | 5    | 0    | `supply-chain/sbom-metadata` (CR036) on all three crates |
-| amaru           | 1    | 47   | 11   | `supply-chain/vulnerable-crypto-crate` (CR033) for `rustls` |
+| cargo-cryptolint| 0    | 44   | 6    | New `memory-hygiene/static-secret` (CR022) and `secret-lifecycle/missing-zeroize` (CR013) findings from fixtures/tutorial |
+| nova-slim       | 41   | 11   | 0    | No change from v0.10.0 |
+| bls             | 32   | 5    | 0    | No change from v0.10.0 |
+| amaru           | 1    | 47   | 11   | No change from v0.10.0 |
 
 Under `--recommendations cnsa-2.0`, `amaru` rises to **292 deny** findings because
 Ed25519, SHA-256, and secp256k1 are forbidden in that profile.
