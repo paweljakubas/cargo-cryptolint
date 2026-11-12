@@ -44,8 +44,9 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - GitHub Actions annotation output (`--format github`) for native PR review
   integration.
 - Recommendation catalog for cryptographic primitives with selectable authorities
-  (`nist-sp-800-131a` default, `bsi`, `cnsa-2.0`) and support for custom TOML
-  catalogs via `--recommendations-file`.
+  (`nist-sp-800-131a` default, `bsi`, `cnsa-2.0`, `anssi`, `sogis`, `pci-dss-v4`,
+  `enisa-2024`, `mozilla-modern`, `asd`) and support for custom TOML catalogs via
+  `--recommendations-file`.
 - Catalog-driven policy rule (`crypto-catalog/primitive`) that flags
   disallowed, legacy, and transitional primitives using the configured authority.
 - Built-in compliance profiles: `default`, `nist-sp-800-131a`, `pqc-ready`,
@@ -127,7 +128,8 @@ $ cargo cryptolint --policy my-org-crypto-policy.toml
 
 Choose the cryptographic recommendation authority that drives the inventory
 approval column and the `crypto-catalog/primitive` rule. Built-in authorities
-are `nist-sp-800-131a` (default), `bsi`, and `cnsa-2.0`. You can also supply a
+are `nist-sp-800-131a` (default), `bsi`, `cnsa-2.0`, `anssi`, `sogis`,
+`pci-dss-v4`, `enisa-2024`, `mozilla-modern`, and `asd`. You can also supply a
 custom TOML catalog with `--recommendations-file`.
 
 ```toml

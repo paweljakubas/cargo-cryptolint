@@ -105,6 +105,7 @@ impl Catalog {
             "pci-dss-v4" => Some(pci_dss_v4()),
             "enisa-2024" => Some(enisa_2024()),
             "mozilla-modern" => Some(mozilla_modern()),
+            "asd" => Some(asd()),
             _ => None,
         }
     }
@@ -180,6 +181,7 @@ pub const BUILT_IN_AUTHORITIES: &[&str] = &[
     "pci-dss-v4",
     "enisa-2024",
     "mozilla-modern",
+    "asd",
 ];
 
 /// Human-readable descriptions of built-in authorities.
@@ -192,6 +194,10 @@ pub const BUILT_IN_DESCRIPTIONS: &[(&str, &str)] = &[
     ("pci-dss-v4", "PCI DSS v4.0 cryptographic requirements"),
     ("enisa-2024", "ENISA 2024 recommendations"),
     ("mozilla-modern", "Mozilla SSL Configuration (modern)"),
+    (
+        "asd",
+        "Australian Signals Directorate ISM cryptography guidelines",
+    ),
 ];
 
 #[derive(Debug, Deserialize)]
@@ -1089,6 +1095,326 @@ fn mozilla_modern() -> Catalog {
     build_catalog("mozilla-modern", &recs)
 }
 
+fn asd() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Hash,
+            "MD5",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "MD5 is not approved under ASD ISM.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-1",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "SHA-1 is not approved under ASD ISM.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-224",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "SHA-224 will not be approved beyond 2030.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-256",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "SHA-256 will not be approved beyond 2030; prefer SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-384",
+            Approval::Approved,
+            None,
+            "SHA-384 is an ASD-approved SHA-2 algorithm.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-512",
+            Approval::Approved,
+            None,
+            "SHA-512 is an ASD-approved SHA-2 algorithm.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-256",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "SHA-3 is only approved within internal ML-DSA/ML-KEM steps.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-384",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "SHA-3 is only approved within internal ML-DSA/ML-KEM steps.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-512",
+            Approval::Transitional,
+            Some("SHA-512"),
+            "SHA-3 is only approved within internal ML-DSA/ML-KEM steps.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHAKE128",
+            Approval::Transitional,
+            Some("SHAKE256"),
+            "SHAKE128 is only approved within internal ML-DSA/ML-KEM steps.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHAKE256",
+            Approval::Transitional,
+            Some("SHA-512"),
+            "SHAKE256 is only approved within internal ML-DSA/ML-KEM steps.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE2b",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "BLAKE2b is not in the ASD-approved list; use SHA-384/SHA-512 for ASD compliance.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE2s",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "BLAKE2s is not in the ASD-approved list; use SHA-384/SHA-512 for ASD compliance.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "BLAKE3",
+            Approval::Transitional,
+            Some("SHA-384"),
+            "BLAKE3 is not in the ASD-approved list; use SHA-384/SHA-512 for ASD compliance.",
+        ),
+    ]);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Aead,
+            "AES-128-GCM",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-128 will not be approved beyond 2030; prefer AES-256.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-192-GCM",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-192 will not be approved beyond 2030; prefer AES-256.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-256-GCM",
+            Approval::Approved,
+            None,
+            "AES-256-GCM is the preferred ASD AEAD.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-128-CCM",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-128 will not be approved beyond 2030; prefer AES-256.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-256-CCM",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "CCM is approved but AES-256-GCM is preferred.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "ChaCha20Poly1305",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "Only AES is approved for symmetric cryptography under ASD ISM.",
+        ),
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CBC",
+            Approval::Legacy,
+            Some("AES-256-GCM"),
+            "AES-CBC lacks authentication; prefer AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CBC",
+            Approval::Legacy,
+            Some("AES-256-GCM"),
+            "AES-CBC lacks authentication; prefer AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-CTR",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CTR requires careful nonce handling; prefer AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-CTR",
+            Approval::Transitional,
+            Some("AES-256-GCM"),
+            "AES-CTR requires careful nonce handling; prefer AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-128-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "ECB leaks plaintext patterns and is not approved.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-256-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "ECB leaks plaintext patterns and is not approved.",
+        ),
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::Signature,
+            "Ed25519",
+            Approval::Transitional,
+            Some("ML-DSA"),
+            "Ed25519 is not an ASD-listed algorithm; prefer ECDSA P-384 or ML-DSA.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "Ed448",
+            Approval::Transitional,
+            Some("ML-DSA"),
+            "Ed448 is not an ASD-listed algorithm; prefer ECDSA P-384 or ML-DSA.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA",
+            Approval::Transitional,
+            Some("ECDSA P-384"),
+            "Use ECDSA with an ASD-approved curve and key size.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA P-256",
+            Approval::Transitional,
+            Some("ECDSA P-384"),
+            "ECDSA P-256 will not be approved beyond 2030; prefer P-384.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA P-384",
+            Approval::Approved,
+            None,
+            "ECDSA P-384 is the preferred ASD curve.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ECDSA P-521",
+            Approval::Approved,
+            None,
+            "ECDSA P-521 is approved, but P-384 is preferred for interoperability.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "secp256k1",
+            Approval::Transitional,
+            Some("ECDSA P-384 or ML-DSA"),
+            "secp256k1 is not a NIST curve approved by ASD.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "BLS12-381",
+            Approval::Transitional,
+            Some("ML-DSA"),
+            "BLS12-381 is not listed in ASD ISM; plan PQC migration.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "ML-DSA",
+            Approval::Approved,
+            None,
+            "ML-DSA is an ASD-approved post-quantum signature algorithm.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "RSA",
+            Approval::Transitional,
+            Some("ML-DSA"),
+            "RSA will not be approved beyond 2030; prefer ML-DSA.",
+        ),
+    ]);
+    recs.extend_from_slice(&[
+        (
+            PrimitiveFamily::KemKex,
+            "X25519",
+            Approval::Transitional,
+            Some("ECDH P-384 or ML-KEM"),
+            "X25519 is not an ASD-listed curve.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "X448",
+            Approval::Transitional,
+            Some("ECDH P-384 or ML-KEM"),
+            "X448 is not an ASD-listed curve.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ECDH P-256",
+            Approval::Transitional,
+            Some("ECDH P-384"),
+            "ECDH P-256 will not be approved beyond 2030; prefer P-384.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ECDH P-384",
+            Approval::Approved,
+            None,
+            "ECDH P-384 is the preferred ASD key-agreement curve.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ECDH P-521",
+            Approval::Approved,
+            None,
+            "ECDH P-521 is approved, but P-384 is preferred for interoperability.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "ML-KEM",
+            Approval::Approved,
+            None,
+            "ML-KEM is an ASD-approved post-quantum KEM.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "DH",
+            Approval::Transitional,
+            Some("ECDH P-384 or ML-KEM"),
+            "Finite-field DH will not be approved beyond 2030; prefer ECDH P-384 or ML-KEM.",
+        ),
+    ]);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    build_catalog("asd", &recs)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1203,6 +1529,54 @@ note = "do not use"
                 .recommend(PrimitiveFamily::Cipher, "AES-256-CBC")
                 .approval,
             Approval::Forbidden
+        );
+    }
+
+    #[test]
+    fn asd_prefers_sha384_and_aes256_gcm() {
+        let catalog = Catalog::builtin("asd").unwrap();
+        assert_eq!(
+            catalog.recommend(PrimitiveFamily::Hash, "SHA-256").approval,
+            Approval::Transitional
+        );
+        assert_eq!(
+            catalog.recommend(PrimitiveFamily::Hash, "SHA-384").approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Aead, "AES-256-GCM")
+                .approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Aead, "ChaCha20Poly1305")
+                .approval,
+            Approval::Forbidden
+        );
+    }
+
+    #[test]
+    fn asd_approves_pqc_and_p384() {
+        let catalog = Catalog::builtin("asd").unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "ML-DSA")
+                .approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::KemKex, "ML-KEM")
+                .approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "ECDSA P-384")
+                .approval,
+            Approval::Approved
         );
     }
 }
