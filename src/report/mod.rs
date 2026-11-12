@@ -1,3 +1,4 @@
+pub mod audit_package;
 pub mod csv;
 pub mod github;
 pub mod human;

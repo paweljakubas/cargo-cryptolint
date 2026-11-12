@@ -57,6 +57,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
+- Audit evidence package (`--audit-package <dir>`) bundling findings, inventory,
+  rule coverage, and recommendation catalog for auditors.
 - Human, JSON, SARIF, CSV, and JUnit XML output with a stable, versioned JSON schema.
 
 ## Planned features
@@ -92,6 +94,7 @@ $ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory
 $ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory --format json
 $ cargo run -- --manifest-path tests/fixtures/supply_chain/Cargo.toml --no-fail
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format github
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --audit-package /tmp/audit-evidence
 ```
 
 Generate a starter policy file:

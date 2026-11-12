@@ -1,0 +1,242 @@
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+
+use anyhow::{Context, Result};
+use serde::Serialize;
+
+use crate::cli::{Cli, OutputFormat};
+use crate::config::Config;
+use crate::engine::ScanOutcome;
+use crate::finding::Severity;
+use crate::inventory::InventoryItem;
+use crate::recommendations::Catalog;
+use crate::rules;
+
+/// Writes a complete audit evidence package to `dir`.
+///
+/// The package contains:
+/// - `findings.json` / `findings.md` — active findings in JSON and Markdown.
+/// - `inventory.json` / `inventory.csv` — cryptographic primitive inventory.
+/// - `summary.md` — human-readable audit summary with counts, authority, policy.
+/// - `rule-coverage.json` — which rules ran, their configured severity, and metadata.
+/// - `catalog.md` — the configured recommendation catalog.
+pub fn write(
+    dir: &Path,
+    outcome: &ScanOutcome,
+    config: &Config,
+    catalog: &Catalog,
+    cli: &Cli,
+) -> Result<String> {
+    fs::create_dir_all(dir)
+        .with_context(|| format!("cannot create audit package directory {dir:?}"))?;
+
+    write_file(dir, "findings.json", crate::report::json::render(outcome))?;
+    write_file(dir, "findings.md", crate::report::markdown::render(outcome))?;
+    write_file(
+        dir,
+        "inventory.json",
+        crate::report::inventory::render(&outcome.inventory, OutputFormat::Json)?,
+    )?;
+    write_file(
+        dir,
+        "inventory.csv",
+        crate::report::inventory::render(&outcome.inventory, OutputFormat::Csv)?,
+    )?;
+    write_file(dir, "rule-coverage.json", rule_coverage_json(config))?;
+    write_file(dir, "catalog.md", catalog.render())?;
+    write_file(dir, "summary.md", summary_md(outcome, config, catalog, cli))?;
+
+    Ok(format!("Wrote audit package to {}", dir.display()))
+}
+
+fn write_file(dir: &Path, name: &str, content: String) -> Result<()> {
+    let path = dir.join(name);
+    fs::write(&path, content).with_context(|| format!("cannot write {}", path.display()))
+}
+
+#[derive(Serialize)]
+struct RuleCoverageEntry {
+    id: String,
+    short_id: String,
+    enabled: bool,
+    default_severity: String,
+    effective_severity: String,
+    confidence: String,
+    cwe: Option<String>,
+    standards: Vec<String>,
+}
+
+fn rule_coverage_json(config: &Config) -> String {
+    let mut entries: Vec<RuleCoverageEntry> = rules::all()
+        .iter()
+        .map(|rule| RuleCoverageEntry {
+            id: rule.id().to_string(),
+            short_id: rule.short_id().to_string(),
+            enabled: config.is_enabled(rule.id()),
+            default_severity: rule.default_severity().to_string(),
+            effective_severity: config
+                .effective_severity(rule.id(), rule.default_severity())
+                .to_string(),
+            confidence: rule.confidence().to_string(),
+            cwe: rule.cwe().map(|s| s.to_string()),
+            standards: rule.standards().iter().map(|s| s.to_string()).collect(),
+        })
+        .collect();
+    entries.sort_by(|a, b| a.id.cmp(&b.id));
+    serde_json::to_string_pretty(&entries).unwrap_or_default()
+}
+
+fn summary_md(outcome: &ScanOutcome, config: &Config, catalog: &Catalog, cli: &Cli) -> String {
+    let mut output = String::new();
+    output.push_str("# Cryptographic Audit Evidence Package\n\n");
+
+    output.push_str("## Project\n\n");
+    output.push_str(&format!(
+        "- **scanned path**: `{}`\n",
+        project_path(cli).display()
+    ));
+    if let Some(manifest) = &cli.manifest_path {
+        output.push_str(&format!("- **manifest**: `{}`\n", manifest.display()));
+    }
+    output.push_str(&format!(
+        "- **generated**: {}\n",
+        chrono::Local::now().to_rfc3339()
+    ));
+
+    output.push_str("\n## Policy / Authority\n\n");
+    output.push_str(&format!("- **authority**: `{}`\n", catalog.authority));
+    if let Some(policy) = &cli.policy {
+        output.push_str(&format!("- **policy**: `{}`\n", policy));
+    } else {
+        output.push_str("- **policy**: default\n");
+    }
+    if config.recommendations.file.is_some() {
+        output.push_str("- **custom catalog**: yes\n");
+    }
+
+    let counts = counts(outcome);
+    output.push_str("\n## Findings Summary\n\n");
+    output.push_str(&format!(
+        "| Severity | Count |\n|----------|-------|\n| deny | {} |\n| warn | {} |\n| info | {} |\n| total | {} |\n",
+        counts.deny, counts.warn, counts.info, counts.total
+    ));
+    if !outcome.allowed.is_empty() {
+        output.push_str(&format!(
+            "\n- **allowlisted findings**: {}\n",
+            outcome.allowed.len()
+        ));
+    }
+    if !outcome.suppressed.is_empty() {
+        output.push_str(&format!(
+            "\n- **suppressed findings**: {}\n",
+            outcome.suppressed.len()
+        ));
+    }
+    if !outcome.resolved.is_empty() {
+        output.push_str(&format!(
+            "\n- **resolved since baseline**: {}\n",
+            outcome.resolved.len()
+        ));
+    }
+
+    output.push_str("\n## Inventory Summary\n\n");
+    let inv_summary = inventory_summary(&outcome.inventory);
+    output.push_str(&format!("- **total primitives**: {}\n", inv_summary.total));
+    output.push_str("- **by family**:\n");
+    for (family, count) in &inv_summary.by_family {
+        output.push_str(&format!("  - {family}: {count}\n"));
+    }
+    output.push_str("- **by approval**:\n");
+    for (approval, count) in &inv_summary.by_approval {
+        output.push_str(&format!("  - {approval}: {count}\n"));
+    }
+    output.push_str(&format!(
+        "- **PQC readiness score**: {}%\n",
+        inv_summary.pqc_score
+    ));
+
+    output.push_str("\n## Files Scanned\n\n");
+    output.push_str(&format!(
+        "- **files scanned**: {}\n- **parsed**: {}\n- **parse errors**: {}\n",
+        outcome.files_scanned, outcome.parsed, outcome.parse_errors
+    ));
+
+    output.push_str("\n## Package Contents\n\n");
+    output.push_str("- `findings.json` / `findings.md` — active findings.\n");
+    output.push_str("- `inventory.json` / `inventory.csv` — cryptographic primitive inventory.\n");
+    output.push_str("- `rule-coverage.json` — enabled/disabled rule metadata.\n");
+    output.push_str("- `catalog.md` — configured recommendation catalog.\n");
+    output.push_str("- `summary.md` — this file.\n");
+
+    output
+}
+
+fn project_path(cli: &Cli) -> &Path {
+    cli.manifest_path
+        .as_deref()
+        .and_then(Path::parent)
+        .unwrap_or(&cli.path)
+}
+
+struct Counts {
+    deny: usize,
+    warn: usize,
+    info: usize,
+    total: usize,
+}
+
+fn counts(outcome: &ScanOutcome) -> Counts {
+    let mut deny = 0;
+    let mut warn = 0;
+    let mut info = 0;
+    for finding in &outcome.findings {
+        match finding.severity {
+            Severity::Deny => deny += 1,
+            Severity::Warn => warn += 1,
+            Severity::Info => info += 1,
+        }
+    }
+    Counts {
+        deny,
+        warn,
+        info,
+        total: outcome.findings.len(),
+    }
+}
+
+struct InventorySummary {
+    total: usize,
+    by_family: BTreeMap<String, usize>,
+    by_approval: BTreeMap<String, usize>,
+    pqc_score: u8,
+}
+
+fn inventory_summary(items: &[InventoryItem]) -> InventorySummary {
+    let mut by_family: BTreeMap<String, usize> = BTreeMap::new();
+    let mut by_approval: BTreeMap<String, usize> = BTreeMap::new();
+    for item in items {
+        *by_family.entry(item.family.to_string()).or_insert(0) += 1;
+        *by_approval.entry(item.approval.to_string()).or_insert(0) += 1;
+    }
+    let safe = items
+        .iter()
+        .filter(|item| item.quantum_safety == crate::inventory::QuantumSafety::QuantumSafe)
+        .count();
+    let vulnerable = items
+        .iter()
+        .filter(|item| item.quantum_safety == crate::inventory::QuantumSafety::QuantumVulnerable)
+        .count();
+    let assessed = safe + vulnerable;
+    let pqc_score = if assessed == 0 {
+        100
+    } else {
+        ((safe as f64 / assessed as f64) * 100.0).round() as u8
+    };
+    InventorySummary {
+        total: items.len(),
+        by_family,
+        by_approval,
+        pqc_score,
+    }
+}

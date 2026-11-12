@@ -193,6 +193,14 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    if let Some(dir) = &cli.audit_package {
+        let message = report::audit_package::write(dir, &outcome, &config, &catalog, &cli)?;
+        if !cli.quiet {
+            println!("{message}");
+        }
+        return Ok(0);
+    }
+
     if cli.fix || cli.dry_run_fix {
         let base_dir = resolve_base_dir(&cli)?;
         fix::apply_or_dry_run(&outcome.findings, &base_dir, cli.dry_run_fix, cli.quiet)?;

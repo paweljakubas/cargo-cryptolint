@@ -105,6 +105,10 @@ pub struct Cli {
     #[arg(long, action = clap::ArgAction::SetTrue)]
     pub inventory: bool,
 
+    /// Write a complete audit evidence package to the given directory.
+    #[arg(long, value_name = "DIR")]
+    pub audit_package: Option<PathBuf>,
+
     /// Minimum confidence to report (low, medium, high).
     #[arg(long, value_enum, default_value_t = Confidence::Low)]
     pub min_confidence: Confidence,
