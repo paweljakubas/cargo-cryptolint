@@ -43,6 +43,12 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   flags `==`, `!=`, ordering comparisons, `if`, `match`, `assert_eq!` /
   `assert_ne!` macros, and comparison methods (`cmp`, `min`, `max`, `clamp`) on
   secret material.
+- Secret lifecycle rules for `Debug`, `Display`, `Clone`, `Copy`, `Serialize`,
+  and missing `Zeroize` on secret-like types.
+- Memory hygiene rules for static secrets, `mem::forget`, `ManuallyDrop`,
+  `Vec`/`String` conversions, raw pointers, manual zeroization,
+  `clear()`/`shrink_to_fit()`/`truncate()`/`resize(0, …)`, `Box::leak`,
+  `Box::into_raw`, and unsafe blocks touching secrets.
 - GitHub Actions annotation output (`--format github`) for native PR review
   integration.
 - Recommendation catalog for cryptographic primitives with selectable authorities
@@ -72,6 +78,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   rule coverage, and recommendation catalog for auditors.
 - CI policy-as-code gates (`[ci]` in config) to fail builds on deny/warn/info
   thresholds, including *new* findings when a baseline is provided.
+- Step-by-step tutorial (`docs/TUTORIAL.md`) with runnable example code in
+  `examples/tutorial/`.
 - Human, JSON, SARIF, CSV, and JUnit XML output with a stable, versioned JSON schema.
 
 ## High-assurance use cases
@@ -417,7 +425,7 @@ SARIF baselines are also supported for compatibility.
 
 JSON reports include a `schema_version` field and a `metadata` block listing
 every rule. The JSON schema is published in
-[`schemas/cargo-cryptolint-report-0.10.0.json`](schemas/cargo-cryptolint-report-0.10.0.json).
+[`schemas/cargo-cryptolint-report-0.11.0.json`](schemas/cargo-cryptolint-report-0.11.0.json).
 SARIF output namespaces tool-specific extensions under `cargoCryptolint` so it
 remains compatible with generic SARIF consumers. CSV and JUnit XML output are
 also available for spreadsheet and CI consumption.

@@ -15,11 +15,15 @@ use crate::span::{location_and_snippet, span_text};
 pub static INSECURE_DEBUG: InsecureDebug = InsecureDebug;
 pub static INSECURE_CLONE: InsecureClone = InsecureClone;
 pub static INSECURE_DISPLAY: InsecureDisplay = InsecureDisplay;
+pub static INSECURE_COPY: InsecureCopy = InsecureCopy;
+pub static INSECURE_SERIALIZE: InsecureSerialize = InsecureSerialize;
 pub static MISSING_ZEROIZE: MissingZeroize = MissingZeroize;
 
 pub struct InsecureDebug;
 pub struct InsecureClone;
 pub struct InsecureDisplay;
+pub struct InsecureCopy;
+pub struct InsecureSerialize;
 pub struct MissingZeroize;
 
 impl Rule for InsecureDebug {
@@ -91,6 +95,52 @@ impl Rule for InsecureDisplay {
     }
 }
 
+impl Rule for InsecureCopy {
+    fn id(&self) -> &'static str {
+        "secret-lifecycle/insecure-copy"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Copy);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for InsecureSerialize {
+    fn id(&self) -> &'static str {
+        "secret-lifecycle/insecure-serialize"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[
+            NodeInterest::ItemStruct,
+            NodeInterest::ItemEnum,
+            NodeInterest::ItemUnion,
+        ])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = LifecycleVisitor::new(context, findings, Check::Serialize);
+        visitor.visit_file(context.ast);
+    }
+}
+
 impl Rule for MissingZeroize {
     fn id(&self) -> &'static str {
         "secret-lifecycle/missing-zeroize"
@@ -119,6 +169,8 @@ enum Check {
     Debug,
     Clone,
     Display,
+    Copy,
+    Serialize,
     Zeroize,
 }
 
@@ -128,6 +180,8 @@ impl Check {
             Check::Debug => "Debug",
             Check::Clone => "Clone",
             Check::Display => "Display",
+            Check::Copy => "Copy",
+            Check::Serialize => "Serialize",
             Check::Zeroize => "Zeroize",
         }
     }
@@ -137,6 +191,8 @@ impl Check {
             Check::Debug => "secret-lifecycle/insecure-debug",
             Check::Clone => "secret-lifecycle/insecure-clone",
             Check::Display => "secret-lifecycle/insecure-display",
+            Check::Copy => "secret-lifecycle/insecure-copy",
+            Check::Serialize => "secret-lifecycle/insecure-serialize",
             Check::Zeroize => "secret-lifecycle/missing-zeroize",
         }
     }
@@ -152,6 +208,12 @@ impl Check {
             Check::Display => {
                 format!("Type {name} derives Display; secret-like types should not be printable")
             }
+            Check::Copy => format!(
+                "Type {name} derives Copy; secret-like types should not be implicitly bit-copied"
+            ),
+            Check::Serialize => {
+                format!("Type {name} derives Serialize; secret-like types should not be serialized")
+            }
             Check::Zeroize => format!(
                 "Type {name} does not derive Zeroize or ZeroizeOnDrop; secret material may linger in memory"
             ),
@@ -164,9 +226,13 @@ impl Check {
                 "Accidental logging or serialization of secret material can leak keys in logs, \
                  crash reports, or telemetry."
             }
-            Check::Clone => {
-                "Implicit Clone makes it easy to duplicate secret material, increasing the \
-                 surface area for leaks."
+            Check::Clone | Check::Copy => {
+                "Implicit duplication makes it easy to spread secret material across the program, \
+                 increasing the surface area for leaks."
+            }
+            Check::Serialize => {
+                "Serializing secret material can write keys to JSON, config files, logs, or \
+                 network streams."
             }
             Check::Zeroize => {
                 "Without explicit zeroization, secret keys and seeds may remain in memory after \
@@ -180,6 +246,10 @@ impl Check {
             Check::Debug => "Remove Debug or implement a redacted Debug manually.",
             Check::Clone => "Avoid deriving Clone; use explicit, audited duplication if needed.",
             Check::Display => "Do not implement Display for secret types; return a redacted label.",
+            Check::Copy => "Avoid deriving Copy; use explicit move semantics for secret types.",
+            Check::Serialize => {
+                "Do not derive Serialize for secret types; serialize a redacted handle instead."
+            }
             Check::Zeroize => "Derive Zeroize or ZeroizeOnDrop, or call zeroize() in Drop.",
         }
     }
@@ -187,8 +257,9 @@ impl Check {
     fn references(self) -> &'static [&'static str] {
         match self {
             Check::Debug => &["CWE-532", "CWE-319"],
-            Check::Clone => &["CWE-319"],
+            Check::Clone | Check::Copy => &["CWE-319"],
             Check::Display => &["CWE-532", "CWE-319"],
+            Check::Serialize => &["CWE-532", "CWE-319", "CWE-312"],
             Check::Zeroize => &["CWE-316"],
         }
     }

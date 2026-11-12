@@ -1,0 +1,12 @@
+[package]
+name = "cargo-cryptolint-tutorial"
+version = "0.11.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+# Intentionally minimal: the tutorial source files are parsed, not executed.
+# If you want to compile them, uncomment the crates used in later steps.
+# zeroize = { version = "1", features = ["derive"] }

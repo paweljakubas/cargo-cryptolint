@@ -46,7 +46,7 @@ fn policy_extends_builtin_profile() {
         .assert()
         .success()
         .stdout(contains("error[secret-lifecycle/insecure-debug]"))
-        .stdout(contains("11 finding(s): 3 deny, 8 warn, 0 info"));
+        .stdout(contains("15 finding(s): 3 deny, 12 warn, 0 info"));
 }
 
 #[test]

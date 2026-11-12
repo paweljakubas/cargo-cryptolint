@@ -10,12 +10,18 @@ use crate::span::{location_and_snippet, span_text};
 pub static STATIC_SECRET: StaticSecret = StaticSecret;
 pub static SECRET_FORGOTTEN: SecretForgotten = SecretForgotten;
 pub static SECRET_TO_GROWABLE_BUFFER: SecretToGrowableBuffer = SecretToGrowableBuffer;
+pub static SECRET_CLEAR_FALLACY: SecretClearFallacy = SecretClearFallacy;
+pub static SECRET_LEAKED: SecretLeaked = SecretLeaked;
+pub static UNSAFE_SECRET_BOUNDARY: UnsafeSecretBoundary = UnsafeSecretBoundary;
 pub static SECRET_RAW_POINTER: SecretRawPointer = SecretRawPointer;
 pub static MANUAL_ZEROIZE_RAW_PTR: ManualZeroizeRawPtr = ManualZeroizeRawPtr;
 
 pub struct StaticSecret;
 pub struct SecretForgotten;
 pub struct SecretToGrowableBuffer;
+pub struct SecretClearFallacy;
+pub struct SecretLeaked;
+pub struct UnsafeSecretBoundary;
 pub struct SecretRawPointer;
 pub struct ManualZeroizeRawPtr;
 
@@ -61,7 +67,7 @@ impl Rule for SecretForgotten {
 }
 
 impl Rule for SecretToGrowableBuffer {
-    fn id(&self) -> &str {
+    fn id(&self) -> &'static str {
         "memory-hygiene/secret-to-growable-buffer"
     }
 
@@ -76,6 +82,63 @@ impl Rule for SecretToGrowableBuffer {
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor =
             MemoryHygieneVisitor::new(context, findings, Check::SecretToGrowableBuffer);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for SecretClearFallacy {
+    fn id(&self) -> &'static str {
+        "memory-hygiene/secret-clear-fallacy"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::ExprMethodCall])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MemoryHygieneVisitor::new(context, findings, Check::SecretClearFallacy);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for SecretLeaked {
+    fn id(&self) -> &'static str {
+        "memory-hygiene/secret-leaked"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::ExprCall])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MemoryHygieneVisitor::new(context, findings, Check::SecretLeaked);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for UnsafeSecretBoundary {
+    fn id(&self) -> &'static str {
+        "memory-hygiene/unsafe-secret-boundary"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Any])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MemoryHygieneVisitor::new(context, findings, Check::UnsafeSecretBoundary);
         visitor.visit_file(context.ast);
     }
 }
@@ -127,6 +190,9 @@ enum Check {
     StaticSecret,
     SecretForgotten,
     SecretToGrowableBuffer,
+    SecretClearFallacy,
+    SecretLeaked,
+    UnsafeSecretBoundary,
     SecretRawPointer,
     ManualZeroizeRawPtr,
 }
@@ -137,6 +203,9 @@ impl Check {
             Check::StaticSecret => "memory-hygiene/static-secret",
             Check::SecretForgotten => "memory-hygiene/secret-forgotten",
             Check::SecretToGrowableBuffer => "memory-hygiene/secret-to-growable-buffer",
+            Check::SecretClearFallacy => "memory-hygiene/secret-clear-fallacy",
+            Check::SecretLeaked => "memory-hygiene/secret-leaked",
+            Check::UnsafeSecretBoundary => "memory-hygiene/unsafe-secret-boundary",
             Check::SecretRawPointer => "memory-hygiene/secret-raw-pointer",
             Check::ManualZeroizeRawPtr => "memory-hygiene/manual-zeroize-raw-ptr",
         }
@@ -152,6 +221,15 @@ impl Check {
             }
             Check::SecretToGrowableBuffer => {
                 "Secret-like value is converted to a growable buffer (Vec/String); capacity may retain extra secret bytes"
+            }
+            Check::SecretClearFallacy => {
+                "Calling clear/resize/truncate/shrink_to_fit on a secret container does not zeroize allocated capacity"
+            }
+            Check::SecretLeaked => {
+                "Secret-like value is permanently leaked with Box::leak or Box::into_raw"
+            }
+            Check::UnsafeSecretBoundary => {
+                "Unsafe block references a secret-like variable, bypassing Rust's safety checks"
             }
             Check::SecretRawPointer => {
                 "Secret-like value is exposed through a raw pointer; unsafe code may copy or leak it"
@@ -173,6 +251,15 @@ impl Check {
             Check::SecretToGrowableBuffer => {
                 "Vec and String can over-allocate and retain spare capacity, leaving secret bytes in memory beyond the logical length."
             }
+            Check::SecretClearFallacy => {
+                "clear(), truncate(0), or resize(0) only change logical length; the underlying allocation still contains secret bytes."
+            }
+            Check::SecretLeaked => {
+                "Leaking a Box permanently gives up ownership, so the secret can never be zeroized and may remain readable forever."
+            }
+            Check::UnsafeSecretBoundary => {
+                "Unsafe blocks can copy, transmute, or expose secret bytes without Rust's borrow or aliasing protections."
+            }
             Check::SecretRawPointer => {
                 "Raw pointers bypass Rust's ownership and aliasing rules, making it easy to accidentally copy, leak, or expose secret bytes."
             }
@@ -193,6 +280,15 @@ impl Check {
             Check::SecretToGrowableBuffer => {
                 "Keep secrets in fixed-size arrays or specialized secret containers; avoid Vec/String for key material."
             }
+            Check::SecretClearFallacy => {
+                "Use zeroize::Zeroize or a SecretVec that securely wipes its allocation; do not rely on clear()/truncate()/resize(0)."
+            }
+            Check::SecretLeaked => {
+                "Never leak secret containers; use scoped secret types and zeroize before dropping."
+            }
+            Check::UnsafeSecretBoundary => {
+                "Minimize unsafe blocks touching secrets; audit every unsafe secret access for copies, transmutes, or FFI leaks."
+            }
             Check::SecretRawPointer => {
                 "Minimize unsafe boundaries around secrets; if unavoidable, ensure the pointer is not copied or returned."
             }
@@ -207,6 +303,9 @@ impl Check {
             Check::StaticSecret => &["CWE-316", "CWE-497"],
             Check::SecretForgotten => &["CWE-316", "CWE-459"],
             Check::SecretToGrowableBuffer => &["CWE-316", "CWE-312"],
+            Check::SecretClearFallacy => &["CWE-316", "CWE-312"],
+            Check::SecretLeaked => &["CWE-316", "CWE-401"],
+            Check::UnsafeSecretBoundary => &["CWE-316", "CWE-119"],
             Check::SecretRawPointer => &["CWE-316", "CWE-822"],
             Check::ManualZeroizeRawPtr => &["CWE-316"],
         }
@@ -217,6 +316,9 @@ impl Check {
             Check::StaticSecret => Confidence::Medium,
             Check::SecretForgotten => Confidence::Medium,
             Check::SecretToGrowableBuffer => Confidence::Medium,
+            Check::SecretClearFallacy => Confidence::Medium,
+            Check::SecretLeaked => Confidence::Medium,
+            Check::UnsafeSecretBoundary => Confidence::Low,
             Check::SecretRawPointer => Confidence::Medium,
             Check::ManualZeroizeRawPtr => Confidence::Low,
         }
@@ -227,6 +329,9 @@ impl Check {
             Check::StaticSecret => Severity::Warn,
             Check::SecretForgotten => Severity::Warn,
             Check::SecretToGrowableBuffer => Severity::Warn,
+            Check::SecretClearFallacy => Severity::Warn,
+            Check::SecretLeaked => Severity::Warn,
+            Check::UnsafeSecretBoundary => Severity::Warn,
             Check::SecretRawPointer => Severity::Warn,
             Check::ManualZeroizeRawPtr => Severity::Info,
         }
@@ -303,6 +408,7 @@ impl<'a, 'ast> MemoryHygieneVisitor<'a, 'ast> {
         match self.check {
             Check::SecretForgotten => self.check_forget_call(node),
             Check::SecretToGrowableBuffer => self.check_buffer_conversion_call(node),
+            Check::SecretLeaked => self.check_leak_call(node),
             Check::SecretRawPointer => self.check_raw_boundary_call(node),
             Check::ManualZeroizeRawPtr => self.check_manual_zeroize_call(node),
             _ => {}
@@ -313,6 +419,7 @@ impl<'a, 'ast> MemoryHygieneVisitor<'a, 'ast> {
         match self.check {
             Check::SecretForgotten => self.check_forget_method(node),
             Check::SecretToGrowableBuffer => self.check_buffer_conversion_method(node),
+            Check::SecretClearFallacy => self.check_clear_fallacy_method(node),
             Check::SecretRawPointer => self.check_raw_pointer_method(node),
             _ => {}
         }
@@ -374,6 +481,41 @@ impl<'a, 'ast> MemoryHygieneVisitor<'a, 'ast> {
             return;
         }
         if expr_is_secret_like(&node.receiver) {
+            self.emit(node.span());
+        }
+    }
+
+    fn check_clear_fallacy_method(&mut self, node: &syn::ExprMethodCall) {
+        let clears = ["clear", "shrink_to_fit", "truncate"];
+        let is_clear = clears.iter().any(|m| node.method == *m);
+        let is_resize_to_zero =
+            node.method == "resize" && node.args.first().is_some_and(is_zero_literal);
+        if !is_clear && !is_resize_to_zero {
+            return;
+        }
+        if expr_is_secret_like(&node.receiver) {
+            self.emit(node.span());
+        }
+    }
+
+    fn check_leak_call(&mut self, node: &syn::ExprCall) {
+        let Some(path) = call_path(&node.func) else {
+            return;
+        };
+        let is_box_leak = path
+            .segments
+            .first()
+            .map(|s| s.ident == "Box")
+            .unwrap_or(false)
+            && path
+                .segments
+                .last()
+                .map(|s| s.ident == "leak" || s.ident == "into_raw")
+                .unwrap_or(false);
+        if !is_box_leak {
+            return;
+        }
+        if node.args.iter().any(expr_is_secret_like) {
             self.emit(node.span());
         }
     }
@@ -446,6 +588,15 @@ impl<'ast> Visit<'ast> for MemoryHygieneVisitor<'_, 'ast> {
         self.check_method_call(node);
         syn::visit::visit_expr_method_call(self, node);
     }
+
+    fn visit_expr_unsafe(&mut self, node: &'ast syn::ExprUnsafe) {
+        if matches!(self.check, Check::UnsafeSecretBoundary)
+            && block_contains_secret_like(&node.block)
+        {
+            self.emit(node.span());
+        }
+        syn::visit::visit_expr_unsafe(self, node);
+    }
 }
 
 fn is_secret_like(name: &str) -> bool {
@@ -492,6 +643,35 @@ fn type_path_is_secret_like(ty: &syn::Type) -> bool {
     } else {
         false
     }
+}
+
+fn is_zero_literal(expr: &syn::Expr) -> bool {
+    if let syn::Expr::Lit(syn::ExprLit {
+        lit: syn::Lit::Int(i),
+        ..
+    }) = expr
+    {
+        i.base10_parse::<u64>().ok() == Some(0)
+    } else {
+        false
+    }
+}
+
+struct SecretFinder(bool);
+
+impl<'ast> Visit<'ast> for SecretFinder {
+    fn visit_expr(&mut self, node: &'ast syn::Expr) {
+        if expr_is_secret_like(node) {
+            self.0 = true;
+        }
+        syn::visit::visit_expr(self, node);
+    }
+}
+
+fn block_contains_secret_like(block: &syn::Block) -> bool {
+    let mut finder = SecretFinder(false);
+    finder.visit_block(block);
+    finder.0
 }
 
 fn call_path(func: &syn::Expr) -> Option<&syn::Path> {

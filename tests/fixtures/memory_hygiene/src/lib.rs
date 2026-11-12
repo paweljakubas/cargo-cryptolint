@@ -58,3 +58,28 @@ pub fn manual_zeroize(secret: &mut [u8]) {
         std::ptr::write_bytes(secret.as_mut_ptr(), 0, secret.len());
     }
 }
+
+pub fn clear_secret_vec(mut api_key: Vec<u8>) {
+    api_key.clear();
+    api_key.shrink_to_fit();
+    api_key.resize(0, 0);
+    api_key.truncate(0);
+}
+
+pub fn clear_secret_string(mut password: String) {
+    password.clear();
+}
+
+pub fn leak_secret(secret: Box<SecretKey>) {
+    let _ = Box::leak(secret);
+}
+
+pub fn leak_secret_into_raw(secret: Box<SecretKey>) {
+    let _ = Box::into_raw(secret);
+}
+
+pub fn unsafe_with_secret(secret: SecretKey) {
+    unsafe {
+        let _ = secret.0.as_ptr();
+    }
+}

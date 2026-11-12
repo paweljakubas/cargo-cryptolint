@@ -40,12 +40,22 @@ fn secret_lifecycle_rules() {
     );
     assert_eq!(
         count("secret-lifecycle/missing-zeroize"),
-        4,
+        6,
         "Missing Zeroize on secret-like types"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-copy"),
+        1,
+        "Copy on secret-like types"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-serialize"),
+        1,
+        "Serialize on secret-like types"
     );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));
-    assert_eq!(summary["warn"].as_u64(), Some(11));
+    assert_eq!(summary["warn"].as_u64(), Some(15));
     assert_eq!(summary["info"].as_u64(), Some(0));
 }

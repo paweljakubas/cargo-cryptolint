@@ -34,3 +34,13 @@ pub struct PublicKey {
 pub struct MissingZeroizeSecret {
     bytes: [u8; 32],
 }
+
+#[derive(Copy)]
+pub struct SeedPhrase {
+    words: [u8; 32],
+}
+
+#[derive(Serialize)]
+pub struct ApiKeySecret {
+    key: [u8; 32],
+}

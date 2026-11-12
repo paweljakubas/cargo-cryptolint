@@ -2,7 +2,28 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.10.0] – Unreleased
+## [0.11.0] – Unreleased
+
+### Added
+
+- **Secret lifecycle hardening**:
+  - `secret-lifecycle/insecure-copy` (CR038): flag secret-like types that derive
+    `Copy`.
+  - `secret-lifecycle/insecure-serialize` (CR039): flag secret-like types that
+    derive `Serialize`.
+- **Memory hygiene expansion**:
+  - `memory-hygiene/secret-clear-fallacy` (CR040): flag `clear()`,
+    `shrink_to_fit()`, `truncate()`, and `resize(0, …)` on secret containers.
+  - `memory-hygiene/secret-leaked` (CR041): flag `Box::leak` and `Box::into_raw`
+    on secret values.
+  - `memory-hygiene/unsafe-secret-boundary` (CR042): flag unsafe blocks that
+    reference secret-like variables.
+- **Step-by-step tutorial** (`docs/TUTORIAL.md`) with a companion example crate
+  in `examples/tutorial/` covering first scans, secret lifecycle, memory
+  hygiene, randomness, primitive misuse, policies, supply chain, CI gating,
+  audit packages, AI remediation, and suppressions.
+
+## [0.10.0]
 
 ### Added
 

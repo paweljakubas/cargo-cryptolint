@@ -40,7 +40,7 @@ fn memory_hygiene_rules() {
     );
     assert_eq!(
         count("memory-hygiene/secret-raw-pointer"),
-        5,
+        6,
         "secret-like values exposed as raw pointers"
     );
     assert_eq!(
@@ -48,9 +48,24 @@ fn memory_hygiene_rules() {
         1,
         "manual zeroization through raw pointers"
     );
+    assert_eq!(
+        count("memory-hygiene/secret-clear-fallacy"),
+        5,
+        "clear/resize/truncate/shrink_to_fit on secret containers"
+    );
+    assert_eq!(
+        count("memory-hygiene/secret-leaked"),
+        2,
+        "Box::leak / Box::into_raw on secret values"
+    );
+    assert_eq!(
+        count("memory-hygiene/unsafe-secret-boundary"),
+        2,
+        "unsafe blocks referencing secret values"
+    );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));
-    assert_eq!(summary["warn"].as_u64(), Some(19));
+    assert_eq!(summary["warn"].as_u64(), Some(29));
     assert_eq!(summary["info"].as_u64(), Some(1));
 }
