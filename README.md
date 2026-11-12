@@ -59,6 +59,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Baseline/diff mode for pull requests.
 - Audit evidence package (`--audit-package <dir>`) bundling findings, inventory,
   rule coverage, and recommendation catalog for auditors.
+- CI policy-as-code gates (`[ci]` in config) to fail builds on deny/warn/info
+  thresholds, including *new* findings when a baseline is provided.
 - Human, JSON, SARIF, CSV, and JUnit XML output with a stable, versioned JSON schema.
 
 ## Planned features
@@ -95,6 +97,16 @@ $ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory -
 $ cargo run -- --manifest-path tests/fixtures/supply_chain/Cargo.toml --no-fail
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format github
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --audit-package /tmp/audit-evidence
+$ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --config ci-policy.toml
+```
+
+Example `ci-policy.toml`:
+
+```toml
+[ci]
+deny = 0
+warn = 10
+new_deny = 0
 ```
 
 Generate a starter policy file:

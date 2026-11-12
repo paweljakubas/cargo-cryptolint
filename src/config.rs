@@ -63,6 +63,17 @@ pub fn default_toml() -> String {
         "# authority = \"nist-sp-800-131a\"".to_string(),
         "# file = \"crypto-catalog.toml\"".to_string(),
         "".to_string(),
+        "# CI policy gates: fail the build if a severity count exceeds the threshold.".to_string(),
+        "# Use with --baseline to gate on *new* findings only.".to_string(),
+        "#".to_string(),
+        "# [ci]".to_string(),
+        "# deny = 0".to_string(),
+        "# warn = 10".to_string(),
+        "# info = 100".to_string(),
+        "# new_deny = 0".to_string(),
+        "# new_warn = 5".to_string(),
+        "# new_info = 50".to_string(),
+        "".to_string(),
         "# Allowlist a finding with justification and expiry (YYYY-MM-DD).".to_string(),
         "#".to_string(),
         "# [[allowlist]]".to_string(),
@@ -235,6 +246,97 @@ pub struct RecommendationsConfig {
     pub file: Option<PathBuf>,
 }
 
+/// CI policy gates. Thresholds are inclusive: the gate fails if the observed
+/// count is strictly greater than the configured value.
+#[derive(Debug, Default, Deserialize, Clone, Copy)]
+pub struct CiConfig {
+    #[serde(default)]
+    pub deny: Option<usize>,
+    #[serde(default)]
+    pub warn: Option<usize>,
+    #[serde(default)]
+    pub info: Option<usize>,
+    #[serde(default)]
+    pub new_deny: Option<usize>,
+    #[serde(default)]
+    pub new_warn: Option<usize>,
+    #[serde(default)]
+    pub new_info: Option<usize>,
+}
+
+impl CiConfig {
+    /// Check active and (optionally) new counts against configured thresholds.
+    /// Returns a human-readable reason if a gate is breached.
+    pub fn check(
+        &self,
+        active: &SeverityCounts,
+        new: &SeverityCounts,
+        has_baseline: bool,
+    ) -> Option<String> {
+        if let Some(limit) = self.deny {
+            if active.deny > limit {
+                return Some(format!(
+                    "CI gate breached: {deny} deny-level finding(s) exceed threshold {limit}",
+                    deny = active.deny
+                ));
+            }
+        }
+        if let Some(limit) = self.warn {
+            if active.warn > limit {
+                return Some(format!(
+                    "CI gate breached: {warn} warn-level finding(s) exceed threshold {limit}",
+                    warn = active.warn
+                ));
+            }
+        }
+        if let Some(limit) = self.info {
+            if active.info > limit {
+                return Some(format!(
+                    "CI gate breached: {info} info-level finding(s) exceed threshold {limit}",
+                    info = active.info
+                ));
+            }
+        }
+
+        if has_baseline {
+            if let Some(limit) = self.new_deny {
+                if new.deny > limit {
+                    return Some(format!(
+                        "CI gate breached: {deny} new deny-level finding(s) exceed threshold {limit}",
+                        deny = new.deny
+                    ));
+                }
+            }
+            if let Some(limit) = self.new_warn {
+                if new.warn > limit {
+                    return Some(format!(
+                        "CI gate breached: {warn} new warn-level finding(s) exceed threshold {limit}",
+                        warn = new.warn
+                    ));
+                }
+            }
+            if let Some(limit) = self.new_info {
+                if new.info > limit {
+                    return Some(format!(
+                        "CI gate breached: {info} new info-level finding(s) exceed threshold {limit}",
+                        info = new.info
+                    ));
+                }
+            }
+        }
+
+        None
+    }
+}
+
+/// Counts of findings by severity.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SeverityCounts {
+    pub deny: usize,
+    pub warn: usize,
+    pub info: usize,
+}
+
 #[derive(Debug, Default, Deserialize)]
 pub struct Config {
     #[serde(default)]
@@ -255,6 +357,8 @@ pub struct Config {
     pub extends: Option<String>,
     #[serde(default)]
     pub recommendations: RecommendationsConfig,
+    #[serde(default)]
+    pub ci: CiConfig,
 }
 
 impl Config {
@@ -389,6 +493,7 @@ impl Config {
             ai,
             extends: None,
             recommendations: merge_recommendations(base.recommendations, override_.recommendations),
+            ci: merge_ci(base.ci, override_.ci),
         }
     }
 
@@ -503,6 +608,17 @@ fn merge_recommendations(
     RecommendationsConfig {
         authority: override_.authority.or(base.authority),
         file: override_.file.or(base.file),
+    }
+}
+
+fn merge_ci(base: CiConfig, override_: CiConfig) -> CiConfig {
+    CiConfig {
+        deny: override_.deny.or(base.deny),
+        warn: override_.warn.or(base.warn),
+        info: override_.info.or(base.info),
+        new_deny: override_.new_deny.or(base.new_deny),
+        new_warn: override_.new_warn.or(base.new_warn),
+        new_info: override_.new_info.or(base.new_info),
     }
 }
 

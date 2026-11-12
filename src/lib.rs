@@ -19,7 +19,7 @@ use anyhow::{Context, Result};
 
 use crate::ai::{FindingContext, provider_from_config};
 use crate::cli::{Cli, OutputFormat};
-use crate::config::Config;
+use crate::config::{Config, SeverityCounts};
 use crate::finding::Severity;
 use crate::recommendations::Catalog;
 
@@ -246,6 +246,20 @@ pub fn run(cli: Cli) -> Result<u8> {
         }
     }
 
+    let active_counts = severity_counts(&outcome.findings);
+    let new_counts = active_counts;
+    if let Some(reason) = config
+        .ci
+        .check(&active_counts, &new_counts, baseline.is_some())
+    {
+        if !cli.quiet {
+            eprintln!("error: {reason}");
+        }
+        if !cli.no_fail {
+            return Ok(1);
+        }
+    }
+
     let has_deny = outcome
         .findings
         .iter()
@@ -256,6 +270,18 @@ pub fn run(cli: Cli) -> Result<u8> {
     } else {
         Ok(0)
     }
+}
+
+fn severity_counts(findings: &[crate::finding::Finding]) -> SeverityCounts {
+    let mut counts = SeverityCounts::default();
+    for finding in findings {
+        match finding.severity {
+            Severity::Deny => counts.deny += 1,
+            Severity::Warn => counts.warn += 1,
+            Severity::Info => counts.info += 1,
+        }
+    }
+    counts
 }
 
 fn resolve_base_dir(cli: &Cli) -> Result<std::path::PathBuf> {
