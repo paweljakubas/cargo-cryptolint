@@ -1,0 +1,21 @@
+[package]
+name = "cargo-cryptolint-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+rust-version = "1.85"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+cargo-cryptolint = { path = ".." }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "fingerprint"
+path = "fuzz_targets/fingerprint.rs"
+test = false
+doc = false
+
+[workspace]

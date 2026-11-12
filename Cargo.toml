@@ -8,6 +8,7 @@ license = "MIT OR Apache-2.0"
 repository = "https://github.com/paweljakubas/cargo-cryptolint"
 keywords = ["crypto", "security", "lint", "cargo-subcommand"]
 categories = ["development-tools", "command-line-utilities"]
+exclude = ["fuzz"]
 
 [lib]
 name = "cryptolint"
@@ -38,6 +39,7 @@ ureq = "2"
 assert_cmd = "2"
 insta = "1"
 predicates = "3"
+proptest = "1"
 tempfile = "3"
 
 [lints.rust]

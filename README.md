@@ -60,6 +60,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
 - Parallel file scanning via `rayon`.
 - Allowlist with justification and expiry.
 - Baseline/diff mode for pull requests.
+- Property-based tests (`proptest`) and a `cargo-fuzz` harness skeleton in `fuzz/`
+  for fuzzing crypto-critical code paths.
 - Audit evidence package (`--audit-package <dir>`) bundling findings, inventory,
   rule coverage, and recommendation catalog for auditors.
 - CI policy-as-code gates (`[ci]` in config) to fail builds on deny/warn/info
@@ -401,6 +403,23 @@ $ cargo fmt --check
 $ cargo clippy --all-targets -- -D warnings
 $ cargo test --all-targets
 ```
+
+### Fuzzing and property testing
+
+Property-based tests live alongside unit tests (e.g. `src/fingerprint.rs`).
+They run with the normal `cargo test --all-targets` command.
+
+A `cargo-fuzz` skeleton is provided in `fuzz/`. It requires a nightly toolchain
+and `cargo-fuzz`:
+
+```console
+$ rustup toolchain install nightly
+$ cargo install cargo-fuzz
+$ cargo +nightly fuzz run fingerprint
+```
+
+Extend `fuzz/fuzz_targets/` with additional targets for crypto parsers, decoders,
+or FFI wrappers as the project grows.
 
 ## License
 
