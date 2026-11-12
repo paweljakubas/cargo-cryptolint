@@ -49,6 +49,8 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   `--recommendations-file`.
 - Catalog-driven policy rule (`crypto-catalog/primitive`) that flags
   disallowed, legacy, and transitional primitives using the configured authority.
+- Supply-chain audit rules (`supply-chain/*`) that scan `Cargo.lock` for
+  vulnerable, deprecated, and unmaintained cryptographic dependencies.
 - Built-in compliance profiles: `default`, `nist-sp-800-131a`, `pqc-ready`,
   `bsi`, `fips-140-3`, and `cnsa-2.0`.
 - Context-aware severity: different rule severities for production, tests, benches, and examples.
@@ -88,6 +90,7 @@ $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-expl
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --ai-fix --format json
 $ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory
 $ cargo run -- --manifest-path tests/fixtures/inventory/Cargo.toml --inventory --format json
+$ cargo run -- --manifest-path tests/fixtures/supply_chain/Cargo.toml --no-fail
 $ cargo run -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml --format github
 ```
 

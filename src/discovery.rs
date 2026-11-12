@@ -13,6 +13,7 @@ pub struct DiscoveredFile {
     pub relative_path: PathBuf,
     pub package: String,
     pub dependencies: Arc<HashSet<String>>,
+    pub workspace_root: PathBuf,
     pub is_test: bool,
     pub is_build_script: bool,
 }
@@ -33,6 +34,7 @@ pub fn discover(
         .context("failed to run `cargo metadata`")?;
 
     let members: HashSet<_> = metadata.workspace_members.iter().cloned().collect();
+    let workspace_root = metadata.workspace_root.as_std_path().to_path_buf();
     let mut seen = HashSet::new();
     let mut files = Vec::new();
 
@@ -105,6 +107,7 @@ pub fn discover(
                 relative_path: relative.to_path_buf(),
                 package: package.name.to_string(),
                 dependencies: Arc::clone(&dependencies),
+                workspace_root: workspace_root.clone(),
                 is_test,
                 is_build_script,
             });

@@ -10,6 +10,7 @@ pub struct FileContext<'a> {
     pub ast: &'a syn::File,
     pub package: &'a str,
     pub dependencies: &'a HashSet<String>,
+    pub workspace_root: &'a Path,
     pub config: &'a Config,
     pub catalog: &'a Catalog,
 }

@@ -1,0 +1,11 @@
+[package]
+name = "supply-chain-fixture"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+rsa = "0.9.6"
+md5 = "0.7.0"
+rust-crypto = "0.2.36"

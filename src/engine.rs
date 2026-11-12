@@ -246,6 +246,7 @@ fn scan_file(
         ast: &ast,
         package: &file.package,
         dependencies: file.dependencies.as_ref(),
+        workspace_root: &file.workspace_root,
         config,
         catalog,
     };

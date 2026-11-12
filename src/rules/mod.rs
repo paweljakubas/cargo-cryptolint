@@ -54,6 +54,9 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "primitive-misuse/static-nonce" => Some("CR030"),
         "primitive-misuse/deterministic-ecdsa" => Some("CR031"),
         "primitive-misuse/weak-kdf-params" => Some("CR032"),
+        "supply-chain/vulnerable-crypto-crate" => Some("CR033"),
+        "supply-chain/deprecated-crypto-crate" => Some("CR034"),
+        "supply-chain/unmaintained-crypto-dependency" => Some("CR035"),
         _ => None,
     }
 }
@@ -91,6 +94,9 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "primitive-misuse/static-nonce" => Some("CWE-329"),
         "primitive-misuse/deterministic-ecdsa" => Some("CWE-338"),
         "primitive-misuse/weak-kdf-params" => Some("CWE-916"),
+        "supply-chain/vulnerable-crypto-crate" => Some("CWE-1104"),
+        "supply-chain/deprecated-crypto-crate" => Some("CWE-1104"),
+        "supply-chain/unmaintained-crypto-dependency" => Some("CWE-1104"),
         _ => None,
     }
 }
@@ -127,6 +133,9 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "primitive-misuse/static-nonce" => &["CWE-329", "CWE-330"],
         "primitive-misuse/deterministic-ecdsa" => &["CWE-338", "CWE-1244"],
         "primitive-misuse/weak-kdf-params" => &["CWE-916", "OWASP-Password-Storage"],
+        "supply-chain/vulnerable-crypto-crate" => &["CWE-1104", "RustSec", "OSV"],
+        "supply-chain/deprecated-crypto-crate" => &["CWE-1104"],
+        "supply-chain/unmaintained-crypto-dependency" => &["CWE-1104", "RustSec"],
         _ => &[],
     }
 }
@@ -146,6 +155,7 @@ pub mod primitive_misuse;
 pub mod rng_misuse;
 pub mod secret_lifecycle;
 pub mod secret_taint;
+pub mod supply_chain;
 pub mod weak_cipher;
 pub mod weak_curve;
 pub mod weak_hash;
@@ -213,6 +223,9 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &primitive_misuse::STATIC_NONCE,
         &primitive_misuse::DETERMINISTIC_ECDSA,
         &primitive_misuse::WEAK_KDF_PARAMS,
+        &supply_chain::VULNERABLE_CRYPTO_CRATE,
+        &supply_chain::DEPRECATED_CRYPTO_CRATE,
+        &supply_chain::UNMAINTAINED_CRYPTO_DEPENDENCY,
     ];
     RULES
 }
