@@ -2,3 +2,5 @@
 name = "secret_taint_cross"
 version = "0.1.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/secret_taint_cross"

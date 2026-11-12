@@ -2,6 +2,8 @@
 name = "weak-curve-fixture"
 version = "0.0.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/weak_curve"
 
 # Standalone workspace so this fixture is not treated as part of the parent package.
 [workspace]

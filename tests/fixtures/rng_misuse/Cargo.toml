@@ -2,6 +2,8 @@
 name = "rng-misuse-fixture"
 version = "0.0.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/rng_misuse"
 
 # Standalone workspace so this fixture is not treated as part of the parent package.
 [workspace]

@@ -53,6 +53,10 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   disallowed, legacy, and transitional primitives using the configured authority.
 - Supply-chain audit rules (`supply-chain/*`) that scan `Cargo.lock` for
   vulnerable, deprecated, and unmaintained cryptographic dependencies.
+- SBOM metadata rule (`supply-chain/sbom-metadata`) that warns when
+  `Cargo.toml` lacks `license`/`license-file` or `repository`.
+- Artifact signing rule (`artifact-security/unsigned-release`) that flags
+  GitHub release workflows that do not sign or checksum artifacts.
 - Expanded hardcoded-secret detection: API keys, passwords, tokens, AWS/GitHub/
   Slack/Stripe credentials, PEM private keys, JWTs, hex private keys, and BIP-39
   seed phrases, with optional entropy filtering.

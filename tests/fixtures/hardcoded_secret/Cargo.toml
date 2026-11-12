@@ -2,5 +2,7 @@
 name = "hardcoded-secret-fixture"
 version = "0.0.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/hardcoded_secret"
 
 [workspace]

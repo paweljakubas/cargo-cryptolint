@@ -2,6 +2,9 @@
 name = "allowlist-fixture"
 version = "0.0.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/allowlist-fixture"
+readme = "README.md"
 
 [workspace]
 

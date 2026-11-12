@@ -2,6 +2,8 @@
 name = "context-aware-fixture"
 version = "0.0.0"
 edition = "2021"
+license = "MIT"
+repository = "https://example.com/context_aware"
 
 [workspace]
 

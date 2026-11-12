@@ -57,6 +57,8 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "supply-chain/vulnerable-crypto-crate" => Some("CR033"),
         "supply-chain/deprecated-crypto-crate" => Some("CR034"),
         "supply-chain/unmaintained-crypto-dependency" => Some("CR035"),
+        "supply-chain/sbom-metadata" => Some("CR036"),
+        "artifact-security/unsigned-release" => Some("CR037"),
         _ => None,
     }
 }
@@ -97,6 +99,8 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "supply-chain/vulnerable-crypto-crate" => Some("CWE-1104"),
         "supply-chain/deprecated-crypto-crate" => Some("CWE-1104"),
         "supply-chain/unmaintained-crypto-dependency" => Some("CWE-1104"),
+        "supply-chain/sbom-metadata" => Some("CWE-1104"),
+        "artifact-security/unsigned-release" => Some("CWE-494"),
         _ => None,
     }
 }
@@ -136,6 +140,8 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "supply-chain/vulnerable-crypto-crate" => &["CWE-1104", "RustSec", "OSV"],
         "supply-chain/deprecated-crypto-crate" => &["CWE-1104"],
         "supply-chain/unmaintained-crypto-dependency" => &["CWE-1104", "RustSec"],
+        "supply-chain/sbom-metadata" => &["CWE-1104", "OWASP-SBOM", "CycloneDX"],
+        "artifact-security/unsigned-release" => &["CWE-494", "SLSA", "Sigstore"],
         _ => &[],
     }
 }
@@ -154,6 +160,7 @@ pub mod pqc_readiness;
 pub mod predictable_nonce;
 pub mod primitive_misuse;
 pub mod rng_misuse;
+pub mod sbom;
 pub mod secret_lifecycle;
 pub mod secret_taint;
 pub mod supply_chain;
@@ -227,6 +234,8 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &supply_chain::VULNERABLE_CRYPTO_CRATE,
         &supply_chain::DEPRECATED_CRYPTO_CRATE,
         &supply_chain::UNMAINTAINED_CRYPTO_DEPENDENCY,
+        &sbom::SBOM_METADATA,
+        &sbom::UNSIGNED_RELEASE,
     ];
     RULES
 }
