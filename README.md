@@ -74,6 +74,22 @@ allowlists (`reason`, `expires`, `ticket`) and standards references.
   thresholds, including *new* findings when a baseline is provided.
 - Human, JSON, SARIF, CSV, and JUnit XML output with a stable, versioned JSON schema.
 
+## High-assurance use cases
+
+`cargo-cryptolint` is designed for environments where cryptography is
+business-critical and mistakes are expensive:
+
+- **Defense / national-security software** – enforce CNSA 2.0, ASD, or
+  NIST SP 800-131A catalog rules; catch constant-time and memory-hygiene
+  side-channels before they reach review.
+- **Fintech and payment systems** – flag weak TLS, predictable nonces,
+  deprecated RSA padding, and hardcoded secrets in CI.
+- **Critical infrastructure / IoT firmware** – generate SBOM-ready inventory,
+  audit evidence packages, and supply-chain metadata checks for regulated
+  releases.
+- **Open-source maintainers** – use baseline/diff mode and GitHub Actions
+  annotations to block only *new* crypto policy violations in pull requests.
+
 ## Planned features
 
 - Compiled rule-pack SDK for high-performance custom rules.
