@@ -116,7 +116,9 @@ impl Rule for UnsignedRelease {
                 Err(_) => continue,
             };
 
-            let lower = content.to_lowercase();
+            let lower = content
+                .to_lowercase()
+                .replace("cargo publish --dry-run", "");
             let is_release = [
                 "cargo publish",
                 "upload-release",
