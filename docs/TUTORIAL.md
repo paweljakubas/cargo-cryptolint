@@ -305,3 +305,96 @@ line; you apply the known-good pattern.
 ---
 
 *End of Part 1. Next: [Part 2: Deep dive](#part-2-deep-dive).*
+
+---
+
+## Part 2: Deep dive
+
+### Chapter 5: Secret lifecycle
+
+#### Rationale
+
+A secret key is not a normal value. If you can print it, clone it, copy it, or
+serialize it, you can leak it accidentally. Most leaks happen not through
+sophisticated attacks but through:
+
+- A `println!("{:?}", key)` in a debug log.
+- A `#[derive(Serialize)]` that writes the key to JSON.
+- A `Clone` that duplicates the key into a long-lived buffer.
+- A missing `Zeroize` that leaves the key in freed memory.
+
+`cargo-cryptolint` checks the *shape* of secret types: how they are declared,
+not just how they are used.
+
+#### Bad code
+
+Open `examples/tutorial/src/step02_secret_lifecycle.rs`:
+
+```rust
+// CR010: Debug can leak the key into logs.
+#[derive(Debug)]
+pub struct SecretKey { bytes: [u8; 32] }
+
+// CR011: Clone creates implicit duplicates.
+#[derive(Clone)]
+pub struct PrivateKey { bytes: [u8; 32] }
+
+// CR012: Display turns the key into a string.
+#[derive(Display)]
+pub struct UserPassword { hash: [u8; 32] }
+
+// CR038: Copy duplicates secret bytes on every assignment.
+#[derive(Copy)]
+pub struct SeedPhrase { words: [u8; 32] }
+
+// CR039: Serialize can write the key to JSON, config files, or logs.
+#[derive(Serialize)]
+pub struct ApiKeySecret { key: [u8; 32] }
+
+// CR013: No Zeroize or ZeroizeOnDrop means bytes may linger in memory.
+pub struct Mnemonic { words: [u8; 32] }
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep "secret-lifecycle/"
+```
+
+You will see one or more findings for every struct above.
+
+#### Fixed code
+
+A good secret type:
+
+- Does **not** derive `Debug`, `Display`, `Clone`, `Copy`, or `Serialize`.
+- Derives `Zeroize` or `ZeroizeOnDrop` from the `zeroize` crate.
+- Provides a redacted `Debug` implementation only if logging is needed.
+
+```rust
+use zeroize::{Zeroize, ZeroizeOnDrop};
+
+#[derive(Zeroize, ZeroizeOnDrop)]
+pub struct SecretKey { bytes: [u8; 32] }
+
+impl std::fmt::Debug for SecretKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretKey").field("bytes", &"[REDACTED]").finish()
+    }
+}
+```
+
+#### The `zeroize` crate
+
+`zeroize` overwrites memory when a value is dropped. `ZeroizeOnDrop` does this
+automatically. Without it, Rust drops the value but the bytes may remain in
+freed memory until the allocator reuses them. An attacker with a memory dump or
+a long-lived process can read them.
+
+#### Key takeaway
+
+Treat secret types like hazardous material: limit how they can be duplicated,
+printed, or serialized, and make sure they are wiped on drop.
+
+*Next: [Chapter 6: Memory hygiene](#chapter-6-memory-hygiene).*
