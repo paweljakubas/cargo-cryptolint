@@ -143,3 +143,84 @@ graph, and release metadata. The hard part is not running the tool; it is
 deciding what to do with the findings.
 
 *Next: [Chapter 3: Output vocabulary](#chapter-3-output-vocabulary).*
+
+---
+
+### Chapter 3: Output vocabulary
+
+#### Rationale
+
+Security tools are noisy if you do not understand their language. Learning the
+output format once lets you triage findings quickly and write precise allowlists
+or suppressions.
+
+#### A sample finding
+
+```text
+error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
+  --> src/step04_randomness.rs:11:5
+   |
+11 |     thread_rng().fill_bytes(&mut iv);
+   |     ^^^^^^^^^^^^
+   |
+   = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be
+             duplicated across process forks or VM snapshots, breaking
+             uniqueness assumptions for keys and nonces.
+   = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for
+           cryptographic keys and nonces.
+   = refs: Rust rand book: CSPRNGs, CWE-338
+   = cwe: CWE-338
+   = confidence: high
+   = short id: CR007
+   = fingerprint: blake3:b3fbff4edb410dbb363b43d9dff18f92
+```
+
+#### Field-by-field
+
+| Field | Meaning |
+|-------|---------|
+| `error[...]` | Severity (`error` = deny, `warning` = warn, `info` = info) plus rule ID. |
+| `--> src/...` | File, line, and column of the finding. |
+| `^^^` | The exact span of code that triggered the rule. |
+| `attack` | Why this is a security problem. |
+| `help` | The concrete fix or alternative. |
+| `refs` | Standards, RFCs, and CWEs for auditors. |
+| `cwe` | Primary CWE code. Use `--cwe CWE-338` to filter reports. |
+| `confidence` | `high`, `medium`, or `low`. Low-confidence findings are more likely to be false positives. |
+| `short id` | Stable short identifier (e.g. `CR007`). Easier to remember and filter than the full rule ID. |
+| `fingerprint` | Stable hash of the finding. Used for baselines and allowlists. |
+
+#### Severity levels
+
+- **deny** — Policy violation. The tool exits non-zero unless `--no-fail` is used.
+- **warn** — Suspicious pattern that needs human review.
+- **info** — Context or catalog information, e.g. that a primitive is transitional.
+
+Severity can be overridden in `cargo-cryptolint.toml`, by policy profile, or by
+file context (`production`, `tests`, `benches`, `examples`).
+
+#### JSON equivalent
+
+```json
+{
+  "rule_id": "rng-misuse/thread-rng",
+  "short_id": "CR007",
+  "severity": "deny",
+  "confidence": "high",
+  "message": "thread_rng is not suitable for keys or nonces",
+  "attack": "ThreadRng is a CSPRNG, but it is not fork-safe...",
+  "help": "Use rand::rngs::OsRng or another fork-aware CSPRNG...",
+  "references": ["Rust rand book: CSPRNGs", "CWE-338"],
+  "cwe": "CWE-338",
+  "location": { "path": "src/step04_randomness.rs", "line": 11, "column": 5 },
+  "snippet": "thread_rng().fill_bytes(&mut iv);",
+  "fingerprint": "blake3:b3fbff4edb410dbb363b43d9dff18f92"
+}
+```
+
+#### Key takeaway
+
+Every finding tells you *what*, *why*, *how*, and *where* to track it. Treat the
+`fingerprint` as the stable ID for baselines and allowlists.
+
+*Next: [Chapter 4: Your first fix](#chapter-4-your-first-fix).*
