@@ -1,0 +1,15 @@
+# Project-specific cargo-cryptolint configuration.
+
+[rules]
+# In production code, MD5 is always wrong.
+"weak-hash/md5" = "deny"
+# In production code, thread_rng is wrong.
+"rng-misuse/thread-rng" = "deny"
+
+[context.tests]
+# Tests are allowed to use thread_rng for speed, but only with a warning so
+# the team sees it during review.
+"rng-misuse/thread-rng" = "warn"
+
+[context.benches]
+"rng-misuse/thread-rng" = "warn"

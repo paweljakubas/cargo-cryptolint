@@ -1041,3 +1041,85 @@ override policy decisions without review.
 ---
 
 *End of Part 2. Next: [Part 3: CI & workflow](#part-3-ci--workflow).*
+
+---
+
+## Part 3: CI & workflow
+
+### Chapter 15: Project config file
+
+#### Rationale
+
+A command-line flag is fine for a one-off scan, but projects need a checked-in
+policy. `cargo-cryptolint.toml` lives next to `Cargo.toml` and lets you:
+
+- Override rule severities.
+- Set different severities for production, tests, benches, and examples.
+- Configure allowlists, CI gates, AI providers, and custom catalogs.
+
+This keeps policy in version control and makes CI deterministic.
+
+#### Example project
+
+The `examples/ci-tutorial/` crate contains a small library with intentional
+findings and a project config file:
+
+```toml
+# examples/ci-tutorial/cargo-cryptolint.toml
+
+[rules]
+"weak-hash/md5" = "deny"
+"rng-misuse/thread-rng" = "deny"
+
+[context.tests]
+"rng-misuse/thread-rng" = "warn"
+
+[context.benches]
+"rng-misuse/thread-rng" = "warn"
+```
+
+The source file at `examples/ci-tutorial/src/lib.rs` uses `md5::Md5` and
+`thread_rng()`:
+
+```rust
+use md5::Md5;
+use md5::Digest as _;
+
+pub fn checksum(data: &[u8]) -> Vec<u8> {
+    let _ = Md5::digest(data);
+    data.to_vec()
+}
+
+#[cfg(test)]
+mod tests {
+    use rand::thread_rng;
+    use rand_core::RngCore;
+
+    #[test]
+    fn generate_iv() {
+        let mut iv = [0u8; 12];
+        thread_rng().fill_bytes(&mut iv);
+        assert_ne!(iv, [0u8; 12]);
+    }
+}
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml --no-fail
+```
+
+Because the config loads automatically, `weak-hash/md5` and
+`rng-misuse/thread-rng` are deny-level. The `thread_rng()` call is inside a
+`#[cfg(test)]` block in `src/lib.rs`, which is still classified as production
+unless you run with `--include-tests`. If you move that code to
+`tests/integration.rs` and run with `--include-tests`, the
+`[context.tests]` override downgrades it to a warning.
+
+#### Key takeaway
+
+Put your policy in `cargo-cryptolint.toml` so every developer and CI runner uses
+the same rules.
+
+*Next: [Chapter 16: CI gates and baselines](#chapter-16-ci-gates-and-baselines).*
