@@ -47,7 +47,17 @@ pub fn scan(
     catalog: &Catalog,
 ) -> Result<ScanOutcome> {
     let manifest = resolve_manifest(&cli.path, cli.manifest_path.as_deref())?;
-    let files = discovery::discover(manifest.as_deref(), cli.include_tests, &cli.exclude)?;
+    let staged = if cli.pre_commit {
+        Some(staged_files(&cli.path)?)
+    } else {
+        None
+    };
+    let files = discovery::discover(
+        manifest.as_deref(),
+        cli.include_tests,
+        &cli.exclude,
+        staged.as_ref(),
+    )?;
 
     let extra_rule_summaries: Vec<RuleSummary> = extra_rules
         .iter()
@@ -485,4 +495,30 @@ impl<'ast> Visit<'ast> for PresentNodes {
         self.item_union = true;
         syn::visit::visit_item_union(self, _node);
     }
+}
+
+fn staged_files(dir: &std::path::Path) -> anyhow::Result<HashSet<std::path::PathBuf>> {
+    use std::process::Command;
+
+    let output = Command::new("git")
+        .args(["diff", "--name-only", "--cached"])
+        .current_dir(dir)
+        .output()
+        .map_err(|e| anyhow::anyhow!("failed to run git diff --cached: {e}"))?;
+
+    if !output.status.success() {
+        anyhow::bail!("git diff --cached exited with non-zero status");
+    }
+
+    let mut set = HashSet::new();
+    for line in String::from_utf8_lossy(&output.stdout).lines() {
+        if line.ends_with(".rs") {
+            set.insert(
+                dir.join(line)
+                    .canonicalize()
+                    .unwrap_or_else(|_| dir.join(line)),
+            );
+        }
+    }
+    Ok(set)
 }

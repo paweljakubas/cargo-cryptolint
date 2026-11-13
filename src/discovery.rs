@@ -23,6 +23,7 @@ pub fn discover(
     manifest_path: Option<&Path>,
     include_tests: bool,
     excludes: &[String],
+    staged: Option<&HashSet<PathBuf>>,
 ) -> Result<Vec<DiscoveredFile>> {
     let mut command = MetadataCommand::new();
     if let Some(path) = manifest_path {
@@ -80,6 +81,12 @@ pub fn discover(
             let path = entry.path();
             if path.extension().and_then(|extension| extension.to_str()) != Some("rs") {
                 continue;
+            }
+
+            if let Some(staged) = staged {
+                if !staged.contains(path) {
+                    continue;
+                }
             }
 
             // Classify relative to the package root: the absolute path may itself

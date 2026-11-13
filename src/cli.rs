@@ -149,6 +149,10 @@ pub struct Cli {
     #[arg(long, action = clap::ArgAction::SetTrue)]
     pub ignore_suppressions: bool,
 
+    /// Scan only files staged in git (pre-commit hook mode).
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub pre_commit: bool,
+
     /// Include AI-suggested fixes in the report.
     #[arg(long, action = clap::ArgAction::SetTrue)]
     pub ai_fix: bool,

@@ -1754,6 +1754,52 @@ survive code formatting and line-number changes.
 
 ---
 
+### Chapter 26: Pre-commit scanning
+
+#### Rationale
+
+The cheapest time to catch a policy violation is before the commit is even
+created. Running the full project scan on every commit is fine for CI, but a
+pre-commit hook should look only at the files you are about to commit so it
+finishes in milliseconds.
+
+`cargo-cryptolint` provides a `--pre-commit` mode that runs `git diff
+--name-only --cached` and scans only the staged `.rs` files.
+
+#### Demonstration
+
+Stage a file and scan only staged files:
+
+```console
+git add examples/ci-tutorial/src/lib.rs
+cargo run --bin cargo-cryptolint -- --manifest-path examples/ci-tutorial/Cargo.toml \
+  --pre-commit --no-fail
+```
+
+Only findings in `examples/ci-tutorial/src/lib.rs` will be reported. Unstaged
+files and files outside the diff are ignored.
+
+A typical pre-commit hook entry looks like:
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: cargo-cryptolint
+        name: cargo-cryptolint
+        entry: cargo-cryptolint --pre-commit
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+```
+
+#### Key takeaway
+
+Use `--pre-commit` to keep the commit fast while still enforcing cryptographic
+policy on the code you are about to merge.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a
