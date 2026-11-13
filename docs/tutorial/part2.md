@@ -479,31 +479,33 @@ verifies that `Cargo.toml` contains the metadata an SBOM generator needs:
 
 #### Bad metadata
 
-Open `examples/tutorial/Cargo.toml`:
+Open `examples/tutorial/ch11-supply-chain/Cargo.toml`:
 
 ```toml
 [package]
-name = "cargo-cryptolint-tutorial"
-version = "0.12.0"
+name = "cargo-cryptolint-tutorial-ch11"
+version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 ```
 
-The `repository` field is missing, so the tool reports:
-
-```text
-warning[supply-chain/sbom-metadata]: Cargo.toml is missing SBOM-relevant metadata: repository
-```
+The `repository` field is missing, so the tool reports an SBOM metadata warning.
+The crate's `Cargo.lock` also pins the deprecated `md5` crate, which triggers a
+supply-chain deprecation warning.
 
 #### Scan it
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch11-supply-chain/Cargo.toml --no-fail \
     | grep "supply-chain/"
 ```
 
-On the tutorial crate you will see only the SBOM metadata warning. On a real
-project with dependencies, you may also see:
+On this mini crate you will see:
+
+- `supply-chain/sbom-metadata` (CR036) because the `repository` field is missing.
+- `supply-chain/deprecated-crypto-crate` (CR034) for the pinned `md5` crate.
+
+On a real project with dependencies, you may also see:
 
 - `supply-chain/vulnerable-crypto-crate` (CR033) for crates with known
   advisories.
