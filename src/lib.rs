@@ -253,6 +253,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Markdown => {
                 print!("{}", report::markdown::render(&outcome));
             }
+            OutputFormat::Compliance => {
+                print!("{}", report::compliance::render(&outcome));
+            }
         }
     }
 

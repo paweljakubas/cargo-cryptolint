@@ -1596,6 +1596,55 @@ prove progress.
 
 ---
 
+### Chapter 23: Compliance and standards mapping
+
+#### Rationale
+
+Auditors rarely speak in terms of `weak-hash/md5`. They speak in terms of NIST,
+BSI, PCI-DSS, and CWEs. If a tool cannot map findings to those frameworks, the
+team has to translate the report by hand.
+
+`cargo-cryptolint` can emit a compliance matrix that lists every standard the
+tool knows about and marks each one **pass** or **fail** based on the current
+findings.
+
+#### Demonstration
+
+Run the compliance report against the weak-hash fixture:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml \
+  --format compliance --no-fail
+```
+
+The output begins with a table:
+
+```markdown
+# Cryptographic Compliance Matrix
+
+| Standard | Status | Findings |
+|----------|--------|----------|
+| NIST-SP-800-131A | fail | 1 |
+| RFC-6151 | fail | 1 |
+| CWE-327 | fail | 1 |
+```
+
+Standards with no findings are listed as `pass`. Each failing standard is
+followed by the exact findings that violate it, including file and line number.
+
+#### Why this matters
+
+You can paste the matrix directly into an audit response or attach it to a
+compliance ticket. It turns a technical lint report into evidence that maps to
+controls.
+
+#### Key takeaway
+
+A finding is only useful if you can explain which rule it breaks. The compliance
+matrix does that automatically.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a

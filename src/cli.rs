@@ -203,4 +203,6 @@ pub enum OutputFormat {
     Github,
     /// Markdown report suitable for documentation or CI artifacts.
     Markdown,
+    /// Compliance matrix mapping findings to standards.
+    Compliance,
 }
