@@ -715,3 +715,67 @@ The algorithm is only half the story. Mode, padding, nonce handling, and key
 size matter just as much.
 
 *Next: [Chapter 10: Secret taint & constant-time](#chapter-10-secret-taint--constant-time).*
+
+---
+
+### Chapter 10: Secret taint & constant-time
+
+#### Rationale
+
+Secrets do not only leak through explicit serialization. They can flow into
+logs, error messages, network requests, or assertions via variables that
+originated from a secret type. This is **taint analysis**: tracking where
+secret-typed values end up.
+
+A separate but related problem is **constant-time operations**. When you compare
+a secret with `==` or branch on a secret byte, the CPU may take different
+amounts of time depending on the value. An attacker measuring that timing can
+learn information about the secret.
+
+#### Bad code
+
+Open `examples/tutorial/src/ch10_taint_constant_time.rs`:
+
+```rust
+pub struct SecretKey(pub [u8; 32]);
+
+// CR014: secret value reaches a formatting macro.
+pub fn log_key(key: SecretKey) {
+    let _ = format!("{:?}", key);
+}
+
+// CR020: non-constant-time comparison of secret material.
+pub fn verify_insecure(key: SecretKey, expected: [u8; 32]) -> bool {
+    key.0 == expected
+}
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep -E "secret-lifecycle/taint-exposure|secret-lifecycle/constant-time"
+```
+
+#### Fixed code
+
+Do not pass secrets to formatting or logging macros. For comparisons, use a
+constant-time crate such as `subtle`:
+
+```rust
+use subtle::ConstantTimeEq;
+
+pub fn verify_secure(key: SecretKey, expected: [u8; 32]) -> bool {
+    key.0.as_slice().ct_eq(&expected).into()
+}
+```
+
+`ct_eq` performs the same number of operations regardless of where the bytes
+differ, so no timing information leaks.
+
+#### Key takeaway
+
+Track secret values through your code like hazardous material, and never
+compare secrets with normal equality operators.
+
+*Next: [Chapter 11: Supply-chain & SBOM](#chapter-11-supply-chain--sbom).*

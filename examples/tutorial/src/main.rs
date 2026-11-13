@@ -4,6 +4,7 @@
 //! production. Run cargo-cryptolint against it to see each rule fire.
 
 pub mod ch04_first_fix;
+pub mod ch10_taint_constant_time;
 pub mod step01_weak_hash;
 pub mod step02_secret_lifecycle;
 pub mod step03_memory_hygiene;

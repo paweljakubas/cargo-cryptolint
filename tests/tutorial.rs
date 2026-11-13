@@ -31,6 +31,16 @@ fn tutorial_rules() {
     );
     assert_eq!(count("primitive-misuse/rsa-pkcs1v15"), 1, "RSA PKCS#1v15");
     assert_eq!(count("pqc/classical-algorithm"), 1, "classical algorithm");
+    assert_eq!(
+        count("secret-lifecycle/taint-exposure"),
+        2,
+        "secret value reaches formatting macro"
+    );
+    assert_eq!(
+        count("secret-lifecycle/constant-time"),
+        1,
+        "non-constant-time secret comparison"
+    );
 
     assert_eq!(
         count("secret-lifecycle/insecure-debug"),
@@ -59,7 +69,7 @@ fn tutorial_rules() {
     );
     assert_eq!(
         count("secret-lifecycle/missing-zeroize"),
-        7,
+        8,
         "Missing Zeroize on secret-like types"
     );
 
@@ -85,6 +95,6 @@ fn tutorial_rules() {
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(2));
-    assert_eq!(summary["warn"].as_u64(), Some(26));
+    assert_eq!(summary["warn"].as_u64(), Some(30));
     assert_eq!(summary["info"].as_u64(), Some(0));
 }
