@@ -800,7 +800,7 @@ Open `examples/tutorial/Cargo.toml`:
 ```toml
 [package]
 name = "cargo-cryptolint-tutorial"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 ```
@@ -833,7 +833,7 @@ project with dependencies, you may also see:
 ```toml
 [package]
 name = "cargo-cryptolint-tutorial"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/your-org/your-repo"
@@ -1507,8 +1507,8 @@ You will see JSON such as:
 ```json
 {
   "tool_name": "cargo-cryptolint",
-  "tool_version": "0.11.0",
-  "schema_version": "0.11.0",
+  "tool_version": "0.12.0",
+  "schema_version": "0.12.0",
   "command": "target/debug/cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml --no-fail --audit-package /tmp/ci-audit",
   "scanned_path": "examples/ci-tutorial",
   "manifest_path": "examples/ci-tutorial/Cargo.toml",
@@ -1858,6 +1858,6 @@ customize it for your organization, and produce hardened audit evidence.
 
 For a concise reference, see the [README](README.md). For the complete rule set
 and configuration options, see the source code and the JSON schema in
-[`schemas/cargo-cryptolint-report-0.11.0.json`](schemas/cargo-cryptolint-report-0.11.0.json).
+[`schemas/cargo-cryptolint-report-0.12.0.json`](schemas/cargo-cryptolint-report-0.12.0.json).
 
 Happy secure coding!

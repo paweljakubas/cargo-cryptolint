@@ -2,7 +2,29 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.11.0] – Unreleased
+## [0.12.0] – Unreleased
+
+### Added
+
+- **Audit hardening**:
+  - `metadata.json` in every audit package: tool version, schema version,
+    command line, git commit, rustc version, and CI run URL.
+  - `--diff-packages <old> <new>` to compare two audit packages and report
+    resolved, introduced, and unchanged findings.
+  - `--format compliance` emits a standards compliance matrix (pass/fail per
+    standard with mapped findings).
+  - `dependencies.json` in every audit package: captured `Cargo.lock` package
+    list for supply-chain reconstruction.
+  - `--audit-notes <json>` attaches auditor triage notes to findings by
+    fingerprint.
+  - `--pre-commit` scans only git-staged Rust files for fast local gating.
+- **Advanced cryptographic auditing**:
+  - `rng-misuse/nonce-reuse` (CR043): detect the same `nonce`/`iv` variable
+    passed to multiple encryption calls within one function.
+- **Tutorial expansion**: Part 5 “Audit hardening” (chapters 21–27) with
+  hands-on demonstrations for every new feature.
+
+## [0.11.0]
 
 ### Added
 

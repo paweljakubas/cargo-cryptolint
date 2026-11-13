@@ -10,4 +10,4 @@ pub mod markdown;
 pub mod package_diff;
 pub mod sarif;
 
-pub const SCHEMA_VERSION: &str = "0.11.0";
+pub const SCHEMA_VERSION: &str = "0.12.0";
