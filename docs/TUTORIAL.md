@@ -9,6 +9,7 @@ A step-by-step guide to using `cargo-cryptolint` on real Rust projects.
 3. [CI & workflow](tutorial/part3.md)
 4. [Customization](tutorial/part4.md)
 5. [Audit hardening](tutorial/part5.md)
+6. [Adversarial assurance & audit operations](tutorial/part6.md)
 
 The examples in this tutorial live in `examples/tutorial/<chapter>/`. You can
 run every command yourself.

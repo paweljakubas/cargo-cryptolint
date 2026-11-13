@@ -393,6 +393,10 @@ You now have a working understanding of `cargo-cryptolint`: how to scan a
 project, interpret findings, fix common mistakes, integrate the tool into CI,
 customize it for your organization, and produce hardened audit evidence.
 
+Continue to [Part 6: Adversarial assurance & audit operations](part6.md) to learn
+how to enrich findings with adversary metadata, export Sigma rules, build
+blue-team reports, measure maturity, verify fixes, and produce attestations.
+
 For a concise reference, see the [README](../../README.md). For the complete rule set
 and configuration options, see the source code and the JSON schema in
 [`schemas/cargo-cryptolint-report-0.12.0.json`](../../schemas/cargo-cryptolint-report-0.12.0.json).
