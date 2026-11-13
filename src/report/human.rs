@@ -124,6 +124,14 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         }
     }
 
+    if let Some(note) = &finding.auditor_note {
+        output.push_str(&format!("     = auditor status: {}\n", note.status));
+        output.push_str("     = auditor note:\n");
+        for line in note.note.lines() {
+            output.push_str(&format!("     |   {line}\n"));
+        }
+    }
+
     output.push_str(&format!(
         "     = confidence: {}\n",
         confidence_label(finding.confidence)

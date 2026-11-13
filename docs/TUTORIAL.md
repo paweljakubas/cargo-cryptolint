@@ -1700,6 +1700,60 @@ reconstructed long after the code has moved on.
 
 ---
 
+### Chapter 25: Auditor notes and triage
+
+#### Rationale
+
+Automated tools flag *possible* problems; humans decide whether each finding is
+a true positive, false positive, or accepted risk. That decision needs to travel
+with the report so the next reviewer does not re-triage the same line.
+
+`cargo-cryptolint` supports `--audit-notes`: a JSON file that maps a finding
+fingerprint to a `{status, note}` object. The note is included in human, JSON,
+and audit-package output.
+
+#### Demonstration
+
+First, find the fingerprint of the MD5 finding:
+
+```console
+./target/debug/cargo-cryptolint --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml \
+  --format json --no-fail | jq '.findings[0].fingerprint'
+```
+
+Create a notes file:
+
+```json
+{
+  "blake3:d1a983ac3a5cd2e5ff4bbfb34304bc54": {
+    "status": "true-positive",
+    "note": "Confirmed: this MD5 usage signs legacy payloads."
+  }
+}
+```
+
+Run with the notes:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml \
+  --audit-notes /tmp/notes.json --no-fail
+```
+
+The human report now includes:
+
+```text
+     = auditor status: true-positive
+     = auditor note:
+     |   Confirmed: this MD5 usage signs legacy payloads.
+```
+
+#### Key takeaway
+
+Triage decisions are evidence. Attach them to the stable fingerprint so they
+survive code formatting and line-number changes.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a

@@ -98,6 +98,14 @@ pub struct Finding {
     pub suppression_justification: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fixes: Vec<Fix>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auditor_note: Option<AuditorNote>,
+}
+
+#[derive(Debug, Clone, Serialize, serde::Deserialize)]
+pub struct AuditorNote {
+    pub status: String,
+    pub note: String,
 }
 
 fn is_false(value: &bool) -> bool {
@@ -135,6 +143,7 @@ impl Default for Finding {
             suppression_kind: None,
             suppression_justification: None,
             fixes: Vec::new(),
+            auditor_note: None,
         }
     }
 }

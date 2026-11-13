@@ -132,6 +132,10 @@ pub fn run(cli: Cli) -> Result<u8> {
         .transpose()?;
     let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref(), &catalog)?;
 
+    if let Some(path) = cli.audit_notes.as_deref() {
+        apply_auditor_notes(&mut outcome, path)?;
+    }
+
     if cli.ai_fix || cli.ai_explain {
         match provider_from_config(&config.ai) {
             Ok(provider) => {
@@ -295,6 +299,35 @@ fn severity_counts(findings: &[crate::finding::Finding]) -> SeverityCounts {
         }
     }
     counts
+}
+
+fn apply_auditor_notes(
+    outcome: &mut crate::engine::ScanOutcome,
+    path: &std::path::Path,
+) -> Result<()> {
+    use std::collections::HashMap;
+
+    let text = std::fs::read_to_string(path)
+        .with_context(|| format!("cannot read audit notes {}", path.display()))?;
+    let notes: HashMap<String, crate::finding::AuditorNote> =
+        serde_json::from_str(&text).with_context(|| "cannot parse audit notes JSON")?;
+
+    for finding in &mut outcome.findings {
+        if let Some(note) = notes.get(&finding.fingerprint) {
+            finding.auditor_note = Some(note.clone());
+        }
+    }
+    for finding in &mut outcome.allowed {
+        if let Some(note) = notes.get(&finding.fingerprint) {
+            finding.auditor_note = Some(note.clone());
+        }
+    }
+    for finding in &mut outcome.suppressed {
+        if let Some(note) = notes.get(&finding.fingerprint) {
+            finding.auditor_note = Some(note.clone());
+        }
+    }
+    Ok(())
 }
 
 fn resolve_base_dir(cli: &Cli) -> Result<std::path::PathBuf> {

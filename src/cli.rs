@@ -113,6 +113,10 @@ pub struct Cli {
     #[arg(long, value_names = ["OLD", "NEW"], num_args = 2)]
     pub diff_packages: Option<Vec<PathBuf>>,
 
+    /// JSON file mapping fingerprints to auditor notes {"<fingerprint>": {"status": "...", "note": "..."}}.
+    #[arg(long, value_name = "PATH")]
+    pub audit_notes: Option<PathBuf>,
+
     /// Minimum confidence to report (low, medium, high).
     #[arg(long, value_enum, default_value_t = Confidence::Low)]
     pub min_confidence: Confidence,
