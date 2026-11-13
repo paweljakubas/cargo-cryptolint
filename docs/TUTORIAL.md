@@ -779,3 +779,75 @@ Track secret values through your code like hazardous material, and never
 compare secrets with normal equality operators.
 
 *Next: [Chapter 11: Supply-chain & SBOM](#chapter-11-supply-chain--sbom).*
+
+---
+
+### Chapter 11: Supply-chain & SBOM
+
+#### Rationale
+
+Your source code is only one attack surface. The crates you depend on can bring
+in vulnerable, deprecated, or unmaintained cryptography. `cargo-cryptolint`
+reads `Cargo.lock` and checks it against a small built-in advisory list. It also
+verifies that `Cargo.toml` contains the metadata an SBOM generator needs:
+`license` (or `license-file`) and `repository`.
+
+#### Bad metadata
+
+Open `examples/tutorial/Cargo.toml`:
+
+```toml
+[package]
+name = "cargo-cryptolint-tutorial"
+version = "0.11.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+```
+
+The `repository` field is missing, so the tool reports:
+
+```text
+warning[supply-chain/sbom-metadata]: Cargo.toml is missing SBOM-relevant metadata: repository
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep "supply-chain/"
+```
+
+On the tutorial crate you will see only the SBOM metadata warning. On a real
+project with dependencies, you may also see:
+
+- `supply-chain/vulnerable-crypto-crate` (CR033) for crates with known
+  advisories.
+- `supply-chain/deprecated-crypto-crate` (CR034) for crates that are officially
+  deprecated.
+- `supply-chain/unmaintained-crypto-dependency` (CR035) for crates with no
+  recent maintenance.
+
+#### Fixed metadata
+
+```toml
+[package]
+name = "cargo-cryptolint-tutorial"
+version = "0.11.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/your-org/your-repo"
+```
+
+#### Fixing vulnerable dependencies
+
+When `supply-chain/vulnerable-crypto-crate` fires, upgrade to the patched
+version listed in the finding. If no patch exists, consider replacing the crate
+or adding a documented allowlist entry.
+
+#### Key takeaway
+
+Cryptography leaks through dependencies too. Keep `Cargo.lock` committed and
+keep package metadata complete so SBOM and audit tools can trace your supply
+chain.
+
+*Next: [Chapter 12: Crypto catalog & authorities](#chapter-12-crypto-catalog--authorities).*
