@@ -23,10 +23,10 @@ fn tutorial_rules() {
             .count()
     };
 
-    assert_eq!(count("rng-misuse/thread-rng"), 1, "thread_rng misuse");
+    assert_eq!(count("rng-misuse/thread-rng"), 2, "thread_rng misuse");
     assert_eq!(
         count("rng-misuse/predictable-nonce"),
-        1,
+        2,
         "predictable nonce"
     );
     assert_eq!(count("primitive-misuse/rsa-pkcs1v15"), 1, "RSA PKCS#1v15");
@@ -84,7 +84,7 @@ fn tutorial_rules() {
     assert_eq!(count("supply-chain/sbom-metadata"), 1, "SBOM metadata");
 
     let summary = report["summary"].as_object().expect("summary object");
-    assert_eq!(summary["deny"].as_u64(), Some(1));
-    assert_eq!(summary["warn"].as_u64(), Some(25));
+    assert_eq!(summary["deny"].as_u64(), Some(2));
+    assert_eq!(summary["warn"].as_u64(), Some(26));
     assert_eq!(summary["info"].as_u64(), Some(0));
 }

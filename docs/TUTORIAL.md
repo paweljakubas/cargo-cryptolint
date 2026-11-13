@@ -224,3 +224,84 @@ Every finding tells you *what*, *why*, *how*, and *where* to track it. Treat the
 `fingerprint` as the stable ID for baselines and allowlists.
 
 *Next: [Chapter 4: Your first fix](#chapter-4-your-first-fix).*
+
+---
+
+### Chapter 4: Your first fix
+
+#### Rationale
+
+Reading findings is only useful if you act on them. The simplest way to build
+trust in the tool is to fix one finding end to end and see it disappear on the
+next scan.
+
+#### Bad code
+
+Open `examples/tutorial/src/ch04_first_fix.rs`:
+
+```rust
+pub fn bad_generate_iv() -> [u8; 12] {
+    let mut iv = [0u8; 12];
+    rand::thread_rng().fill_bytes(&mut iv);
+    iv
+}
+```
+
+`thread_rng()` is a fast, cryptographically secure random number generator, but
+it is **not fork-safe**. If the process forks or is snapshotted, the RNG state
+can be duplicated, producing the same "random" values in two places. For
+cryptographic keys and nonces, that breaks uniqueness assumptions.
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep "ch04_first_fix.rs"
+```
+
+You will see `error[rng-misuse/thread-rng]` on `bad_generate_iv`.
+
+#### Fixed code
+
+The same file contains the corrected version:
+
+```rust
+pub fn fixed_generate_iv() -> [u8; 12] {
+    let mut iv = [0u8; 12];
+    rand::rngs::OsRng.fill_bytes(&mut iv);
+    iv
+}
+```
+
+`OsRng` reads from the operating system's entropy source. It is slower than
+`thread_rng()`, but it is fork-safe and the right choice for keys and nonces.
+
+#### Re-scan
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep "ch04_first_fix.rs"
+```
+
+Only `bad_generate_iv` is reported. `fixed_generate_iv` is clean.
+
+#### What about exit codes?
+
+Run without `--no-fail`:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml
+echo $?   # prints 1 because deny-level findings exist
+```
+
+In CI you omit `--no-fail` so the build fails on policy violations.
+
+#### Key takeaway
+
+Most findings are mechanical: replace `thread_rng()` with `OsRng`, replace MD5
+with SHA-256, remove `Debug` from a secret type. The tool points to the exact
+line; you apply the known-good pattern.
+
+---
+
+*End of Part 1. Next: [Part 2: Deep dive](#part-2-deep-dive).*
