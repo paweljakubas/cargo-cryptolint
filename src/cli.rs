@@ -33,6 +33,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub write_baseline: Option<PathBuf>,
 
+    /// Path to a baseline of fingerprints that should all be fixed. Reports fixed/remaining/new.
+    #[arg(long, value_name = "PATH")]
+    pub verify_fixes: Option<PathBuf>,
+
     /// When a baseline is provided, also report fingerprints that existed in the baseline but are no longer present.
     #[arg(long, action = clap::ArgAction::SetTrue)]
     pub diff: bool,

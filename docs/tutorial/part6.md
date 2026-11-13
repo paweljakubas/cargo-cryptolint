@@ -206,3 +206,58 @@ Measure the process around the code, not just the code itself. A maturity
 scorecard gives leadership a repeatable way to track security posture.
 
 ---
+
+### Chapter 32: Verify fixes against a baseline
+
+#### Rationale
+
+Security sprints often produce a list of findings to fix. A week later you need
+to prove that the fixes actually landed. Comparing the current scan against a
+baseline of fingerprints tells you what is fixed, what remains, and what is new.
+
+#### Demonstration
+
+First, capture a baseline from the Chapter 32 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch32-verify-fixes/Cargo.toml \
+  --write-baseline /tmp/ch32-baseline.txt
+```
+
+The file contains the fingerprint of the MD5 finding. Now imagine the team
+claims the issue is fixed. Run the verification:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch32-verify-fixes/Cargo.toml \
+  --verify-fixes /tmp/ch32-baseline.txt
+```
+
+Because the MD5 call is still present, the report shows the fingerprint as
+**remaining** and exits with code 1:
+
+```markdown
+# Fix Verification Report
+
+| Status | Count |
+|---|---:|
+| fixed | 0 |
+| remaining | 1 |
+| new | 0 |
+
+## Remaining baseline fingerprints
+
+- `blake3:...` — `weak-hash/md5` at `src/lib.rs:8`
+
+1 baseline fingerprint(s) remain active.
+```
+
+Use `--no-fail` to get the report without failing the CI job.
+
+#### Key takeaway
+
+Fixes need evidence. Store a fingerprint baseline at the start of a remediation
+sprint and verify against it before the sprint is declared complete.
+
+---

@@ -221,6 +221,20 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    if let Some(baseline_path) = &cli.verify_fixes {
+        let verification = report::verify_fixes::verify(&outcome, baseline_path)?;
+        if !cli.quiet {
+            print!(
+                "{}",
+                report::verify_fixes::render(&verification, &outcome.findings)
+            );
+        }
+        if !verification.remaining.is_empty() && !cli.no_fail {
+            return Ok(1);
+        }
+        return Ok(0);
+    }
+
     if cli.fix || cli.dry_run_fix {
         let base_dir = resolve_base_dir(&cli)?;
         fix::apply_or_dry_run(&outcome.findings, &base_dir, cli.dry_run_fix, cli.quiet)?;
