@@ -197,6 +197,12 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    let project_path = cli.manifest_path
+        .as_deref()
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&cli.path)
+        .to_path_buf();
+
     if cli.inventory {
         if !cli.quiet {
             print!(
@@ -265,6 +271,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             }
             OutputFormat::BlueTeam => {
                 print!("{}", report::blue_team::render(&outcome));
+            }
+            OutputFormat::Maturity => {
+                print!("{}", report::maturity::render(&outcome, &project_path));
             }
         }
     }

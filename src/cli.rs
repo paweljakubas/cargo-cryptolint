@@ -217,4 +217,6 @@ pub enum OutputFormat {
     Sigma,
     /// Markdown report tailored for blue-team detection and response.
     BlueTeam,
+    /// Markdown codebase security maturity scorecard.
+    Maturity,
 }

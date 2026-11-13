@@ -8,6 +8,7 @@ pub mod inventory;
 pub mod json;
 pub mod junit;
 pub mod markdown;
+pub mod maturity;
 pub mod package_diff;
 pub mod sarif;
 pub mod sigma;

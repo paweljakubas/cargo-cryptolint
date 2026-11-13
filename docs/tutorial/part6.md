@@ -164,3 +164,45 @@ Give your SOC a report written in their language. Map findings to MITRE,
 log sources, and tuning guidance so detections can be deployed immediately.
 
 ---
+
+### Chapter 31: Codebase maturity scorecard
+
+#### Rationale
+
+A clean scan today does not guarantee a secure project tomorrow. Mature projects
+have documentation, tests, access controls, supply-chain gates, error handling,
+crypto configuration, and CI policy enforcement.
+
+#### Demonstration
+
+Run the maturity scorecard against the Chapter 31 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch31-maturity-scorecard/Cargo.toml \
+  --format maturity --no-fail
+```
+
+The output is a Markdown table:
+
+```markdown
+# Codebase Security Maturity Scorecard
+
+**Overall maturity:** Satisfactory
+
+| Criterion | Rating | Evidence | Recommendation |
+|-----------|--------|----------|----------------|
+| Documentation | Missing | — | Add a README.md and a docs/ directory ... |
+| Testing & CI | Moderate | tests/ (1 tests) | Add unit/integration tests and run them in CI ... |
+```
+
+Ratings are Missing, Weak, Moderate, Satisfactory, or Strong. Evidence lists
+files that were found, such as `README.md`, `tests/`, `Cargo.lock`,
+`cargo-cryptolint.toml`, or CI workflow files.
+
+#### Key takeaway
+
+Measure the process around the code, not just the code itself. A maturity
+scorecard gives leadership a repeatable way to track security posture.
+
+---
