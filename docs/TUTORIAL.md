@@ -482,3 +482,74 @@ Secret bytes need explicit wiping. Do not rely on `clear()`, `shrink_to_fit()`,
 or normal `Drop`; use `zeroize` or a specialized secret container.
 
 *Next: [Chapter 7: Weak primitives](#chapter-7-weak-primitives).*
+
+---
+
+### Chapter 7: Weak primitives
+
+#### Rationale
+
+Cryptography ages badly. Algorithms that were standard a decade ago are now
+broken or deprecated:
+
+- **MD5** and **SHA-1** are vulnerable to practical collision attacks.
+- **DES** has a 56-bit effective key and can be brute-forced in hours.
+- **RC4** has statistical biases that leak plaintext.
+- **RSA < 2048 bits** no longer provides adequate security margin.
+- **Deprecated curves** such as `secp192r1` or `secp224r1` are below modern
+  strength estimates.
+
+Standards bodies have published transition deadlines. NIST SP 800-131A, for
+example, disallows MD5, SHA-1, DES, and RC4 for most purposes and requires
+RSA ≥ 2048 bits.
+
+#### Bad code
+
+Open `examples/tutorial/src/step01_weak_hash.rs`:
+
+```rust
+pub fn checksum(data: &[u8]) -> Vec<u8> {
+    // CR001: MD5 is collision-prone.
+    let _digest = md5::compute(data);
+
+    // CR002: SHA-1 is no longer collision-resistant.
+    let _digest = sha1::Sha1::digest(data);
+
+    data.to_vec()
+}
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep -E "weak-hash/|weak-cipher/|weak-rsa/|weak-curve/"
+```
+
+Both `weak-hash/md5` (CR001) and `weak-hash/sha1` (CR002) are deny-level.
+
+#### Fixed code
+
+For integrity, use SHA-256 or SHA-3. For authentication, use an HMAC or a
+signature algorithm, not a raw hash.
+
+```rust
+use sha2::{Sha256, Digest};
+
+pub fn checksum(data: &[u8]) -> [u8; 32] {
+    let mut hasher = Sha256::new();
+    hasher.update(data);
+    hasher.finalize().into()
+}
+```
+
+For symmetric encryption, use an AEAD such as AES-256-GCM or ChaCha20-Poly1305.
+For RSA, use at least 2048 bits (3072 recommended for long-term data) and
+OAEP/PSS padding.
+
+#### Key takeaway
+
+Do not choose cryptographic primitives by habit. Follow current standards, and
+let the tool flag the ones you missed.
+
+*Next: [Chapter 8: Randomness and nonces](#chapter-8-randomness-and-nonces).*
