@@ -316,6 +316,9 @@ pub fn run(cli: Cli) -> Result<u8> {
                     report::migration::render(&outcome.inventory, &outcome.findings, &catalog)
                 );
             }
+            OutputFormat::Attestation => {
+                print!("{}", report::attestation::render(&outcome, &project_path));
+            }
         }
     }
 

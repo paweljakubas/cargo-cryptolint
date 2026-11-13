@@ -229,4 +229,6 @@ pub enum OutputFormat {
     Maturity,
     /// Markdown crypto-agility migration plan.
     Migration,
+    /// Markdown one-page attestation summary.
+    Attestation,
 }

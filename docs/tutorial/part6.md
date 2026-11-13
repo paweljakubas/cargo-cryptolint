@@ -404,3 +404,47 @@ Treat crypto migration as a planned program, not a panic. Use the migration
 plan to prioritize work by quantum risk and deprecation status.
 
 ---
+
+### Chapter 36: Attestation report
+
+#### Rationale
+
+Regulators, customers, and internal governance often want a one-page attestation
+that summarizes the cryptographic health of a project. `cargo-cryptolint` can
+produce this directly from a scan.
+
+#### Demonstration
+
+Run the attestation report against the Chapter 36 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch36-attestation/Cargo.toml \
+  --format attestation --no-fail
+```
+
+The output is a single Markdown page:
+
+```markdown
+# Cryptographic Attestation Summary
+
+| Field | Value |
+|---|---|
+| Project | `cargo-cryptolint-tutorial-ch36` |
+| Date | 2026-11-13 ... |
+| Scanner version | 0.12.0 |
+| Schema version | 0.12.0 |
+| Findings | 1 active (1 deny, 0 warn, 0 info) |
+| Maturity grade | Satisfactory |
+| Compliance | fail |
+```
+
+The report also lists findings, explains the compliance determination, and
+provides an authorized sign-off block.
+
+#### Key takeaway
+
+Generate attestations automatically from every scan. They give stakeholders a
+concise, signable record of cryptographic posture.
+
+---
