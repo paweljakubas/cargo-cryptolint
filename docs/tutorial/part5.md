@@ -197,10 +197,10 @@ package recorded in `Cargo.lock` at the time of the scan.
 
 #### Demonstration
 
-Generate an audit package for the tutorial project:
+Generate an audit package for the supply-chain tutorial crate:
 
 ```console
-cargo run --bin cargo-cryptolint -- --manifest-path examples/tutorial/Cargo.toml \
+cargo run --bin cargo-cryptolint -- --manifest-path examples/tutorial/ch11-supply-chain/Cargo.toml \
   --no-fail --audit-package /tmp/tutorial-audit
 ```
 
@@ -210,15 +210,14 @@ Inspect the supply-chain snapshot:
 cat /tmp/tutorial-audit/dependencies.json
 ```
 
-You will see an array of packages:
+You will see an array of packages, including the pinned deprecated `md5` crate:
 
 ```json
 [
   {
-    "name": "aes",
-    "version": "0.8.4"
-  },
-  ...
+    "name": "md5",
+    "version": "0.7.0"
+  }
 ]
 ```
 

@@ -143,21 +143,21 @@ or suppressions.
 
 ```text
 error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
-  --> src/step04_randomness.rs:11:5
-   |
+  --> src/lib.rs:11:5
+    |
 11 |     thread_rng().fill_bytes(&mut iv);
-   |     ^^^^^^^^^^^^
-   |
-   = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be
-             duplicated across process forks or VM snapshots, breaking
-             uniqueness assumptions for keys and nonces.
-   = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for
-           cryptographic keys and nonces.
-   = refs: Rust rand book: CSPRNGs, CWE-338
-   = cwe: CWE-338
-   = confidence: high
-   = short id: CR007
-   = fingerprint: blake3:b3fbff4edb410dbb363b43d9dff18f92
+    |     ^^^^^^^^^^^^
+    |
+    = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be
+              duplicated across process forks or VM snapshots, breaking
+              uniqueness assumptions for keys and nonces.
+    = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for
+            cryptographic keys and nonces.
+    = refs: Rust rand book: CSPRNGs, CWE-338
+    = cwe: CWE-338
+    = confidence: high
+    = short id: CR007
+    = fingerprint: blake3:09c7d07b53a312f4595b004fcb5a9a7d
 ```
 
 #### Field-by-field
@@ -197,9 +197,9 @@ file context (`production`, `tests`, `benches`, `examples`).
   "help": "Use rand::rngs::OsRng or another fork-aware CSPRNG...",
   "references": ["Rust rand book: CSPRNGs", "CWE-338"],
   "cwe": "CWE-338",
-  "location": { "path": "src/step04_randomness.rs", "line": 11, "column": 5 },
+  "location": { "path": "src/lib.rs", "line": 11, "column": 5 },
   "snippet": "thread_rng().fill_bytes(&mut iv);",
-  "fingerprint": "blake3:b3fbff4edb410dbb363b43d9dff18f92"
+  "fingerprint": "blake3:09c7d07b53a312f4595b004fcb5a9a7d"
 }
 ```
 

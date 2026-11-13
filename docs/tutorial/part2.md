@@ -557,11 +557,12 @@ authorities.
 
 #### Default scan
 
-Under the default NIST SP 800-131A catalog, `secp256k1` is flagged as
-`pqc/classical-algorithm` because it is a pre-quantum elliptic-curve algorithm:
+Under the default NIST SP 800-131A catalog, the `Secp256k1` curve in the
+`ch09-primitive-misuse` crate is flagged as `pqc/classical-algorithm` because it
+is a pre-quantum elliptic-curve algorithm:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.toml --no-fail \
     | grep -E "pqc/classical-algorithm|crypto-catalog/primitive"
 ```
 
@@ -570,13 +571,13 @@ cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
 Run with the CNSA 2.0 authority:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.toml \
     --recommendations cnsa-2.0 --no-fail
 ```
 
-CNSA 2.0 forbids SHA-256 and Ed25519 in addition to pre-quantum curves. In the
-tutorial crate this turns `crypto-catalog/primitive` findings into
-**deny**-level findings.
+CNSA 2.0 forbids ECDSA and SHA-256 in addition to pre-quantum curves. In this
+mini crate the `crypto-catalog/primitive` finding for `ecdsa::SigningKey` becomes
+a **deny**-level finding.
 
 #### Built-in authorities
 
@@ -709,13 +710,13 @@ api_key = "$OPENAI_API_KEY"
 Explain a finding:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --ai-explain --no-fail
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml --ai-explain --no-fail
 ```
 
 Get a suggested fix in JSON:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml \
     --ai-fix --format json --no-fail
 ```
 

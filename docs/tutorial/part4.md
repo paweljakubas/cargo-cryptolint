@@ -99,12 +99,12 @@ note = "Transition to PQC signatures."
 #### Scan with the catalog
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.toml \
     --recommendations-file examples/custom-catalog/catalog.toml --no-fail
 ```
 
 The `crypto-catalog/primitive` rule now uses your custom authority. In the
-tutorial crate, `Secp256k1` becomes a deny-level finding, and the help text
+`ch09-primitive-misuse` crate, `Secp256k1` becomes a deny-level finding, and the help text
 points to `ML-DSA`.
 
 #### When to use a custom catalog
