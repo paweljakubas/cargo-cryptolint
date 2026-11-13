@@ -27,12 +27,18 @@ fn writes_audit_package() {
     assert!(summary.contains("Inventory Summary"));
     assert!(summary.contains("Files Scanned"));
 
+    assert!(dir.join("metadata.json").is_file());
     assert!(dir.join("findings.json").is_file());
     assert!(dir.join("findings.md").is_file());
     assert!(dir.join("inventory.json").is_file());
     assert!(dir.join("inventory.csv").is_file());
     assert!(dir.join("rule-coverage.json").is_file());
     assert!(dir.join("catalog.md").is_file());
+
+    let metadata = std::fs::read_to_string(dir.join("metadata.json")).unwrap();
+    assert!(metadata.contains("cargo-cryptolint"));
+    assert!(metadata.contains("tool_version"));
+    assert!(metadata.contains("schema_version"));
 
     let coverage = std::fs::read_to_string(dir.join("rule-coverage.json")).unwrap();
     assert!(coverage.contains("weak-hash/md5"));

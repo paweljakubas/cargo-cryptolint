@@ -8,6 +8,7 @@ A step-by-step guide to using `cargo-cryptolint` on real Rust projects.
 2. [Deep dive](#part-2-deep-dive) — hands-on examples for every major feature.
 3. [CI & workflow](#part-3-ci--workflow) — make the tool part of daily development.
 4. [Customization](#part-4-customization) — adapt rules and catalogs to your organization.
+5. [Audit hardening](#part-5-audit-hardening) — make audit evidence reproducible, comparable, and reviewer-friendly.
 
 The examples in this tutorial live in `examples/tutorial/`. You can run every
 command yourself.
@@ -1459,11 +1460,84 @@ it, fix it.
 
 ---
 
+## Part 5: Audit hardening
+
+The previous parts showed how to find and fix issues. This part turns the output
+into evidence an auditor, customer, or regulator can trust: reproducible runs,
+comparisons over time, standards mapping, supply-chain context, reviewer notes,
+CI tooling, and deeper cryptographic analysis.
+
+### Chapter 21: Reproducible audit evidence packages
+
+#### Rationale
+
+An audit package is only useful if a reviewer can reproduce the run. Beyond the
+findings themselves, the reviewer needs to know which tool version, schema, and
+source revision produced the report.
+
+Since the last release, `cargo-cryptolint` embeds a `metadata.json` file in
+every audit package. It records:
+
+- tool name and version
+- schema version
+- the exact command line
+- the scanned path and manifest path
+- the generation timestamp
+- the git commit (if available)
+- the `rustc` version
+- the CI run URL (when running in GitHub Actions or GitLab CI)
+
+#### Demonstration
+
+Generate an audit package from the CI tutorial:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path examples/ci-tutorial/Cargo.toml \
+  --no-fail --audit-package /tmp/ci-audit
+```
+
+Inspect the metadata:
+
+```console
+cat /tmp/ci-audit/metadata.json
+```
+
+You will see JSON such as:
+
+```json
+{
+  "tool_name": "cargo-cryptolint",
+  "tool_version": "0.11.0",
+  "schema_version": "0.11.0",
+  "command": "target/debug/cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml --no-fail --audit-package /tmp/ci-audit",
+  "scanned_path": "examples/ci-tutorial",
+  "manifest_path": "examples/ci-tutorial/Cargo.toml",
+  "generated_at": "2026-11-13T...",
+  "git_commit": "9d1fd82...",
+  "rustc_version": "rustc 1.85.0 ...",
+  "ci_run_url": null
+}
+```
+
+The `summary.md` file now repeats the same fields in human-readable form.
+
+#### Why this matters
+
+If an auditor challenges a finding six months later, you can point to the exact
+revision, toolchain, and command that produced it. No guessing.
+
+#### Key takeaway
+
+Audit evidence must be reproducible. Always ship `metadata.json` alongside
+findings.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a
 project, interpret findings, fix common mistakes, integrate the tool into CI,
-and customize it for your organization.
+customize it for your organization, and produce hardened audit evidence.
 
 For a concise reference, see the [README](README.md). For the complete rule set
 and configuration options, see the source code and the JSON schema in

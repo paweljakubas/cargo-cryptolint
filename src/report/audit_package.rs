@@ -1,6 +1,7 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::{Context, Result};
 use serde::Serialize;
@@ -11,6 +12,7 @@ use crate::engine::ScanOutcome;
 use crate::finding::Severity;
 use crate::inventory::InventoryItem;
 use crate::recommendations::Catalog;
+use crate::report::SCHEMA_VERSION;
 use crate::rules;
 
 /// Writes a complete audit evidence package to `dir`.
@@ -21,6 +23,7 @@ use crate::rules;
 /// - `summary.md` — human-readable audit summary with counts, authority, policy.
 /// - `rule-coverage.json` — which rules ran, their configured severity, and metadata.
 /// - `catalog.md` — the configured recommendation catalog.
+/// - `metadata.json` — reproducibility metadata for the audit run.
 pub fn write(
     dir: &Path,
     outcome: &ScanOutcome,
@@ -45,6 +48,11 @@ pub fn write(
     )?;
     write_file(dir, "rule-coverage.json", rule_coverage_json(config))?;
     write_file(dir, "catalog.md", catalog.render())?;
+    write_file(
+        dir,
+        "metadata.json",
+        serde_json::to_string_pretty(&run_metadata(cli)).unwrap_or_default(),
+    )?;
     write_file(dir, "summary.md", summary_md(outcome, config, catalog, cli))?;
 
     Ok(format!("Wrote audit package to {}", dir.display()))
@@ -103,6 +111,26 @@ fn summary_md(outcome: &ScanOutcome, config: &Config, catalog: &Catalog, cli: &C
         "- **generated**: {}\n",
         chrono::Local::now().to_rfc3339()
     ));
+
+    let meta = run_metadata(cli);
+    output.push_str(&format!(
+        "- **tool**: `{}` v{}\n",
+        meta.tool_name, meta.tool_version
+    ));
+    output.push_str(&format!(
+        "- **schema version**: `{}`\n",
+        meta.schema_version
+    ));
+    output.push_str(&format!("- **command**: `{}`\n", meta.command));
+    if let Some(commit) = &meta.git_commit {
+        output.push_str(&format!("- **git commit**: `{}`\n", commit));
+    }
+    if let Some(rustc) = &meta.rustc_version {
+        output.push_str(&format!("- **rustc**: {}\n", rustc));
+    }
+    if let Some(url) = &meta.ci_run_url {
+        output.push_str(&format!("- **CI run**: {}\n", url));
+    }
 
     output.push_str("\n## Policy / Authority\n\n");
     output.push_str(&format!("- **authority**: `{}`\n", catalog.authority));
@@ -163,6 +191,7 @@ fn summary_md(outcome: &ScanOutcome, config: &Config, catalog: &Catalog, cli: &C
     ));
 
     output.push_str("\n## Package Contents\n\n");
+    output.push_str("- `metadata.json` — reproducibility metadata for this audit run.\n");
     output.push_str("- `findings.json` / `findings.md` — active findings.\n");
     output.push_str("- `inventory.json` / `inventory.csv` — cryptographic primitive inventory.\n");
     output.push_str("- `rule-coverage.json` — enabled/disabled rule metadata.\n");
@@ -239,4 +268,79 @@ fn inventory_summary(items: &[InventoryItem]) -> InventorySummary {
         by_approval,
         pqc_score,
     }
+}
+
+#[derive(Serialize)]
+struct RunMetadata {
+    tool_name: String,
+    tool_version: String,
+    schema_version: String,
+    command: String,
+    scanned_path: String,
+    manifest_path: Option<String>,
+    generated_at: String,
+    git_commit: Option<String>,
+    rustc_version: Option<String>,
+    ci_run_url: Option<String>,
+}
+
+fn run_metadata(cli: &Cli) -> RunMetadata {
+    let scanned = project_path(cli);
+    RunMetadata {
+        tool_name: env!("CARGO_PKG_NAME").to_string(),
+        tool_version: env!("CARGO_PKG_VERSION").to_string(),
+        schema_version: SCHEMA_VERSION.to_string(),
+        command: std::env::args().collect::<Vec<_>>().join(" "),
+        scanned_path: scanned.display().to_string(),
+        manifest_path: cli.manifest_path.as_ref().map(|p| p.display().to_string()),
+        generated_at: chrono::Local::now().to_rfc3339(),
+        git_commit: git_commit(scanned),
+        rustc_version: rustc_version(),
+        ci_run_url: ci_run_url(),
+    }
+}
+
+fn git_commit(dir: &Path) -> Option<String> {
+    Command::new("git")
+        .arg("rev-parse")
+        .arg("HEAD")
+        .current_dir(dir)
+        .output()
+        .ok()
+        .and_then(|out| {
+            if out.status.success() {
+                Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+            } else {
+                None
+            }
+        })
+}
+
+fn rustc_version() -> Option<String> {
+    Command::new("rustc")
+        .arg("--version")
+        .output()
+        .ok()
+        .and_then(|out| {
+            if out.status.success() {
+                Some(String::from_utf8_lossy(&out.stdout).trim().to_string())
+            } else {
+                None
+            }
+        })
+}
+
+fn ci_run_url() -> Option<String> {
+    if let Ok(run_id) = std::env::var("GITHUB_RUN_ID") {
+        if let (Ok(repo), Ok(server_url)) = (
+            std::env::var("GITHUB_REPOSITORY"),
+            std::env::var("GITHUB_SERVER_URL"),
+        ) {
+            return Some(format!("{server_url}/{repo}/actions/runs/{run_id}"));
+        }
+    }
+    if let Ok(build_url) = std::env::var("CI_JOB_URL") {
+        return Some(build_url);
+    }
+    None
 }
