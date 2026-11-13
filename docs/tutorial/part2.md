@@ -96,24 +96,22 @@ expect:
 
 #### Bad code
 
-Open `examples/tutorial/src/step03_memory_hygiene.rs`:
+Open `examples/tutorial/ch06-memory-hygiene/src/lib.rs`:
 
 ```rust
+pub struct Buffer([u8; 32]);
+
 pub static API_KEY: &str = "super-secret";
 
-pub fn clear_wrong(mut api_key: Vec<u8>, mut password: String) {
+pub fn clear_wrong(mut api_key: Vec<u8>) {
     api_key.clear();
-    api_key.shrink_to_fit();
-    api_key.resize(0, 0);
-    api_key.truncate(0);
-    password.clear();
 }
 
-pub fn leak_forever(secret_key: Box<SecretKey>) {
+pub fn leak_forever(secret_key: Box<Buffer>) {
     let _ = Box::leak(secret_key);
 }
 
-pub fn touch_unsafe(secret_key: SecretKey) {
+pub fn touch_unsafe(secret_key: Buffer) {
     unsafe {
         let _ = secret_key.0.as_ptr();
     }
@@ -123,14 +121,15 @@ pub fn touch_unsafe(secret_key: SecretKey) {
 #### Findings
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch06-memory-hygiene/Cargo.toml --no-fail \
     | grep "memory-hygiene/"
 ```
 
 - `memory-hygiene/static-secret` (CR022) on `API_KEY`.
-- `memory-hygiene/secret-clear-fallacy` (CR040) on every `clear`-like call.
+- `memory-hygiene/secret-clear-fallacy` (CR040) on `api_key.clear()`.
 - `memory-hygiene/secret-leaked` (CR041) on `Box::leak(secret_key)`.
 - `memory-hygiene/unsafe-secret-boundary` (CR042) on the unsafe block.
+- `memory-hygiene/secret-raw-pointer` (CR025) on `secret_key.0.as_ptr()`.
 
 #### Fixed code
 
