@@ -10,6 +10,10 @@ pub fn checksum(data: &[u8]) -> Vec<u8> {
     data.to_vec()
 }
 
+pub fn zero_iv_fixture() -> [u8; 12] {
+    [0u8; 12] // cryptolint:ignore rng-misuse/predictable-nonce -- test fixture uses a zero IV intentionally
+}
+
 #[cfg(test)]
 mod tests {
     use rand::thread_rng;

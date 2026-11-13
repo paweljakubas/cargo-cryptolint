@@ -14,6 +14,13 @@
 [context.benches]
 "rng-misuse/thread-rng" = "warn"
 
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/lib.rs"
+reason = "Legacy compatibility; tracked for removal in Q2"
+ticket = "SEC-123"
+expires = "2027-06-30"
+
 [ci]
 # Fail the build if any deny-level finding exists.
 deny = 0

@@ -1393,3 +1393,80 @@ Catalogs decouple cryptographic policy from the tool. Define your own approved
 and forbidden lists and apply them with the same scanning engine.
 
 *Next: [Chapter 20: Allowlists & suppressions](#chapter-20-allowlists--suppressions).*
+
+---
+
+### Chapter 20: Allowlists & suppressions
+
+#### Rationale
+
+No policy is perfect. A legacy API, a test fixture, or a protocol-mandated
+primitive may need a documented exception. `cargo-cryptolint` provides two
+mechanisms:
+
+- **Allowlist** in `cargo-cryptolint.toml` — for long-term, tracked exceptions.
+- **Inline suppression** in source — for local, justified exceptions.
+
+Both require a reason and an expiry so exceptions do not live forever.
+
+#### Allowlist
+
+The `examples/ci-tutorial/cargo-cryptolint.toml` contains:
+
+```toml
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/lib.rs"
+reason = "Legacy compatibility; tracked for removal in Q2"
+ticket = "SEC-123"
+expires = "2027-06-30"
+```
+
+When you scan the crate, the MD5 finding is reported under `Allowed by policy`
+instead of as an active finding:
+
+```text
+2 finding(s): 1 deny, 1 warn, 0 info; 1 allowed by policy
+```
+
+The allowed entry still appears in JSON/SARIF with `allow_reason`,
+`allow_ticket`, and `allow_expires`, so auditors can see the justification.
+
+#### Inline suppression
+
+For a one-off line, add a comment:
+
+```rust
+pub fn zero_iv_fixture() -> [u8; 12] {
+    [0u8; 12] // cryptolint:ignore rng-misuse/predictable-nonce -- test fixture uses a zero IV intentionally
+}
+```
+
+Suppressed findings do not count toward CI gates and are tracked separately in
+the report.
+
+#### When to use which
+
+| Mechanism | Use when |
+|-----------|----------|
+| Allowlist | The exception spans multiple files or is expected to last months. |
+| Inline suppression | The exception is a single line with a local reason. |
+
+#### Key takeaway
+
+Every exception needs a reason, a ticket, and an expiry. If you cannot justify
+it, fix it.
+
+---
+
+## Closing
+
+You now have a working understanding of `cargo-cryptolint`: how to scan a
+project, interpret findings, fix common mistakes, integrate the tool into CI,
+and customize it for your organization.
+
+For a concise reference, see the [README](README.md). For the complete rule set
+and configuration options, see the source code and the JSON schema in
+[`schemas/cargo-cryptolint-report-0.11.0.json`](schemas/cargo-cryptolint-report-0.11.0.json).
+
+Happy secure coding!
