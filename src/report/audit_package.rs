@@ -47,6 +47,11 @@ pub fn write(
         crate::report::inventory::render(&outcome.inventory, OutputFormat::Csv)?,
     )?;
     write_file(dir, "rule-coverage.json", rule_coverage_json(config))?;
+    write_file(
+        dir,
+        "dependencies.json",
+        dependencies_json(project_path(cli)),
+    )?;
     write_file(dir, "catalog.md", catalog.render())?;
     write_file(
         dir,
@@ -190,9 +195,14 @@ fn summary_md(outcome: &ScanOutcome, config: &Config, catalog: &Catalog, cli: &C
         outcome.files_scanned, outcome.parsed, outcome.parse_errors
     ));
 
+    let deps = dependencies(project_path(cli));
+    output.push_str("\n## Supply Chain\n\n");
+    output.push_str(&format!("- **Cargo.lock packages**: {}\n", deps.len()));
+
     output.push_str("\n## Package Contents\n\n");
     output.push_str("- `metadata.json` — reproducibility metadata for this audit run.\n");
     output.push_str("- `findings.json` / `findings.md` — active findings.\n");
+    output.push_str("- `dependencies.json` — Cargo.lock package list captured at audit time.\n");
     output.push_str("- `inventory.json` / `inventory.csv` — cryptographic primitive inventory.\n");
     output.push_str("- `rule-coverage.json` — enabled/disabled rule metadata.\n");
     output.push_str("- `catalog.md` — configured recommendation catalog.\n");
@@ -343,4 +353,31 @@ fn ci_run_url() -> Option<String> {
         return Some(build_url);
     }
     None
+}
+
+#[derive(serde::Deserialize, serde::Serialize)]
+struct LockPackage {
+    name: String,
+    version: String,
+}
+
+#[derive(serde::Deserialize)]
+struct Lockfile {
+    #[serde(default)]
+    package: Vec<LockPackage>,
+}
+
+fn dependencies_json(dir: &Path) -> String {
+    let deps = dependencies(dir);
+    serde_json::to_string_pretty(&deps).unwrap_or_default()
+}
+
+fn dependencies(dir: &Path) -> Vec<LockPackage> {
+    let lock_path = dir.join("Cargo.lock");
+    if let Ok(source) = fs::read_to_string(&lock_path) {
+        if let Ok(lockfile) = toml::from_str::<Lockfile>(&source) {
+            return lockfile.package;
+        }
+    }
+    Vec::new()
 }

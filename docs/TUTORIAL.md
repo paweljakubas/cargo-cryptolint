@@ -1645,6 +1645,61 @@ matrix does that automatically.
 
 ---
 
+### Chapter 24: Supply-chain evidence in audit packages
+
+#### Rationale
+
+A cryptographic audit is not complete if you only look at source code. The
+`Cargo.lock` defines which crates actually end up in the binary, including
+transitive dependencies. If a dependency is vulnerable, deprecated, or
+unmaintained, the binary inherits that risk.
+
+Every audit package now contains `dependencies.json`, a snapshot of every
+package recorded in `Cargo.lock` at the time of the scan.
+
+#### Demonstration
+
+Generate an audit package for the tutorial project:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path examples/tutorial/Cargo.toml \
+  --no-fail --audit-package /tmp/tutorial-audit
+```
+
+Inspect the supply-chain snapshot:
+
+```console
+cat /tmp/tutorial-audit/dependencies.json
+```
+
+You will see an array of packages:
+
+```json
+[
+  {
+    "name": "aes",
+    "version": "0.8.4"
+  },
+  ...
+]
+```
+
+The `summary.md` file also reports the total number of locked packages so a
+reviewer can see the size of the dependency surface at a glance.
+
+#### Why this matters
+
+If someone later asks, “Was the deprecated `md5` crate present when this audit
+was produced?” you can answer with the exact `Cargo.lock` snapshot captured in
+the package.
+
+#### Key takeaway
+
+Audit packages must include the `Cargo.lock` snapshot so the supply chain can be
+reconstructed long after the code has moved on.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a

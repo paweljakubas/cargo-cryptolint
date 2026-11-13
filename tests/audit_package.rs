@@ -30,6 +30,7 @@ fn writes_audit_package() {
     assert!(dir.join("metadata.json").is_file());
     assert!(dir.join("findings.json").is_file());
     assert!(dir.join("findings.md").is_file());
+    assert!(dir.join("dependencies.json").is_file());
     assert!(dir.join("inventory.json").is_file());
     assert!(dir.join("inventory.csv").is_file());
     assert!(dir.join("rule-coverage.json").is_file());
