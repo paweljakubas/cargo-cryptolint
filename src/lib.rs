@@ -310,6 +310,12 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Maturity => {
                 print!("{}", report::maturity::render(&outcome, &project_path));
             }
+            OutputFormat::Migration => {
+                print!(
+                    "{}",
+                    report::migration::render(&outcome.inventory, &outcome.findings, &catalog)
+                );
+            }
         }
     }
 

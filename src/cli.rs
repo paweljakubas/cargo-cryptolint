@@ -227,4 +227,6 @@ pub enum OutputFormat {
     BlueTeam,
     /// Markdown codebase security maturity scorecard.
     Maturity,
+    /// Markdown crypto-agility migration plan.
+    Migration,
 }

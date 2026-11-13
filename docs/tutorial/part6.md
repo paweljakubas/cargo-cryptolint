@@ -352,3 +352,55 @@ Lower the barrier to fuzzing. Auto-generate harnesses for crypto entry points
 and expand them into a real fuzzing campaign.
 
 ---
+
+### Chapter 35: Crypto-agility migration planner
+
+#### Rationale
+
+Quantum computing and evolving standards mean some algorithms need to be
+replaced. A migration plan tells the team what to replace first, what to
+replace it with, and in what order.
+
+#### Demonstration
+
+Run the migration planner against the Chapter 35 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch35-migration-planner/Cargo.toml \
+  --format migration --no-fail
+```
+
+The output is a prioritized Markdown plan:
+
+```markdown
+# Crypto-Agility Migration Plan
+
+Plan generated using the **nist-sp-800-131a** recommendation authority.
+
+## Priority 1: Quantum-vulnerable signatures and key agreement
+
+No quantum-vulnerable primitives identified.
+
+## Priority 2: Deprecated hashes, ciphers, and modes
+
+| Primitive | Family | Location | Recommended replacement |
+|-----------|--------|----------|-------------------------|
+| `MD5` | hash | `src/lib.rs:9` | `SHA-256` |
+| `SHA-1` | hash | `src/lib.rs:13` | `SHA-256` |
+
+## Priority 3: Other findings to address
+
+- `weak-hash/md5` (1 occurrence(s))
+- `weak-hash/sha1` (1 occurrence(s))
+```
+
+The plan also includes algorithm transition guidance (for example RSA to
+ML-DSA, DH to ML-KEM) and a migration checklist.
+
+#### Key takeaway
+
+Treat crypto migration as a planned program, not a panic. Use the migration
+plan to prioritize work by quantum risk and deprecation status.
+
+---

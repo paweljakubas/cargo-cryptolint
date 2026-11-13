@@ -9,6 +9,7 @@ pub mod json;
 pub mod junit;
 pub mod markdown;
 pub mod maturity;
+pub mod migration;
 pub mod verify_fixes;
 pub mod package_diff;
 pub mod sarif;
