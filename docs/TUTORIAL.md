@@ -851,3 +851,67 @@ keep package metadata complete so SBOM and audit tools can trace your supply
 chain.
 
 *Next: [Chapter 12: Crypto catalog & authorities](#chapter-12-crypto-catalog--authorities).*
+
+---
+
+### Chapter 12: Crypto catalog & authorities
+
+#### Rationale
+
+Different environments have different cryptographic requirements. A payment
+processor may need PCI-DSS. A defense contractor may need CNSA 2.0. A European
+healthcare system may need BSI TR-02102-2. Instead of hard-coding these rules,
+`cargo-cryptolint` loads a **recommendation catalog** that maps primitives to
+`approved`, `transitional`, or `forbidden`.
+
+The `crypto-catalog/primitive` rule uses this catalog to flag disallowed
+primitives. The same code can produce different findings under different
+authorities.
+
+#### Default scan
+
+Under the default NIST SP 800-131A catalog, `secp256k1` is flagged as
+`pqc/classical-algorithm` because it is a pre-quantum elliptic-curve algorithm:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep -E "pqc/classical-algorithm|crypto-catalog/primitive"
+```
+
+#### CNSA 2.0 scan
+
+Run with the CNSA 2.0 authority:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+    --recommendations cnsa-2.0 --no-fail
+```
+
+CNSA 2.0 forbids SHA-256 and Ed25519 in addition to pre-quantum curves. In the
+tutorial crate this turns `crypto-catalog/primitive` findings into
+**deny**-level findings.
+
+#### Built-in authorities
+
+| Authority | Best for |
+|-----------|----------|
+| `nist-sp-800-131a` | General US government and enterprise compliance. |
+| `cnsa-2.0` | NSA / defense customers requiring PQC transition. |
+| `bsi` | German / EU public sector and regulated industries. |
+| `anssi` | French national security and critical infrastructure. |
+| `pci-dss-v4` | Payment card industry compliance. |
+| `mozilla-modern` | Browser-facing TLS configurations. |
+| `asd` | Australian Signals Directorate guidance. |
+
+#### Custom catalog
+
+You can also provide your own catalog with `--recommendations-file` (covered in
+Part 4).
+
+#### Key takeaway
+
+Cryptographic policy is context-dependent. Choose the authority that matches
+your compliance requirements, and let the catalog tell you which primitives are
+allowed.
+
+*Next: [Chapter 13: Inventory & audit evidence](#chapter-13-inventory--audit-evidence).*
