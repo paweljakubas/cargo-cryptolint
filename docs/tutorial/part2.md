@@ -252,7 +252,7 @@ For cryptographic material, use a **fork-aware CSPRNG** such as `rand::rngs::OsR
 
 #### Bad code
 
-Open `examples/tutorial/src/step04_randomness.rs`:
+Open `examples/tutorial/ch08-randomness/src/lib.rs`:
 
 ```rust
 use rand::thread_rng;
@@ -273,7 +273,7 @@ pub fn next_nonce() -> [u8; 12] {
 #### Scan it
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch08-randomness/Cargo.toml --no-fail \
     | grep -E "rng-misuse/"
 ```
 
