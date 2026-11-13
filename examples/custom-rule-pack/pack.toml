@@ -1,0 +1,13 @@
+name = "my-org-pack"
+version = "0.1.0"
+
+[[rules]]
+id = "my-org/no-legacy-crypto"
+severity = "warn"
+message = "legacy_crypto is banned by our security team"
+attack = "legacy_crypto has not been audited and may use weak primitives."
+help = "Use sha2::Sha256 or an approved cryptographic library."
+references = ["CWE-327"]
+
+[rules.matches.regex]
+pattern = "legacy_crypto::hash"

@@ -1269,3 +1269,70 @@ just like tests and formatting.
 ---
 
 *End of Part 3. Next: [Part 4: Customization](#part-4-customization).*
+
+---
+
+## Part 4: Customization
+
+### Chapter 18: Custom rule packs
+
+#### Rationale
+
+Every organization has its own forbidden APIs, legacy libraries, or internal
+patterns. Recompiling `cargo-cryptolint` for each new rule is impractical.
+**Rule packs** are TOML files that add new rules without touching the tool’s
+source code. They support regex matching on source text and AST-path matching
+on crate and type names.
+
+#### Example rule pack
+
+The `examples/custom-rule-pack/` directory contains a tiny project and a custom
+rule pack:
+
+```toml
+# examples/custom-rule-pack/pack.toml
+name = "my-org-pack"
+version = "0.1.0"
+
+[[rules]]
+id = "my-org/no-legacy-crypto"
+severity = "warn"
+message = "legacy_crypto is banned by our security team"
+attack = "legacy_crypto has not been audited and may use weak primitives."
+help = "Use sha2::Sha256 or an approved cryptographic library."
+references = ["CWE-327"]
+
+[rules.matches.regex]
+pattern = "legacy_crypto::hash"
+```
+
+The source file contains the banned pattern:
+
+```rust
+pub fn checksum(data: &[u8]) -> Vec<u8> {
+    legacy_crypto::hash(data)
+}
+```
+
+#### Scan with the pack
+
+```console
+cargo-cryptolint --manifest-path examples/custom-rule-pack/Cargo.toml \
+    --rules-pack examples/custom-rule-pack/pack.toml --no-fail
+```
+
+You will see:
+
+```text
+warning[my-org/no-legacy-crypto]: legacy_crypto is banned by our security team
+```
+
+Custom rules appear alongside built-in rules in JSON/SARIF output and in the
+metadata block.
+
+#### Key takeaway
+
+Rule packs let you encode organization-specific policy without forking the
+tool.
+
+*Next: [Chapter 19: Custom recommendation catalogs](#chapter-19-custom-recommendation-catalogs).*
