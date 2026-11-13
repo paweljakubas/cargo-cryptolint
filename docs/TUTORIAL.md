@@ -398,3 +398,87 @@ Treat secret types like hazardous material: limit how they can be duplicated,
 printed, or serialized, and make sure they are wiped on drop.
 
 *Next: [Chapter 6: Memory hygiene](#chapter-6-memory-hygiene).*
+
+---
+
+### Chapter 6: Memory hygiene
+
+#### Rationale
+
+Even a perfectly declared secret type can leak if it is stored or cleared
+incorrectly. Rust’s ownership model prevents use-after-free and data races, but
+it does **not** guarantee that secret bytes are erased from memory when you are
+done with them. Several common patterns keep secrets alive longer than you
+expect:
+
+- **Static or const secrets** live for the entire process lifetime.
+- **`Vec::clear()` / `String::clear()`** change the logical length but do not
+  wipe the underlying allocation.
+- **`Box::leak`** gives up ownership forever; the secret can never be zeroized.
+- **Unsafe blocks** can copy or expose secret bytes without Rust’s safety
+  checks.
+
+#### Bad code
+
+Open `examples/tutorial/src/step03_memory_hygiene.rs`:
+
+```rust
+pub static API_KEY: &str = "super-secret";
+
+pub fn clear_wrong(mut api_key: Vec<u8>, mut password: String) {
+    api_key.clear();
+    api_key.shrink_to_fit();
+    api_key.resize(0, 0);
+    api_key.truncate(0);
+    password.clear();
+}
+
+pub fn leak_forever(secret_key: Box<SecretKey>) {
+    let _ = Box::leak(secret_key);
+}
+
+pub fn touch_unsafe(secret_key: SecretKey) {
+    unsafe {
+        let _ = secret_key.0.as_ptr();
+    }
+}
+```
+
+#### Findings
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep "memory-hygiene/"
+```
+
+- `memory-hygiene/static-secret` (CR022) on `API_KEY`.
+- `memory-hygiene/secret-clear-fallacy` (CR040) on every `clear`-like call.
+- `memory-hygiene/secret-leaked` (CR041) on `Box::leak(secret_key)`.
+- `memory-hygiene/unsafe-secret-boundary` (CR042) on the unsafe block.
+
+#### Fixed code
+
+```rust
+use zeroize::Zeroizing;
+
+pub fn load_api_key() -> Zeroizing<Vec<u8>> {
+    // Load from environment or secrets manager at runtime.
+    Zeroizing::new(std::env::var("API_KEY").unwrap().into_bytes())
+}
+
+pub fn clear_ok(mut key: Zeroizing<Vec<u8>>) {
+    // Zeroizing wipes the allocation on drop.
+    drop(key);
+}
+```
+
+For `Box::leak`, the fix is never to leak secret containers. For unsafe blocks,
+minimize them and audit every secret access for copies, transmutes, or FFI
+leaks.
+
+#### Key takeaway
+
+Secret bytes need explicit wiping. Do not rely on `clear()`, `shrink_to_fit()`,
+or normal `Drop`; use `zeroize` or a specialized secret container.
+
+*Next: [Chapter 7: Weak primitives](#chapter-7-weak-primitives).*
