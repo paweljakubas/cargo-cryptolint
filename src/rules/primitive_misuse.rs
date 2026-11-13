@@ -352,10 +352,8 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
                     self.emit(node.span());
                 }
             }
-            Check::Md5Hmac => {
-                if is_md5_hmac_path(node) {
-                    self.emit(node.span());
-                }
+            Check::Md5Hmac if is_md5_hmac_path(node) => {
+                self.emit(node.span());
             }
             _ => {}
         }
