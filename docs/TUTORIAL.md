@@ -973,3 +973,71 @@ You cannot migrate what you cannot inventory. Use `--inventory` to plan
 migration and `--audit-package` to document the state for reviewers.
 
 *Next: [Chapter 14: AI-assisted remediation](#chapter-14-ai-assisted-remediation).*
+
+---
+
+### Chapter 14: AI-assisted remediation
+
+#### Rationale
+
+Some findings require judgment, but many are repetitive: "replace MD5 with
+SHA-256", "use OsRng here", "remove `Debug` from this secret type". An AI
+assistant can speed up triage by suggesting fixes and explaining the attack in
+plain language. It is a **productivity aid**, not a replacement for a security
+review.
+
+#### Configuration
+
+By default the tool talks to a local Ollama endpoint, so no cloud API key is
+required unless you opt in:
+
+```toml
+[ai]
+provider = "ollama"
+model = "codellama"
+base_url = "http://localhost:11434/v1"
+```
+
+For an OpenAI-compatible endpoint:
+
+```toml
+[ai]
+provider = "openai"
+model = "gpt-4o-mini"
+base_url = "https://api.openai.com/v1"
+api_key = "$OPENAI_API_KEY"
+```
+
+#### Usage
+
+Explain a finding:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --ai-explain --no-fail
+```
+
+Get a suggested fix in JSON:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+    --ai-fix --format json --no-fail
+```
+
+The output includes `ai_explanation` and `ai_fix` fields. The tool retries on
+network errors and rejects empty responses so a fallback provider can take
+over.
+
+#### Important caveat
+
+Always review AI-generated fixes. Cryptography is subtle; an AI can produce
+syntactically correct but insecure code. Treat the suggestion as a starting
+point, commit it only after human review, and add tests.
+
+#### Key takeaway
+
+Use AI to accelerate routine fixes and educate developers, but never let it
+override policy decisions without review.
+
+---
+
+*End of Part 2. Next: [Part 3: CI & workflow](#part-3-ci--workflow).*
