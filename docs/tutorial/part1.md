@@ -222,13 +222,16 @@ next scan.
 
 #### Bad code
 
-Open `examples/tutorial/src/ch04_first_fix.rs`:
+Open `examples/tutorial/ch04-first-fix/src/lib.rs`:
 
 ```rust
+use rand::thread_rng;
+use rand_core::RngCore;
+
 pub fn bad_generate_iv() -> [u8; 12] {
-    let mut iv = [0u8; 12];
-    rand::thread_rng().fill_bytes(&mut iv);
-    iv
+    let mut buffer = [0u8; 12];
+    thread_rng().fill_bytes(&mut buffer);
+    buffer
 }
 ```
 
@@ -240,8 +243,7 @@ cryptographic keys and nonces, that breaks uniqueness assumptions.
 #### Scan it
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
-    | grep "ch04_first_fix.rs"
+cargo-cryptolint --manifest-path examples/tutorial/ch04-first-fix/Cargo.toml --no-fail
 ```
 
 You will see `error[rng-misuse/thread-rng]` on `bad_generate_iv`.
@@ -252,9 +254,9 @@ The same file contains the corrected version:
 
 ```rust
 pub fn fixed_generate_iv() -> [u8; 12] {
-    let mut iv = [0u8; 12];
-    rand::rngs::OsRng.fill_bytes(&mut iv);
-    iv
+    let mut buffer = [0u8; 12];
+    rand::rngs::OsRng.fill_bytes(&mut buffer);
+    buffer
 }
 ```
 
@@ -264,8 +266,7 @@ pub fn fixed_generate_iv() -> [u8; 12] {
 #### Re-scan
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
-    | grep "ch04_first_fix.rs"
+cargo-cryptolint --manifest-path examples/tutorial/ch04-first-fix/Cargo.toml --no-fail
 ```
 
 Only `bad_generate_iv` is reported. `fixed_generate_iv` is clean.
@@ -275,7 +276,7 @@ Only `bad_generate_iv` is reported. `fixed_generate_iv` is clean.
 Run without `--no-fail`:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml
+cargo-cryptolint --manifest-path examples/tutorial/ch04-first-fix/Cargo.toml
 echo $?   # prints 1 because deny-level findings exist
 ```
 
