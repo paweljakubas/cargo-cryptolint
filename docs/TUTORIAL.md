@@ -1800,6 +1800,56 @@ policy on the code you are about to merge.
 
 ---
 
+### Chapter 27: Detecting nonce reuse
+
+#### Rationale
+
+A secure nonce must be unique per encryption under the same key. Reusing a nonce
+with AES-GCM, ChaCha20-Poly1305, or any stream cipher can leak plaintexts and
+forgery capabilities. This is a subtle bug because the code compiles and tests
+pass.
+
+`cargo-cryptolint` includes an experimental `rng-misuse/nonce-reuse` rule that
+looks inside a single function for the same `nonce` or `iv` variable being
+passed to more than one encryption call.
+
+#### Demonstration
+
+Look at `tests/fixtures/nonce_reuse/src/lib.rs`:
+
+```rust
+pub fn reuse_nonce() {
+    let aead = Aead;
+    let nonce = [0u8; 12];
+    let _ = aead.encrypt(&[], &nonce, b"hello");
+    let _ = aead.encrypt(&[], &nonce, b"world");
+}
+```
+
+Scan it:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/nonce_reuse/Cargo.toml \
+  --no-fail
+```
+
+You will see:
+
+```text
+warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across multiple encryption calls
+```
+
+The rule is conservative: it only fires when the same local variable is reused
+inside one function. Cross-function reuse and reuse via mutable buffers are
+harder problems for future releases, but this catches the most common mistake.
+
+#### Key takeaway
+
+Treat every nonce as single-use. If you see `&nonce` twice in the same
+function, stop and verify that the key is different each time.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a

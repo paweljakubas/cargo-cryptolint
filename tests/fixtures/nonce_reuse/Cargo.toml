@@ -1,0 +1,4 @@
+[package]
+name = "nonce-reuse-fixture"
+version = "0.1.0"
+edition = "2021"

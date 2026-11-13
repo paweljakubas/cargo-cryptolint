@@ -64,6 +64,7 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "supply-chain/unmaintained-crypto-dependency" => Some("CR035"),
         "supply-chain/sbom-metadata" => Some("CR036"),
         "artifact-security/unsigned-release" => Some("CR037"),
+        "rng-misuse/nonce-reuse" => Some("CR043"),
         _ => None,
     }
 }
@@ -79,6 +80,7 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "rng-misuse/thread-rng" => Some("CWE-338"),
         "rng-misuse/missing-cryptorng-bound" => Some("CWE-338"),
         "rng-misuse/predictable-nonce" => Some("CWE-323"),
+        "rng-misuse/nonce-reuse" => Some("CWE-323"),
         "secret-lifecycle/insecure-debug" => Some("CWE-532"),
         "secret-lifecycle/insecure-clone" => Some("CWE-319"),
         "secret-lifecycle/insecure-display" => Some("CWE-532"),
@@ -126,6 +128,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "rng-misuse/thread-rng" => &["Rust-rand-book", "CWE-338"],
         "rng-misuse/missing-cryptorng-bound" => &["Rust-rand-book", "CWE-338"],
         "rng-misuse/predictable-nonce" => &["CWE-323", "CWE-329"],
+        "rng-misuse/nonce-reuse" => &["CWE-323", "NIST-SP-800-38A"],
         "secret-lifecycle/insecure-debug" => &["CWE-532", "CWE-319"],
         "pqc/classical-algorithm" => &["NIST-PQC", "CWE-1240"],
         "ffi-crypto/openssl-weak-symbol" => &["CWE-327", "NIST-SP-800-131A"],
@@ -169,6 +172,7 @@ pub mod hardcoded_secret;
 pub mod import_blocklist;
 pub mod memory_hygiene;
 pub mod missing_cryptorng;
+pub mod nonce_reuse;
 pub mod pack;
 pub mod path_scan;
 pub mod pqc_readiness;
@@ -223,6 +227,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &rng_misuse::THREAD_RNG,
         &missing_cryptorng::MISSING_CRYPTORNG_BOUND,
         &predictable_nonce::PREDICTABLE_NONCE,
+        &nonce_reuse::NONCE_REUSE,
         &secret_lifecycle::INSECURE_DEBUG,
         &secret_lifecycle::INSECURE_CLONE,
         &secret_lifecycle::INSECURE_DISPLAY,
