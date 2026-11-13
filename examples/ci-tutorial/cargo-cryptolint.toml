@@ -13,3 +13,9 @@
 
 [context.benches]
 "rng-misuse/thread-rng" = "warn"
+
+[ci]
+# Fail the build if any deny-level finding exists.
+deny = 0
+# Tolerate up to 5 warnings.
+warn = 5

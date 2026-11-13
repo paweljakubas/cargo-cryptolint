@@ -1123,3 +1123,72 @@ Put your policy in `cargo-cryptolint.toml` so every developer and CI runner uses
 the same rules.
 
 *Next: [Chapter 16: CI gates and baselines](#chapter-16-ci-gates-and-baselines).*
+
+---
+
+### Chapter 16: CI gates and baselines
+
+#### Rationale
+
+In a large codebase, fixing every finding immediately is unrealistic. CI gates
+let you enforce *zero new violations* while you work down the backlog. A
+baseline captures the current findings; subsequent scans report only what is
+new.
+
+#### CI gates
+
+With the `[ci]` section added to `examples/ci-tutorial/cargo-cryptolint.toml`:
+
+```toml
+[ci]
+deny = 0
+warn = 5
+```
+
+Run the scan without `--no-fail`:
+
+```console
+cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml
+```
+
+The output ends with:
+
+```text
+error: CI gate breached: 2 deny-level finding(s) exceed threshold 0
+```
+
+and the exit code is `1`. This is what you want in CI.
+
+#### Baselines
+
+Create a baseline from the current state:
+
+```console
+cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml \
+    --write-baseline examples/ci-tutorial/baseline.txt
+```
+
+The file contains one stable fingerprint per finding. Commit it:
+
+```console
+git add examples/ci-tutorial/baseline.txt
+git commit -m "crypto: add cargo-cryptolint baseline"
+```
+
+In CI, fail only on *new* findings:
+
+```console
+cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml \
+    --baseline examples/ci-tutorial/baseline.txt
+```
+
+If a developer introduces a new MD5 call, it is not in the baseline and the
+build fails. Existing findings are ignored until they are fixed and removed
+from the baseline.
+
+#### Key takeaway
+
+Use `[ci]` thresholds for greenfield projects and `--baseline` for brownfield
+projects. Both keep policy violations from getting worse.
+
+*Next: [Chapter 17: GitHub Actions example](#chapter-17-github-actions-example).*
