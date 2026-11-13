@@ -1192,3 +1192,80 @@ Use `[ci]` thresholds for greenfield projects and `--baseline` for brownfield
 projects. Both keep policy violations from getting worse.
 
 *Next: [Chapter 17: GitHub Actions example](#chapter-17-github-actions-example).*
+
+---
+
+### Chapter 17: GitHub Actions example
+
+#### Rationale
+
+A policy that only runs locally is easy to ignore. Running the scan in CI on
+every pull request makes cryptographic policy as enforceable as a failing unit
+test.
+
+#### Minimal workflow
+
+Add `.github/workflows/cryptolint.yml` to your repository:
+
+```yaml
+name: cargo-cryptolint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install cargo-cryptolint
+        run: cargo install cargo-cryptolint
+
+      - name: Run scan
+        run: cargo-cryptolint
+
+      - name: Generate SARIF
+        if: always()
+        run: cargo-cryptolint --format sarif > cargo-cryptolint.sarif
+
+      - name: Upload SARIF
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: cargo-cryptolint.sarif
+          category: cargo-cryptolint
+```
+
+#### What it does
+
+- Runs the scan as a PR gate.
+- Generates SARIF for GitHub’s Security tab.
+- Uploads SARIF even if the scan fails, so reviewers can see the findings
+  without pulling the branch locally.
+
+#### Using a baseline in CI
+
+Cache the baseline in the repository and use `--baseline` in the workflow:
+
+```yaml
+- name: Run scan
+  run: cargo-cryptolint --baseline baseline/cargo-cryptolint.baseline
+```
+
+Update the baseline periodically with a dedicated PR that fixes findings and
+regenerates the file.
+
+#### Key takeaway
+
+Cryptographic policy should be enforced automatically on every pull request,
+just like tests and formatting.
+
+---
+
+*End of Part 3. Next: [Part 4: Customization](#part-4-customization).*
