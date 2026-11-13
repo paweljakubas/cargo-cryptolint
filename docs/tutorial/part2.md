@@ -418,9 +418,10 @@ learn information about the secret.
 
 #### Bad code
 
-Open `examples/tutorial/src/ch10_taint_constant_time.rs`:
+Open `examples/tutorial/ch10-taint/src/lib.rs`:
 
 ```rust
+#[derive(Zeroize)]
 pub struct SecretKey(pub [u8; 32]);
 
 // CR014: secret value reaches a formatting macro.
@@ -437,7 +438,7 @@ pub fn verify_insecure(key: SecretKey, expected: [u8; 32]) -> bool {
 #### Scan it
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch10-taint/Cargo.toml --no-fail \
     | grep -E "secret-lifecycle/taint-exposure|secret-lifecycle/constant-time"
 ```
 
