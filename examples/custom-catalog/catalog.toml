@@ -1,0 +1,15 @@
+authority = "my-org"
+
+[[recommendations]]
+family = "hash"
+name = "SHA-256"
+approval = "forbidden"
+replacement = "SHA-3-256"
+note = "My org requires SHA-3 for all new systems."
+
+[[recommendations]]
+family = "signature"
+name = "Secp256k1"
+approval = "forbidden"
+replacement = "ML-DSA"
+note = "Transition to PQC signatures."

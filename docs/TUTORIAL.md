@@ -1336,3 +1336,60 @@ Rule packs let you encode organization-specific policy without forking the
 tool.
 
 *Next: [Chapter 19: Custom recommendation catalogs](#chapter-19-custom-recommendation-catalogs).*
+
+---
+
+### Chapter 19: Custom recommendation catalogs
+
+#### Rationale
+
+Built-in authorities cover many compliance regimes, but your organization may
+have its own transition plan. A **custom recommendation catalog** lets you mark
+specific primitives as approved, transitional, or forbidden and supply a
+replacement note.
+
+#### Example catalog
+
+Create `examples/custom-catalog/catalog.toml`:
+
+```toml
+authority = "my-org"
+
+[[recommendations]]
+family = "hash"
+name = "SHA-256"
+approval = "forbidden"
+replacement = "SHA-3-256"
+note = "My org requires SHA-3 for all new systems."
+
+[[recommendations]]
+family = "signature"
+name = "Secp256k1"
+approval = "forbidden"
+replacement = "ML-DSA"
+note = "Transition to PQC signatures."
+```
+
+#### Scan with the catalog
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+    --recommendations-file examples/custom-catalog/catalog.toml --no-fail
+```
+
+The `crypto-catalog/primitive` rule now uses your custom authority. In the
+tutorial crate, `Secp256k1` becomes a deny-level finding, and the help text
+points to `ML-DSA`.
+
+#### When to use a custom catalog
+
+- You have an internal algorithm transition roadmap.
+- You need stricter rules than the built-in authorities provide.
+- You want to experiment with a new authority before proposing it upstream.
+
+#### Key takeaway
+
+Catalogs decouple cryptographic policy from the tool. Define your own approved
+and forbidden lists and apply them with the same scanning engine.
+
+*Next: [Chapter 20: Allowlists & suppressions](#chapter-20-allowlists--suppressions).*
