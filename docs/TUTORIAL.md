@@ -642,3 +642,76 @@ Keys and nonces need unpredictable, fork-safe randomness. Use `OsRng`, and
 bound generic RNGs with `CryptoRng`.
 
 *Next: [Chapter 9: Primitive misuse](#chapter-9-primitive-misuse).*
+
+---
+
+### Chapter 9: Primitive misuse
+
+#### Rationale
+
+A strong algorithm becomes weak when used incorrectly. Some classic mistakes:
+
+- **AES-ECB** encrypts identical blocks to identical ciphertext, leaking
+  patterns.
+- **RSA-PKCS1v15** is vulnerable to Bleichenbacher padding-oracle attacks.
+- **Static or reused nonces** break AEAD security.
+- **Deterministic ECDSA** leaks the private key if the nonce ever repeats.
+
+Knowing the algorithm name is not enough; you must use the correct mode and
+parameters.
+
+#### Bad code
+
+Open `examples/tutorial/src/step05_primitive_misuse.rs`:
+
+```rust
+pub fn encrypt_rsa(plaintext: &[u8], public_key: &rsa::RsaPublicKey) -> Vec<u8> {
+    // CR028: RSA-PKCS1v15 is vulnerable to Bleichenbacher attacks.
+    public_key.encrypt(&mut rand::thread_rng(), rsa::Pkcs1v15Encrypt, plaintext)
+}
+```
+
+#### Scan it
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+    | grep -E "primitive-misuse/|pqc/"
+```
+
+You will see `primitive-misuse/rsa-pkcs1v15` (CR028) and
+`pqc/classical-algorithm` (CR017) on `Secp256k1`.
+
+#### Fixed code
+
+Use RSA-OAEP for encryption and RSA-PSS for signatures:
+
+```rust
+use rsa::{Oaep, RsaPublicKey};
+use sha2::Sha256;
+
+pub fn encrypt_rsa(plaintext: &[u8], public_key: &RsaPublicKey) -> Vec<u8> {
+    let padding = Oaep::new::<Sha256>();
+    public_key.encrypt(&mut rand::rngs::OsRng, padding, plaintext)
+}
+```
+
+For symmetric encryption, use an AEAD:
+
+```rust
+use aes_gcm::{Aes256Gcm, Key, Nonce};
+use aes_gcm::aead::{Aead, KeyInit, OsRng};
+
+pub fn encrypt(key: &[u8; 32], nonce: &[u8; 12], plaintext: &[u8]) -> Vec<u8> {
+    let key = Key::<Aes256Gcm>::from_slice(key);
+    let cipher = Aes256Gcm::new(key);
+    let nonce = Nonce::from_slice(nonce);
+    cipher.encrypt(nonce, plaintext).unwrap()
+}
+```
+
+#### Key takeaway
+
+The algorithm is only half the story. Mode, padding, nonce handling, and key
+size matter just as much.
+
+*Next: [Chapter 10: Secret taint & constant-time](#chapter-10-secret-taint--constant-time).*
