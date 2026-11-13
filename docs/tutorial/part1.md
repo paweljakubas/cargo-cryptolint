@@ -78,11 +78,12 @@ Cargo subcommand, so you can type either `cargo-cryptolint` or
 
 #### Create or use the tutorial crate
 
-This tutorial ships with a deliberately broken crate in `examples/tutorial/`.
-You do not need to create anything; just point the tool at it:
+This tutorial ships with deliberately broken mini crates under
+`examples/tutorial/`. You do not need to create anything; just point the tool at
+the chapter you are reading:
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml --no-fail
 ```
 
 The `--no-fail` flag keeps the exit code 0 even when deny-level findings are
@@ -93,8 +94,8 @@ present. Remove it in CI so violations fail the build.
 The human output starts with a summary like this:
 
 ```text
-26 finding(s): 1 deny, 25 warn, 0 info
-scanned 6 files, parsed 6, 0 errors; 0 suppressed
+2 finding(s): 2 deny, 0 warn, 0 info
+scanned 1 files, parsed 1, 0 errors; 0 suppressed
 ```
 
 Then each finding is printed with:
@@ -111,13 +112,13 @@ Then each finding is printed with:
 
 ```console
 # JSON for scripts and CI
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format json --no-fail > report.json
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml --format json --no-fail > report.json
 
 # SARIF for GitHub Advanced Security
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format sarif --no-fail > report.sarif
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml --format sarif --no-fail > report.sarif
 
 # Markdown for a human-readable report
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format markdown --no-fail > report.md
+cargo-cryptolint --manifest-path examples/tutorial/ch02-first-scan/Cargo.toml --format markdown --no-fail > report.md
 ```
 
 #### Key takeaway
