@@ -108,3 +108,59 @@ Turn static findings into live detection rules. Feed the Sigma output into your
 SIEM so the weaknesses found in code are also monitored in runtime logs.
 
 ---
+
+### Chapter 30: Blue-team report
+
+#### Rationale
+
+Security operations teams need more than a list of code issues. They need to
+know which MITRE techniques are in play, what log sources to monitor, and how
+to tune detection rules so they are actionable and not noisy.
+
+#### Demonstration
+
+Run the blue-team report against the Chapter 30 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch30-blue-team-report/Cargo.toml \
+  --format blue-team --no-fail
+```
+
+The report opens with a summary table:
+
+```markdown
+| MITRE Technique | Findings |
+|---|---:|
+| T1550 | 1 |
+| T1565 | 1 |
+```
+
+Each technique section lists log sources, the affected findings, exploit
+scenarios, blue-team actions, and tuning notes. For example:
+
+```markdown
+## T1550
+
+**Detection focus:** Forged credentials, certificates, or signatures relying on weak hashes or RSA padding.
+
+### Log sources
+
+- CI build logs
+- artifact signing logs
+- package manager audit logs
+
+### Findings
+
+- `weak-hash/md5` (`CR001`) — MD5 is cryptographically broken at `src/lib.rs:8`
+  - **Exploit scenario:** An attacker who intercepts the digest can craft a collision ...
+  - **Blue-team action:** Alert on any build or runtime invocation of MD5 ...
+  - **CVSS:** 7.5 CVSS:4.0/...
+```
+
+#### Key takeaway
+
+Give your SOC a report written in their language. Map findings to MITRE,
+log sources, and tuning guidance so detections can be deployed immediately.
+
+---

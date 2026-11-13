@@ -263,6 +263,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Sigma => {
                 print!("{}", report::sigma::render(&outcome));
             }
+            OutputFormat::BlueTeam => {
+                print!("{}", report::blue_team::render(&outcome));
+            }
         }
     }
 

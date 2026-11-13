@@ -215,4 +215,6 @@ pub enum OutputFormat {
     Compliance,
     /// Sigma rules for SIEM detection derived from findings.
     Sigma,
+    /// Markdown report tailored for blue-team detection and response.
+    BlueTeam,
 }
