@@ -620,18 +620,27 @@ inventory, rule coverage, and a human-readable summary into a single directory.
 #### Inventory
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --inventory --no-fail
+cargo-cryptolint --manifest-path examples/tutorial/ch13-inventory/Cargo.toml --inventory --no-fail
 ```
 
-On a real project this produces a table such as:
+On this mini crate the inventory looks like:
 
 ```text
-Family    Name         Approval      Quantum safety
-hash      SHA-256      approved      quantum_safe
-hash      BLAKE2b      approved      quantum_safe
-signature Ed25519      transitional  quantum_vulnerable
-signature Secp256k1    forbidden     quantum_vulnerable
-cipher    AES-256-GCM  approved      quantum_safe
+family     primitive            approval     replacement               location
+------------------------------------------------------------------------------------------
+aead AES-256-GCM          approved -                         src/lib.rs:8:13
+hash SHA-256              approved -                         src/lib.rs:7:13
+signature Ed25519              approved -                         src/lib.rs:9:13
+signature secp256k1            transitional ECDSA P-256/P-384 or M... src/lib.rs:10:13
+
+total: 4
+  aead: 1
+  hash: 1
+  signature: 2
+
+PQC readiness
+  score: 50%
+  quantum-safe: 2, vulnerable: 2, unknown: 0
 ```
 
 The summary also includes a PQC readiness score: the percentage of primitives
@@ -640,7 +649,7 @@ that are quantum-safe.
 #### Audit evidence package
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+cargo-cryptolint --manifest-path examples/tutorial/ch13-inventory/Cargo.toml \
     --audit-package /tmp/tutorial-audit
 ```
 
