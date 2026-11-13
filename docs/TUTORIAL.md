@@ -1533,6 +1533,69 @@ findings.
 
 ---
 
+### Chapter 22: Comparing audit packages over time
+
+#### Rationale
+
+A single scan tells you what is wrong today. A sequence of scans tells you
+whether the project is getting better or worse. Regulators and customers often
+ask: “What changed since the last audit?”
+
+`cargo-cryptolint` can compare two audit packages with `--diff-packages` and
+produce a Markdown diff showing resolved, introduced, and unchanged findings.
+
+#### Demonstration
+
+Generate an old and a new package from the same project (imagine the new package
+was produced after fixing the MD5 call):
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml \
+  --audit-package /tmp/old-audit
+```
+
+For the new run, use the same fixture in this demonstration:
+
+```console
+cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/weak_hash_md5/Cargo.toml \
+  --audit-package /tmp/new-audit
+```
+
+Compare them:
+
+```console
+cargo run --bin cargo-cryptolint -- --diff-packages /tmp/old-audit /tmp/new-audit
+```
+
+The output is a Markdown report:
+
+```markdown
+# Audit Package Diff
+
+- **old package**: `/tmp/old-audit`
+- **new package**: `/tmp/new-audit`
+
+| Metric | Count |
+|--------|-------|
+| resolved | 0 |
+| introduced | 0 |
+| unchanged | 1 |
+
+## Unchanged findings
+
+- `blake3:...` — MD5 is cryptographically broken (`weak-hash/md5`)
+```
+
+In a real workflow, the resolved count goes up when a team fixes findings and
+the introduced count goes up when new code violates policy.
+
+#### Key takeaway
+
+Keep every audit package as a release artifact and diff consecutive packages to
+prove progress.
+
+---
+
 ## Closing
 
 You now have a working understanding of `cargo-cryptolint`: how to scan a

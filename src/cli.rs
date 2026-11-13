@@ -109,6 +109,10 @@ pub struct Cli {
     #[arg(long, value_name = "DIR")]
     pub audit_package: Option<PathBuf>,
 
+    /// Compare two audit packages and print a Markdown diff.
+    #[arg(long, value_names = ["OLD", "NEW"], num_args = 2)]
+    pub diff_packages: Option<Vec<PathBuf>>,
+
     /// Minimum confidence to report (low, medium, high).
     #[arg(long, value_enum, default_value_t = Confidence::Low)]
     pub min_confidence: Confidence,

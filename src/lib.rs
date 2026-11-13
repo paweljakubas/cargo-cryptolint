@@ -22,6 +22,7 @@ use crate::cli::{Cli, OutputFormat};
 use crate::config::{Config, SeverityCounts};
 use crate::finding::Severity;
 use crate::recommendations::Catalog;
+use crate::report::package_diff;
 
 pub fn run(cli: Cli) -> Result<u8> {
     if cli.init {
@@ -30,6 +31,15 @@ pub fn run(cli: Cli) -> Result<u8> {
         if !cli.quiet {
             println!("Created {}", path.display());
         }
+        return Ok(0);
+    }
+
+    if let Some(packages) = cli.diff_packages.as_deref() {
+        if packages.len() != 2 {
+            anyhow::bail!("--diff-packages requires exactly two directories");
+        }
+        let report = package_diff::diff(&packages[0], &packages[1])?;
+        print!("{report}");
         return Ok(0);
     }
 
