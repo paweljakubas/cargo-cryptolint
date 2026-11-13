@@ -24,7 +24,11 @@ fn ch08_randomness_rules() {
     };
 
     assert_eq!(count("rng-misuse/thread-rng"), 1, "thread_rng misuse");
-    assert_eq!(count("rng-misuse/predictable-nonce"), 1, "predictable nonce");
+    assert_eq!(
+        count("rng-misuse/predictable-nonce"),
+        1,
+        "predictable nonce"
+    );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(1));

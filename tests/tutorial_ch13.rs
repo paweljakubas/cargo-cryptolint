@@ -45,7 +45,11 @@ fn ch13_inventory_rules() {
     };
 
     assert_eq!(count("pqc/classical-algorithm"), 2, "classical algorithms");
-    assert_eq!(count("crypto-catalog/primitive"), 1, "catalog primitive note");
+    assert_eq!(
+        count("crypto-catalog/primitive"),
+        1,
+        "catalog primitive note"
+    );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));

@@ -23,12 +23,36 @@ fn ch05_secret_lifecycle_rules() {
             .count()
     };
 
-    assert_eq!(count("secret-lifecycle/insecure-debug"), 1, "Debug on secret-like type");
-    assert_eq!(count("secret-lifecycle/insecure-clone"), 1, "Clone on secret-like type");
-    assert_eq!(count("secret-lifecycle/insecure-display"), 1, "Display on secret-like type");
-    assert_eq!(count("secret-lifecycle/insecure-copy"), 1, "Copy on secret-like type");
-    assert_eq!(count("secret-lifecycle/insecure-serialize"), 1, "Serialize on secret-like type");
-    assert_eq!(count("secret-lifecycle/missing-zeroize"), 1, "Missing Zeroize on secret-like type");
+    assert_eq!(
+        count("secret-lifecycle/insecure-debug"),
+        1,
+        "Debug on secret-like type"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-clone"),
+        1,
+        "Clone on secret-like type"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-display"),
+        1,
+        "Display on secret-like type"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-copy"),
+        1,
+        "Copy on secret-like type"
+    );
+    assert_eq!(
+        count("secret-lifecycle/insecure-serialize"),
+        1,
+        "Serialize on secret-like type"
+    );
+    assert_eq!(
+        count("secret-lifecycle/missing-zeroize"),
+        1,
+        "Missing Zeroize on secret-like type"
+    );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));

@@ -23,7 +23,11 @@ fn ch11_supply_chain_rules() {
             .count()
     };
 
-    assert_eq!(count("supply-chain/deprecated-crypto-crate"), 1, "deprecated crypto crate");
+    assert_eq!(
+        count("supply-chain/deprecated-crypto-crate"),
+        1,
+        "deprecated crypto crate"
+    );
     assert_eq!(count("supply-chain/sbom-metadata"), 1, "SBOM metadata");
 
     let summary = report["summary"].as_object().expect("summary object");

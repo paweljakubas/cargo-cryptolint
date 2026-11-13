@@ -24,10 +24,22 @@ fn ch06_memory_hygiene_rules() {
     };
 
     assert_eq!(count("memory-hygiene/static-secret"), 1, "static secret");
-    assert_eq!(count("memory-hygiene/secret-clear-fallacy"), 1, "clear on secret container");
+    assert_eq!(
+        count("memory-hygiene/secret-clear-fallacy"),
+        1,
+        "clear on secret container"
+    );
     assert_eq!(count("memory-hygiene/secret-leaked"), 1, "Box::leak secret");
-    assert_eq!(count("memory-hygiene/unsafe-secret-boundary"), 1, "unsafe block referencing secret");
-    assert_eq!(count("memory-hygiene/secret-raw-pointer"), 1, "secret exposed as raw pointer");
+    assert_eq!(
+        count("memory-hygiene/unsafe-secret-boundary"),
+        1,
+        "unsafe block referencing secret"
+    );
+    assert_eq!(
+        count("memory-hygiene/secret-raw-pointer"),
+        1,
+        "secret exposed as raw pointer"
+    );
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));
