@@ -49,6 +49,10 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub rules_pack: Option<PathBuf>,
 
+    /// Directory where cargo-fuzz and proptest harness stubs should be written.
+    #[arg(long, value_name = "DIR")]
+    pub generate_fuzz_harnesses: Option<PathBuf>,
+
     /// Recommendation authority for cryptographic primitives.
     #[arg(long, value_name = "AUTHORITY")]
     pub recommendations: Option<String>,

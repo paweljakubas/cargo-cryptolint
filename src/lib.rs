@@ -5,6 +5,7 @@ pub mod config;
 pub mod context;
 pub mod discovery;
 pub mod engine;
+pub mod fuzz_harness;
 pub mod finding;
 pub mod fingerprint;
 pub mod fix;
@@ -47,6 +48,26 @@ pub fn run(cli: Cli) -> Result<u8> {
         println!("Built-in recommendation authorities:");
         for (authority, description) in crate::recommendations::BUILT_IN_DESCRIPTIONS {
             println!("  {:<20} {}", authority, description);
+        }
+        return Ok(0);
+    }
+
+    if let Some(dir) = &cli.generate_fuzz_harnesses {
+        let paths = fuzz_harness::generate(
+            dir,
+            cli.manifest_path.as_deref(),
+            cli.include_tests,
+            &cli.exclude,
+        )?;
+        if !cli.quiet {
+            if paths.is_empty() {
+                println!("No fuzz/proptest targets generated; no matching functions found.");
+            } else {
+                println!("Generated fuzz/proptest harnesses:");
+                for path in &paths {
+                    println!("  {}", path.display());
+                }
+            }
         }
         return Ok(0);
     }

@@ -312,3 +312,43 @@ compliance review. IR and maturity artifacts turn the package into a
 ready-to-use response document.
 
 ---
+
+### Chapter 34: Fuzz and proptest harness generation
+
+#### Rationale
+
+Cryptographic code benefits enormously from fuzzing and property-based testing,
+but writing the first harness is tedious. `cargo-cryptolint` can scan the
+project for functions named `encrypt*`, `decrypt*`, `sign*`, `verify*`, or
+`parse*` and emit starter harnesses for `cargo-fuzz` and `proptest`.
+
+#### Demonstration
+
+Run the generator against the Chapter 34 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch34-fuzz-harnesses/Cargo.toml \
+  --generate-fuzz-harnesses /tmp/ch34-harnesses
+```
+
+The tool prints the generated files:
+
+```text
+Generated fuzz/proptest harnesses:
+  /tmp/ch34-harnesses/fuzz_target.rs
+  /tmp/ch34-harnesses/proptest.rs
+```
+
+`fuzz_target.rs` contains a `cargo-fuzz` style stub with placeholders for each
+discovered function. `proptest.rs` contains round-trip proptest stubs.
+
+The generator never modifies your source files. Review the stubs, fill in the
+real input types, and add them to your test suite.
+
+#### Key takeaway
+
+Lower the barrier to fuzzing. Auto-generate harnesses for crypto entry points
+and expand them into a real fuzzing campaign.
+
+---
