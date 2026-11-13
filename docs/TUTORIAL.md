@@ -62,3 +62,84 @@ Run the commands in the repository root so that the example crate paths match.
 ---
 
 *Next: [Chapter 2: Install and first scan](#chapter-2-install-and-first-scan).*
+
+---
+
+### Chapter 2: Install and first scan
+
+#### Rationale
+
+You cannot fix what you cannot see. The first scan gives you a baseline of
+where your project stands against your cryptographic policy. Even on a mature
+project, the first run usually surfaces a few surprises: a test fixture with a
+hardcoded key, a benchmark using `thread_rng()`, or a transitive dependency with
+a known advisory.
+
+#### Install the tool
+
+From the repository root:
+
+```console
+cargo install --path .
+```
+
+This builds and installs the `cargo-cryptolint` binary. It also registers as a
+Cargo subcommand, so you can type either `cargo-cryptolint` or
+`cargo cryptolint`.
+
+> **Cargo subcommand nuance:** `cargo cryptolint` (with a space) is handled by
+> Cargo itself. The binary receives the arguments after the subcommand name.
+> `cargo-cryptolint` (with a hyphen) is the standalone binary. Both work the
+> same way.
+
+#### Create or use the tutorial crate
+
+This tutorial ships with a deliberately broken crate in `examples/tutorial/`.
+You do not need to create anything; just point the tool at it:
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail
+```
+
+The `--no-fail` flag keeps the exit code 0 even when deny-level findings are
+present. Remove it in CI so violations fail the build.
+
+#### What you will see
+
+The human output starts with a summary like this:
+
+```text
+26 finding(s): 1 deny, 25 warn, 0 info
+scanned 6 files, parsed 6, 0 errors; 0 suppressed
+```
+
+Then each finding is printed with:
+
+- Severity and rule ID, e.g. `error[rng-misuse/thread-rng]`.
+- File location and a snippet with `^^^` under the offending code.
+- `= attack:` — the security consequence.
+- `= help:` — the recommended fix.
+- `= refs:` — standards and CWEs.
+- `= short id:` — stable short ID like `CR007`.
+- `= fingerprint:` — stable hash for baseline tracking.
+
+#### Try a few output formats
+
+```console
+# JSON for scripts and CI
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format json --no-fail > report.json
+
+# SARIF for GitHub Advanced Security
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format sarif --no-fail > report.sarif
+
+# Markdown for a human-readable report
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --format markdown --no-fail > report.md
+```
+
+#### Key takeaway
+
+A single command gives you a policy-aware scan of your Rust source, dependency
+graph, and release metadata. The hard part is not running the tool; it is
+deciding what to do with the findings.
+
+*Next: [Chapter 3: Output vocabulary](#chapter-3-output-vocabulary).*
