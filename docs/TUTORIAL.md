@@ -915,3 +915,61 @@ your compliance requirements, and let the catalog tell you which primitives are
 allowed.
 
 *Next: [Chapter 13: Inventory & audit evidence](#chapter-13-inventory--audit-evidence).*
+
+---
+
+### Chapter 13: Inventory & audit evidence
+
+#### Rationale
+
+Before you can migrate away from weak cryptography, you need to know what you
+have. `cargo-cryptolint` can enumerate every cryptographic primitive it finds in
+your code, classify each as approved/transitional/forbidden under your chosen
+authority, and compute a **PQC readiness score**.
+
+For auditors and release reviews, `--audit-package` bundles the findings,
+inventory, rule coverage, and a human-readable summary into a single directory.
+
+#### Inventory
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --inventory --no-fail
+```
+
+On a real project this produces a table such as:
+
+```text
+Family    Name         Approval      Quantum safety
+hash      SHA-256      approved      quantum_safe
+hash      BLAKE2b      approved      quantum_safe
+signature Ed25519      transitional  quantum_vulnerable
+signature Secp256k1    forbidden     quantum_vulnerable
+cipher    AES-256-GCM  approved      quantum_safe
+```
+
+The summary also includes a PQC readiness score: the percentage of primitives
+that are quantum-safe.
+
+#### Audit evidence package
+
+```console
+cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml \
+    --audit-package /tmp/tutorial-audit
+```
+
+The package contains:
+
+- `findings.json` — full machine-readable report.
+- `summary.md` — human-readable summary with counts and recommended actions.
+- `inventory.json` — cryptographic inventory.
+- `rule-coverage.json` — which rules were active.
+- `fingerprints.txt` — stable fingerprints for baselining.
+
+This is useful for security reviews, compliance evidence, and release sign-offs.
+
+#### Key takeaway
+
+You cannot migrate what you cannot inventory. Use `--inventory` to plan
+migration and `--audit-package` to document the state for reviewers.
+
+*Next: [Chapter 14: AI-assisted remediation](#chapter-14-ai-assisted-remediation).*
