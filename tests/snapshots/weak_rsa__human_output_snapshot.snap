@@ -12,6 +12,11 @@ error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
      = help: Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP with >= 2048.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
      = cwe: CWE-326
+     = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
+     = mitre: T1552.004, T1550
+     = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
+     = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
      = confidence: high
      = short id: CR005
      = fingerprint: blake3:dd53904643673772eb066fb9c8fa411a
@@ -26,6 +31,11 @@ error[weak-rsa/key-size]: RSA key size 512 bits is below 2048
      = help: Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP with >= 2048.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
      = cwe: CWE-326
+     = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
+     = mitre: T1552.004, T1550
+     = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
+     = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
      = confidence: high
      = short id: CR005
      = fingerprint: blake3:f021ae0228a21c9954c12b792bb74ed5
@@ -40,6 +50,11 @@ error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
      = help: Use at least 2048 bits (3072+ for long-term); prefer ECDSA/Ed25519 or RSA-OAEP with >= 2048.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
      = cwe: CWE-326
+     = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
+     = mitre: T1552.004, T1550
+     = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
+     = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
      = confidence: high
      = short id: CR005
      = fingerprint: blake3:6ae15337b7aee5b4ea5c8e828f8a4154
@@ -54,6 +69,11 @@ warning[weak-rsa/key-size]: RSA key size cannot be statically verified; ensure i
      = help: Use a compile-time constant >= 2048, or enforce this at runtime with tests.
      = refs: NIST SP 800-131A Rev. 2, CWE-326
      = cwe: CWE-326
+     = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
+     = mitre: T1552.004, T1550
+     = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
+     = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
      = confidence: high
      = short id: CR005
      = fingerprint: blake3:50f1456bd282def920490b6e7d1ed9c0

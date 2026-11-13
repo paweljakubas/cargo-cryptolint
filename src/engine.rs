@@ -300,6 +300,27 @@ fn scan_file(
             if finding.cwe.is_none() {
                 finding.cwe = rule.cwe().map(|cwe| cwe.to_string());
             }
+            if finding.exploit_scenario.is_empty() {
+                finding.exploit_scenario = rule.exploit_scenario().to_string();
+            }
+            if finding.mitre_techniques.is_empty() {
+                finding.mitre_techniques = rule
+                    .mitre_techniques()
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect();
+            }
+            if finding.cvss_vector.is_empty() {
+                let (score, vector) = rule.cvss();
+                finding.cvss_score = score;
+                finding.cvss_vector = vector.to_string();
+            }
+            if finding.blue_team_recommendation.is_empty() {
+                finding.blue_team_recommendation = rule.blue_team().to_string();
+            }
+            if finding.sdlc_recommendation.is_empty() {
+                finding.sdlc_recommendation = rule.sdlc().to_string();
+            }
         }
     }
 

@@ -12,6 +12,11 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = cwe: CWE-327
+     = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
+     = mitre: T1550, T1565
+     = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
+     = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
      = confidence: high
      = short id: CR002
      = fingerprint: blake3:4b2aef0d25372608f971359663a8cbab
@@ -26,6 +31,11 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = cwe: CWE-327
+     = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
+     = mitre: T1550, T1565
+     = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
+     = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
      = confidence: high
      = short id: CR002
      = fingerprint: blake3:0bdd880af26a46cee92a7d92f9a5a143
@@ -40,6 +50,11 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = help: Use SHA-256 (sha2::Sha256), SHA-3, or BLAKE3 instead of SHA-1.
      = refs: NIST SP 800-131A Rev. 2, SHAttered (2017), CWE-327
      = cwe: CWE-327
+     = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
+     = mitre: T1550, T1565
+     = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
+     = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
      = confidence: high
      = short id: CR002
      = fingerprint: blake3:0e2b8f3c2046e6c9e129ac18153650bb

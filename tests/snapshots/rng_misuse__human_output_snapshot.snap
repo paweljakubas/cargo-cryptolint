@@ -12,6 +12,11 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = cwe: CWE-338
+     = exploit scenario: An adversary who shares the runtime can predict or influence non-fork-safe random material.
+     = mitre: T1120, T1005
+     = cvss: 6.8 CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values.
+     = sdlc: Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source.
      = confidence: high
      = short id: CR007
      = fingerprint: blake3:e0569f06cda23a990ac2dba44731553a
@@ -26,6 +31,11 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = cwe: CWE-338
+     = exploit scenario: An adversary who shares the runtime can predict or influence non-fork-safe random material.
+     = mitre: T1120, T1005
+     = cvss: 6.8 CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values.
+     = sdlc: Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source.
      = confidence: high
      = short id: CR007
      = fingerprint: blake3:4322634c4d54faf6a26dbd05b29377fc
@@ -40,6 +50,11 @@ error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
      = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
      = refs: Rust rand book: CSPRNGs, CWE-338
      = cwe: CWE-338
+     = exploit scenario: An adversary who shares the runtime can predict or influence non-fork-safe random material.
+     = mitre: T1120, T1005
+     = cvss: 6.8 CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values.
+     = sdlc: Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source.
      = confidence: high
      = short id: CR007
      = fingerprint: blake3:a2da3094fccc873c3f0c385e3ad66cf1

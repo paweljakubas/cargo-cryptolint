@@ -113,6 +113,41 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         output.push_str(&format!("     = cwe: {cwe}\n"));
     }
 
+    if !finding.exploit_scenario.is_empty() {
+        output.push_str(&format!(
+            "     = exploit scenario: {}\n",
+            finding.exploit_scenario
+        ));
+    }
+
+    if !finding.mitre_techniques.is_empty() {
+        output.push_str(&format!(
+            "     = mitre: {}\n",
+            finding.mitre_techniques.join(", ")
+        ));
+    }
+
+    if !finding.cvss_vector.is_empty() {
+        output.push_str(&format!(
+            "     = cvss: {} {}\n",
+            finding.cvss_score, finding.cvss_vector
+        ));
+    }
+
+    if !finding.blue_team_recommendation.is_empty() {
+        output.push_str(&format!(
+            "     = blue-team: {}\n",
+            finding.blue_team_recommendation
+        ));
+    }
+
+    if !finding.sdlc_recommendation.is_empty() {
+        output.push_str(&format!(
+            "     = sdlc: {}\n",
+            finding.sdlc_recommendation
+        ));
+    }
+
     if let Some(explanation) = &finding.ai_explanation {
         output.push_str(&format!("     = ai-explanation: {explanation}\n"));
     }

@@ -1,0 +1,11 @@
+[package]
+name = "cargo-cryptolint-tutorial-ch28"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://example.com/cargo-cryptolint-tutorial-ch28"
+
+[workspace]
+
+[dependencies]
+md5 = "0.7"
