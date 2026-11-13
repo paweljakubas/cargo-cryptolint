@@ -432,8 +432,8 @@ The output is a single Markdown page:
 |---|---|
 | Project | `cargo-cryptolint-tutorial-ch36` |
 | Date | 2026-11-13 ... |
-| Scanner version | 0.12.0 |
-| Schema version | 0.12.0 |
+| Scanner version | 0.13.0 |
+| Schema version | 0.13.0 |
 | Findings | 1 active (1 deny, 0 warn, 0 info) |
 | Maturity grade | Satisfactory |
 | Compliance | fail |

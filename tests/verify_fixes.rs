@@ -14,7 +14,12 @@ fn verify_fixes_reports_remaining_when_fingerprint_still_active() {
     let baseline_path = baseline_file.path().to_str().unwrap();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--write-baseline", baseline_path])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--write-baseline",
+            baseline_path,
+        ])
         .output()
         .expect("command should run");
 
@@ -75,7 +80,12 @@ fn verify_fixes_exits_one_when_remaining_active() {
     let baseline_path = baseline_file.path().to_str().unwrap();
 
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--write-baseline", baseline_path])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--write-baseline",
+            baseline_path,
+        ])
         .output()
         .expect("command should run");
 

@@ -4,11 +4,7 @@ use crate::finding::Finding;
 use crate::inventory::{InventoryItem, PrimitiveFamily, QuantumSafety};
 use crate::recommendations::{Approval, Catalog};
 
-pub fn render(
-    inventory: &[InventoryItem],
-    findings: &[Finding],
-    catalog: &Catalog,
-) -> String {
+pub fn render(inventory: &[InventoryItem], findings: &[Finding], catalog: &Catalog) -> String {
     let mut output = String::new();
     output.push_str("# Crypto-Agility Migration Plan\n\n");
     output.push_str(&format!(

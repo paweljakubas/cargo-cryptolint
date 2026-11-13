@@ -142,10 +142,7 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
     }
 
     if !finding.sdlc_recommendation.is_empty() {
-        output.push_str(&format!(
-            "     = sdlc: {}\n",
-            finding.sdlc_recommendation
-        ));
+        output.push_str(&format!("     = sdlc: {}\n", finding.sdlc_recommendation));
     }
 
     if let Some(explanation) = &finding.ai_explanation {

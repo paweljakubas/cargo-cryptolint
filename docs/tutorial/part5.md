@@ -45,8 +45,8 @@ You will see JSON such as:
 ```json
 {
   "tool_name": "cargo-cryptolint",
-  "tool_version": "0.12.0",
-  "schema_version": "0.12.0",
+  "tool_version": "0.13.0",
+  "schema_version": "0.13.0",
   "command": "target/debug/cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml --no-fail --audit-package /tmp/ci-audit",
   "scanned_path": "examples/ci-tutorial",
   "manifest_path": "examples/ci-tutorial/Cargo.toml",
@@ -399,6 +399,6 @@ blue-team reports, measure maturity, verify fixes, and produce attestations.
 
 For a concise reference, see the [README](../../README.md). For the complete rule set
 and configuration options, see the source code and the JSON schema in
-[`schemas/cargo-cryptolint-report-0.12.0.json`](../../schemas/cargo-cryptolint-report-0.12.0.json).
+[`schemas/cargo-cryptolint-report-0.13.0.json`](../../schemas/cargo-cryptolint-report-0.13.0.json).
 
 Happy secure coding!

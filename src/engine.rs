@@ -262,8 +262,7 @@ fn scan_file(
         catalog,
     };
 
-    let inventory = if cli.inventory || matches!(cli.format, crate::cli::OutputFormat::Migration)
-    {
+    let inventory = if cli.inventory || matches!(cli.format, crate::cli::OutputFormat::Migration) {
         crate::inventory::collect(&context, catalog)
     } else {
         Vec::new()

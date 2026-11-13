@@ -9,16 +9,16 @@ tool on real code.
 cargo run --quiet -- --no-fail
 ```
 
-### Findings summary (v0.12.0)
+### Findings summary (v0.13.0)
 
 | Files scanned | Deny | Warn | Info | Notable rules |
 |---------------|------|------|------|---------------|
-| 54            | 0    | 45   | 6    | `secret-lifecycle/taint-exposure` (CR014), `primitive-misuse/rsa-pkcs1v15` (CR028), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013), `crypto-catalog/primitive` (CR021), `primitive-misuse/static-nonce` (CR030) |
+| 61            | 0    | 46   | 6    | `secret-lifecycle/taint-exposure` (CR014), `primitive-misuse/rsa-pkcs1v15` (CR028), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013), `crypto-catalog/primitive` (CR021), `primitive-misuse/static-nonce` (CR030), `memory-hygiene/secret-to-growable-buffer` (CR024) |
 
-### Inventory summary (v0.12.0)
+### Inventory summary (v0.13.0)
 
-- 32 cryptographic primitives detected
-- PQC readiness score: 81% (26 quantum-safe, 6 quantum-vulnerable)
+- 33 cryptographic primitives detected
+- PQC readiness score: 82% (27 quantum-safe, 6 quantum-vulnerable)
 
 ### Observations
 
@@ -29,6 +29,12 @@ cargo run --quiet -- --no-fail
   known false-positive patterns in rule code.
 - Memory-hygiene and missing-zeroize findings are expected on secret-like types
   used in the test fixtures.
+- New v0.13.0 adversarial-assurance features are validated by the expanded test
+  suite and Part 6 tutorial: adversary metadata, Sigma export, blue-team report,
+  maturity scorecard, fix verification, fuzz-harness generation, migration
+  planner, and attestation report.
+- New v0.13.0 audit-package artifacts (`ir-summary.md`,
+  `maturity-scorecard.md`) are produced for every package.
 - New v0.12.0 audit-hardening features (`--audit-notes`, `--pre-commit`,
   `--format compliance`, `--diff-packages`) are validated by the expanded test
   suite and tutorial.
@@ -57,7 +63,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.12.0)
+### Findings summary (v0.13.0)
 
 | Crate   | Files scanned | Deny | Warn | Info | Notable rules |
 |---------|--------------|------|------|------|---------------|
@@ -97,7 +103,7 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.12.0)
+### Findings summary (v0.13.0)
 
 | Crate                        | Files scanned | Deny | Warn | Info | Notable rules |
 |------------------------------|--------------|------|------|------|---------------|
@@ -143,14 +149,14 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --inventory --no-fail
 cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cnsa-2.0 --no-fail
 ```
 
-### Findings summary (v0.12.0)
+### Findings summary (v0.13.0)
 
 | Authority                  | Files scanned | Deny | Warn | Info | Notable rules |
 |----------------------------|---------------|------|------|------|---------------|
 | nist-sp-800-131a (default) | 820           | 1    | 47   | 11   | `supply-chain/vulnerable-crypto-crate` (CR033), `secret-lifecycle/*`, `memory-hygiene/*`, `primitive-misuse/static-nonce` (CR030), `pqc/classical-algorithm` (CR017), `crypto-catalog/primitive` (CR021) |
 | cnsa-2.0                   | 820           | 292  | 47   | 1    | `crypto-catalog/primitive` (CR021) flags Ed25519/SHA-256 as forbidden, plus the rules above |
 
-### Inventory summary (v0.12.0)
+### Inventory summary (v0.13.0)
 
 - 460 cryptographic primitives detected:
   - `cipher`: 204 (AES-CBC/CTR/ECB references in Plutus crypto builtins)
@@ -194,14 +200,14 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cns
    CNSA 2.0.
 5. Continue monitoring PQC roadmap for Cardano signature schemes.
 
-## Cross-repo totals (v0.12.0)
+## Cross-repo totals (v0.13.0)
 
-| Repository      | Deny | Warn | Info | Key v0.12.0 additions |
+| Repository      | Deny | Warn | Info | Key v0.13.0 additions |
 |-----------------|------|------|------|-----------------------|
-| cargo-cryptolint| 0    | 45   | 6    | Audit-hardening test coverage; no new rule findings on this repo |
-| nova-slim       | 41   | 11   | 0    | No change from v0.11.0 |
-| bls             | 32   | 5    | 0    | No change from v0.11.0 |
-| amaru           | 1    | 47   | 11   | No change from v0.11.0 |
+| cargo-cryptolint| 0    | 46   | 6    | Adversarial-assurance test coverage; adversary metadata now on every finding |
+| nova-slim       | 41   | 11   | 0    | No change from v0.12.0 |
+| bls             | 32   | 5    | 0    | No change from v0.12.0 |
+| amaru           | 1    | 47   | 11   | No change from v0.12.0 |
 
 Under `--recommendations cnsa-2.0`, `amaru` rises to **292 deny** findings because
 Ed25519, SHA-256, and secp256k1 are forbidden in that profile.

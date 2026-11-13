@@ -519,7 +519,7 @@ On a real project with dependencies, you may also see:
 ```toml
 [package]
 name = "cargo-cryptolint-tutorial"
-version = "0.12.0"
+version = "0.13.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/your-org/your-repo"

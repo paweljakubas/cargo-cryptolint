@@ -178,7 +178,7 @@ The full config reference is in the
 ## Output schema
 
 JSON reports include a `schema_version` field. The schema is published in
-[`schemas/cargo-cryptolint-report-0.12.0.json`](schemas/cargo-cryptolint-report-0.12.0.json).
+[`schemas/cargo-cryptolint-report-0.13.0.json`](schemas/cargo-cryptolint-report-0.13.0.json).
 
 ---
 

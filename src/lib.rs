@@ -5,10 +5,10 @@ pub mod config;
 pub mod context;
 pub mod discovery;
 pub mod engine;
-pub mod fuzz_harness;
 pub mod finding;
 pub mod fingerprint;
 pub mod fix;
+pub mod fuzz_harness;
 pub mod inventory;
 pub mod recommendations;
 pub mod report;
@@ -218,7 +218,8 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
-    let project_path = cli.manifest_path
+    let project_path = cli
+        .manifest_path
         .as_deref()
         .and_then(std::path::Path::parent)
         .unwrap_or(&cli.path)

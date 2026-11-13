@@ -191,50 +191,138 @@ pub mod weak_tls;
 
 pub fn exploit_scenario_for(rule_id: &str) -> &'static str {
     match rule_id {
-        "weak-hash/md5" => "An attacker who intercepts the digest can craft a collision to impersonate a signed message or tamper with integrity checks.",
-        "weak-hash/sha1" => "A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.",
-        "weak-cipher/des" => "An attacker with the ciphertext can brute-force the 56-bit key space and recover plaintext or inject forged blocks.",
-        "weak-cipher/rc4" => "Statistical biases in RC4 keystream allow an active attacker to recover secrets from many observed ciphertexts.",
-        "weak-rsa/key-size" => "A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.",
-        "weak-curve/unsafe-curve" => "An attacker can exploit known curve weaknesses to solve the discrete log and recover private keys.",
-        "rng-misuse/thread-rng" => "An adversary who shares the runtime can predict or influence non-fork-safe random material.",
-        "rng-misuse/missing-cryptorng-bound" => "A downgrade to a non-cryptographic generator lets an attacker predict nonces or keys.",
-        "rng-misuse/predictable-nonce" => "Predictable nonces let an attacker recover encryption keys after observing only a few messages.",
-        "rng-misuse/nonce-reuse" => "Reusing a nonce with AES-GCM or ChaCha20-Poly1305 leaks plaintext and enables forgery.",
-        "secret-lifecycle/insecure-debug" => "Sensitive material leaks into log files where an attacker with log access can recover keys or passwords.",
-        "secret-lifecycle/insecure-clone" => "A cloned secret creates an extra copy that may remain in memory and be extracted by a memory-dump attacker.",
-        "secret-lifecycle/insecure-display" => "Printing secrets to terminals or logs exposes them to shoulder-surfing and log exfiltration.",
-        "secret-lifecycle/missing-zeroize" => "After use, secret bytes remain in memory and can be recovered by a post-compromise memory scraper.",
-        "secret-lifecycle/insecure-copy" => "Implicit byte copies of secrets scatter sensitive material across the address space.",
-        "secret-lifecycle/insecure-serialize" => "Serialization writes secrets into persistence or wire formats that an attacker can steal.",
-        "secret-lifecycle/taint-exposure" => "A secret that reaches a public sink is exposed to anyone who can read that sink.",
-        "secret-lifecycle/hardcoded-secret" => "A secret embedded in source or binaries is recovered by anyone with read access to the repository or artifact.",
-        "secret-lifecycle/constant-time" => "Timing differences reveal secret bytes to a local or co-located attacker performing a side-channel attack.",
-        "insecure-tls/weak-protocol" => "A network attacker can downgrade the connection and decrypt or modify traffic in transit.",
-        "pqc/classical-algorithm" => "A future quantum adversary can retroactively break signatures and key agreement used today.",
-        "ffi-crypto/openssl-weak-symbol" => "Calling a deprecated or weak OpenSSL symbol exposes the binary to known cryptographic attacks.",
-        "import-blocklist/banned-crate" => "A banned crypto crate may contain known flaws or unsupported algorithms that an attacker can exploit.",
-        "crypto-catalog/primitive" => "Using an unapproved primitive lets an attacker target known weaknesses in that algorithm family.",
-        "memory-hygiene/static-secret" => "A secret stored in static memory is never cleared and may be present in core dumps or leaked binaries.",
-        "memory-hygiene/secret-forgotten" => "A secret remains reachable in memory because the cleanup path was never executed.",
-        "memory-hygiene/secret-to-growable-buffer" => "A secret copied into a growable buffer may be reallocated, leaving copies in freed memory.",
-        "memory-hygiene/secret-raw-pointer" => "Raw-pointer handling can leave secret bytes outside zeroized, managed memory.",
-        "memory-hygiene/manual-zeroize-raw-ptr" => "Manual zeroization through raw pointers is error-prone and may miss bytes the compiler reorders.",
-        "memory-hygiene/secret-clear-fallacy" => "Believing a clear or reset removes the secret leaves older copies intact for memory forensics.",
-        "memory-hygiene/secret-leaked" => "A secret is copied into an untyped or shared buffer where it cannot be reliably erased.",
-        "memory-hygiene/unsafe-secret-boundary" => "An unsafe boundary can read or write secret memory in ways that bypass Rust's protections.",
-        "primitive-misuse/aes-ecb" => "Identical plaintext blocks produce identical ciphertext, leaking patterns to anyone with ciphertext access.",
-        "primitive-misuse/rsa-pkcs1v15" => "Padding-oracle attacks can forge signatures or decrypt RSA ciphertexts.",
-        "primitive-misuse/md5-hmac" => "MD5 collisions undermine the MAC, allowing an attacker to forge authenticated messages.",
-        "primitive-misuse/static-nonce" => "A fixed nonce destroys confidentiality for all messages encrypted under the same key.",
-        "primitive-misuse/deterministic-ecdsa" => "A biased or repeated nonce leaks the private signing key from signatures.",
-        "primitive-misuse/weak-kdf-params" => "Low iteration counts let an offline attacker brute-force passwords at high speed.",
-        "supply-chain/vulnerable-crypto-crate" => "A known vulnerability in a crypto dependency is inherited by the shipped binary.",
-        "supply-chain/deprecated-crypto-crate" => "An unmaintained crate will not receive fixes for future cryptographic attacks.",
-        "supply-chain/unmaintained-crypto-dependency" => "Unpatched transitive dependencies expose the project to public exploit chains.",
-        "supply-chain/sbom-metadata" => "Missing SBOM metadata prevents rapid incident response when a dependency is compromised.",
-        "artifact-security/unsigned-release" => "An unsigned artifact can be replaced by a malicious build without detection.",
-        _ => "An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.",
+        "weak-hash/md5" => {
+            "An attacker who intercepts the digest can craft a collision to impersonate a signed message or tamper with integrity checks."
+        }
+        "weak-hash/sha1" => {
+            "A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements."
+        }
+        "weak-cipher/des" => {
+            "An attacker with the ciphertext can brute-force the 56-bit key space and recover plaintext or inject forged blocks."
+        }
+        "weak-cipher/rc4" => {
+            "Statistical biases in RC4 keystream allow an active attacker to recover secrets from many observed ciphertexts."
+        }
+        "weak-rsa/key-size" => {
+            "A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures."
+        }
+        "weak-curve/unsafe-curve" => {
+            "An attacker can exploit known curve weaknesses to solve the discrete log and recover private keys."
+        }
+        "rng-misuse/thread-rng" => {
+            "An adversary who shares the runtime can predict or influence non-fork-safe random material."
+        }
+        "rng-misuse/missing-cryptorng-bound" => {
+            "A downgrade to a non-cryptographic generator lets an attacker predict nonces or keys."
+        }
+        "rng-misuse/predictable-nonce" => {
+            "Predictable nonces let an attacker recover encryption keys after observing only a few messages."
+        }
+        "rng-misuse/nonce-reuse" => {
+            "Reusing a nonce with AES-GCM or ChaCha20-Poly1305 leaks plaintext and enables forgery."
+        }
+        "secret-lifecycle/insecure-debug" => {
+            "Sensitive material leaks into log files where an attacker with log access can recover keys or passwords."
+        }
+        "secret-lifecycle/insecure-clone" => {
+            "A cloned secret creates an extra copy that may remain in memory and be extracted by a memory-dump attacker."
+        }
+        "secret-lifecycle/insecure-display" => {
+            "Printing secrets to terminals or logs exposes them to shoulder-surfing and log exfiltration."
+        }
+        "secret-lifecycle/missing-zeroize" => {
+            "After use, secret bytes remain in memory and can be recovered by a post-compromise memory scraper."
+        }
+        "secret-lifecycle/insecure-copy" => {
+            "Implicit byte copies of secrets scatter sensitive material across the address space."
+        }
+        "secret-lifecycle/insecure-serialize" => {
+            "Serialization writes secrets into persistence or wire formats that an attacker can steal."
+        }
+        "secret-lifecycle/taint-exposure" => {
+            "A secret that reaches a public sink is exposed to anyone who can read that sink."
+        }
+        "secret-lifecycle/hardcoded-secret" => {
+            "A secret embedded in source or binaries is recovered by anyone with read access to the repository or artifact."
+        }
+        "secret-lifecycle/constant-time" => {
+            "Timing differences reveal secret bytes to a local or co-located attacker performing a side-channel attack."
+        }
+        "insecure-tls/weak-protocol" => {
+            "A network attacker can downgrade the connection and decrypt or modify traffic in transit."
+        }
+        "pqc/classical-algorithm" => {
+            "A future quantum adversary can retroactively break signatures and key agreement used today."
+        }
+        "ffi-crypto/openssl-weak-symbol" => {
+            "Calling a deprecated or weak OpenSSL symbol exposes the binary to known cryptographic attacks."
+        }
+        "import-blocklist/banned-crate" => {
+            "A banned crypto crate may contain known flaws or unsupported algorithms that an attacker can exploit."
+        }
+        "crypto-catalog/primitive" => {
+            "Using an unapproved primitive lets an attacker target known weaknesses in that algorithm family."
+        }
+        "memory-hygiene/static-secret" => {
+            "A secret stored in static memory is never cleared and may be present in core dumps or leaked binaries."
+        }
+        "memory-hygiene/secret-forgotten" => {
+            "A secret remains reachable in memory because the cleanup path was never executed."
+        }
+        "memory-hygiene/secret-to-growable-buffer" => {
+            "A secret copied into a growable buffer may be reallocated, leaving copies in freed memory."
+        }
+        "memory-hygiene/secret-raw-pointer" => {
+            "Raw-pointer handling can leave secret bytes outside zeroized, managed memory."
+        }
+        "memory-hygiene/manual-zeroize-raw-ptr" => {
+            "Manual zeroization through raw pointers is error-prone and may miss bytes the compiler reorders."
+        }
+        "memory-hygiene/secret-clear-fallacy" => {
+            "Believing a clear or reset removes the secret leaves older copies intact for memory forensics."
+        }
+        "memory-hygiene/secret-leaked" => {
+            "A secret is copied into an untyped or shared buffer where it cannot be reliably erased."
+        }
+        "memory-hygiene/unsafe-secret-boundary" => {
+            "An unsafe boundary can read or write secret memory in ways that bypass Rust's protections."
+        }
+        "primitive-misuse/aes-ecb" => {
+            "Identical plaintext blocks produce identical ciphertext, leaking patterns to anyone with ciphertext access."
+        }
+        "primitive-misuse/rsa-pkcs1v15" => {
+            "Padding-oracle attacks can forge signatures or decrypt RSA ciphertexts."
+        }
+        "primitive-misuse/md5-hmac" => {
+            "MD5 collisions undermine the MAC, allowing an attacker to forge authenticated messages."
+        }
+        "primitive-misuse/static-nonce" => {
+            "A fixed nonce destroys confidentiality for all messages encrypted under the same key."
+        }
+        "primitive-misuse/deterministic-ecdsa" => {
+            "A biased or repeated nonce leaks the private signing key from signatures."
+        }
+        "primitive-misuse/weak-kdf-params" => {
+            "Low iteration counts let an offline attacker brute-force passwords at high speed."
+        }
+        "supply-chain/vulnerable-crypto-crate" => {
+            "A known vulnerability in a crypto dependency is inherited by the shipped binary."
+        }
+        "supply-chain/deprecated-crypto-crate" => {
+            "An unmaintained crate will not receive fixes for future cryptographic attacks."
+        }
+        "supply-chain/unmaintained-crypto-dependency" => {
+            "Unpatched transitive dependencies expose the project to public exploit chains."
+        }
+        "supply-chain/sbom-metadata" => {
+            "Missing SBOM metadata prevents rapid incident response when a dependency is compromised."
+        }
+        "artifact-security/unsigned-release" => {
+            "An unsigned artifact can be replaced by a malicious build without detection."
+        }
+        _ => {
+            "An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication."
+        }
     }
 }
 
@@ -289,107 +377,367 @@ pub fn mitre_for(rule_id: &str) -> &'static [&'static str] {
 
 pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
     match rule_id {
-        "weak-hash/md5" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"),
-        "weak-hash/sha1" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"),
-        "weak-cipher/des" => (7.4, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "weak-cipher/rc4" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "weak-rsa/key-size" => (7.4, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "weak-curve/unsafe-curve" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "rng-misuse/thread-rng" => (6.8, "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "rng-misuse/missing-cryptorng-bound" => (6.5, "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "rng-misuse/predictable-nonce" => (7.7, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "rng-misuse/nonce-reuse" => (8.1, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/insecure-debug" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/insecure-clone" => (5.5, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/insecure-display" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/missing-zeroize" => (5.5, "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/insecure-copy" => (5.5, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/insecure-serialize" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/taint-exposure" => (6.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/hardcoded-secret" => (8.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "secret-lifecycle/constant-time" => (5.9, "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "insecure-tls/weak-protocol" => (7.1, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "pqc/classical-algorithm" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "ffi-crypto/openssl-weak-symbol" => (7.3, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"),
-        "import-blocklist/banned-crate" => (6.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "crypto-catalog/primitive" => (6.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/static-secret" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/secret-forgotten" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/secret-to-growable-buffer" => (5.7, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/secret-raw-pointer" => (5.9, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/manual-zeroize-raw-ptr" => (5.9, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/secret-clear-fallacy" => (5.5, "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/secret-leaked" => (5.9, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "memory-hygiene/unsafe-secret-boundary" => (6.2, "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "primitive-misuse/aes-ecb" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "primitive-misuse/rsa-pkcs1v15" => (7.4, "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N"),
-        "primitive-misuse/md5-hmac" => (7.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N"),
-        "primitive-misuse/static-nonce" => (7.7, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "primitive-misuse/deterministic-ecdsa" => (8.1, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "primitive-misuse/weak-kdf-params" => (7.0, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "supply-chain/vulnerable-crypto-crate" => (8.0, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        "supply-chain/deprecated-crypto-crate" => (6.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "supply-chain/unmaintained-crypto-dependency" => (6.8, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "supply-chain/sbom-metadata" => (5.0, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N"),
-        "artifact-security/unsigned-release" => (7.0, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N"),
-        _ => (5.5, "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N"),
+        "weak-hash/md5" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "weak-hash/sha1" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "weak-cipher/des" => (
+            7.4,
+            "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "weak-cipher/rc4" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "weak-rsa/key-size" => (
+            7.4,
+            "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "weak-curve/unsafe-curve" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "rng-misuse/thread-rng" => (
+            6.8,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "rng-misuse/missing-cryptorng-bound" => (
+            6.5,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "rng-misuse/predictable-nonce" => (
+            7.7,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "rng-misuse/nonce-reuse" => (
+            8.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/insecure-debug" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/insecure-clone" => (
+            5.5,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/insecure-display" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/missing-zeroize" => (
+            5.5,
+            "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/insecure-copy" => (
+            5.5,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/insecure-serialize" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/taint-exposure" => (
+            6.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/hardcoded-secret" => (
+            8.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "secret-lifecycle/constant-time" => (
+            5.9,
+            "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "insecure-tls/weak-protocol" => (
+            7.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "pqc/classical-algorithm" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "ffi-crypto/openssl-weak-symbol" => (
+            7.3,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "import-blocklist/banned-crate" => (
+            6.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "crypto-catalog/primitive" => (
+            6.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/static-secret" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/secret-forgotten" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/secret-to-growable-buffer" => (
+            5.7,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/secret-raw-pointer" => (
+            5.9,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/manual-zeroize-raw-ptr" => (
+            5.9,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/secret-clear-fallacy" => (
+            5.5,
+            "CVSS:4.0/AV:L/AC:H/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/secret-leaked" => (
+            5.9,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "memory-hygiene/unsafe-secret-boundary" => (
+            6.2,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/aes-ecb" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/rsa-pkcs1v15" => (
+            7.4,
+            "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/md5-hmac" => (
+            7.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/static-nonce" => (
+            7.7,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/deterministic-ecdsa" => (
+            8.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "primitive-misuse/weak-kdf-params" => (
+            7.0,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "supply-chain/vulnerable-crypto-crate" => (
+            8.0,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "supply-chain/deprecated-crypto-crate" => (
+            6.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "supply-chain/unmaintained-crypto-dependency" => (
+            6.8,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "supply-chain/sbom-metadata" => (
+            5.0,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "artifact-security/unsigned-release" => (
+            7.0,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        _ => (
+            5.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
+        ),
     }
 }
 
 pub fn blue_team_for(rule_id: &str) -> &'static str {
     match rule_id {
-        "weak-hash/md5" => "Alert on any build or runtime invocation of MD5; treat resulting artifacts as untrusted until re-signed with SHA-256 or better.",
-        "weak-hash/sha1" => "Log SHA-1 usage in build pipelines and require a migration ticket before release.",
-        "weak-cipher/des" | "weak-cipher/rc4" => "Detect DES/RC4 imports in dependency trees and block at the repository gate.",
-        "weak-rsa/key-size" => "Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.",
-        "weak-curve/unsafe-curve" => "Inventory elliptic-curve usage and reject curves not on the approved list.",
-        "rng-misuse/thread-rng" | "rng-misuse/missing-cryptorng-bound" | "rng-misuse/predictable-nonce" | "rng-misuse/nonce-reuse" => "Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values.",
-        "secret-lifecycle/insecure-debug" | "secret-lifecycle/insecure-display" | "secret-lifecycle/insecure-serialize" | "secret-lifecycle/taint-exposure" => "Ship logs to a SIEM and alert when secret patterns are emitted by application code.",
-        "secret-lifecycle/insecure-clone" | "secret-lifecycle/insecure-copy" | "secret-lifecycle/missing-zeroize" => "Use memory-dump scanning in staging to verify secrets are cleared after use.",
-        "secret-lifecycle/hardcoded-secret" => "Run secret-scanning on every commit and rotate any credential found in source.",
-        "secret-lifecycle/constant-time" => "Profile sensitive comparison routines with constant-time checkers during CI.",
-        "insecure-tls/weak-protocol" => "Capture TLS handshakes and alert on protocol versions below TLS 1.3.",
-        "pqc/classical-algorithm" => "Track PQC migration status per service and report quantum-vulnerable assets.",
-        "ffi-crypto/openssl-weak-symbol" => "Audit linked OpenSSL symbols in release binaries against an approved symbol list.",
-        "import-blocklist/banned-crate" => "Enforce the crate blocklist in dependency review and SBOM gates.",
-        "crypto-catalog/primitive" => "Compare declared primitives against the organizational crypto catalog quarterly.",
-        "memory-hygiene/static-secret" | "memory-hygiene/secret-forgotten" | "memory-hygiene/secret-to-growable-buffer" | "memory-hygiene/secret-raw-pointer" | "memory-hygiene/manual-zeroize-raw-ptr" | "memory-hygiene/secret-clear-fallacy" | "memory-hygiene/secret-leaked" | "memory-hygiene/unsafe-secret-boundary" => "Use valgrind-like memory checks and core-dump analysis in release tests.",
-        "primitive-misuse/aes-ecb" | "primitive-misuse/rsa-pkcs1v15" | "primitive-misuse/md5-hmac" | "primitive-misuse/static-nonce" | "primitive-misuse/deterministic-ecdsa" | "primitive-misuse/weak-kdf-params" => "Add lint gates that reject these anti-patterns before merge.",
-        "supply-chain/vulnerable-crypto-crate" | "supply-chain/deprecated-crypto-crate" | "supply-chain/unmaintained-crypto-dependency" => "Subscribe to RustSec and OSV feeds; fail builds on new advisories.",
-        "supply-chain/sbom-metadata" => "Require CycloneDX/SPDX SBOM generation for every release artifact.",
-        "artifact-security/unsigned-release" => "Verify signatures before deployment and alert on unsigned releases.",
-        _ => "Add a detection rule for this anti-pattern and review occurrences in the next security sprint.",
+        "weak-hash/md5" => {
+            "Alert on any build or runtime invocation of MD5; treat resulting artifacts as untrusted until re-signed with SHA-256 or better."
+        }
+        "weak-hash/sha1" => {
+            "Log SHA-1 usage in build pipelines and require a migration ticket before release."
+        }
+        "weak-cipher/des" | "weak-cipher/rc4" => {
+            "Detect DES/RC4 imports in dependency trees and block at the repository gate."
+        }
+        "weak-rsa/key-size" => {
+            "Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail."
+        }
+        "weak-curve/unsafe-curve" => {
+            "Inventory elliptic-curve usage and reject curves not on the approved list."
+        }
+        "rng-misuse/thread-rng"
+        | "rng-misuse/missing-cryptorng-bound"
+        | "rng-misuse/predictable-nonce"
+        | "rng-misuse/nonce-reuse" => {
+            "Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values."
+        }
+        "secret-lifecycle/insecure-debug"
+        | "secret-lifecycle/insecure-display"
+        | "secret-lifecycle/insecure-serialize"
+        | "secret-lifecycle/taint-exposure" => {
+            "Ship logs to a SIEM and alert when secret patterns are emitted by application code."
+        }
+        "secret-lifecycle/insecure-clone"
+        | "secret-lifecycle/insecure-copy"
+        | "secret-lifecycle/missing-zeroize" => {
+            "Use memory-dump scanning in staging to verify secrets are cleared after use."
+        }
+        "secret-lifecycle/hardcoded-secret" => {
+            "Run secret-scanning on every commit and rotate any credential found in source."
+        }
+        "secret-lifecycle/constant-time" => {
+            "Profile sensitive comparison routines with constant-time checkers during CI."
+        }
+        "insecure-tls/weak-protocol" => {
+            "Capture TLS handshakes and alert on protocol versions below TLS 1.3."
+        }
+        "pqc/classical-algorithm" => {
+            "Track PQC migration status per service and report quantum-vulnerable assets."
+        }
+        "ffi-crypto/openssl-weak-symbol" => {
+            "Audit linked OpenSSL symbols in release binaries against an approved symbol list."
+        }
+        "import-blocklist/banned-crate" => {
+            "Enforce the crate blocklist in dependency review and SBOM gates."
+        }
+        "crypto-catalog/primitive" => {
+            "Compare declared primitives against the organizational crypto catalog quarterly."
+        }
+        "memory-hygiene/static-secret"
+        | "memory-hygiene/secret-forgotten"
+        | "memory-hygiene/secret-to-growable-buffer"
+        | "memory-hygiene/secret-raw-pointer"
+        | "memory-hygiene/manual-zeroize-raw-ptr"
+        | "memory-hygiene/secret-clear-fallacy"
+        | "memory-hygiene/secret-leaked"
+        | "memory-hygiene/unsafe-secret-boundary" => {
+            "Use valgrind-like memory checks and core-dump analysis in release tests."
+        }
+        "primitive-misuse/aes-ecb"
+        | "primitive-misuse/rsa-pkcs1v15"
+        | "primitive-misuse/md5-hmac"
+        | "primitive-misuse/static-nonce"
+        | "primitive-misuse/deterministic-ecdsa"
+        | "primitive-misuse/weak-kdf-params" => {
+            "Add lint gates that reject these anti-patterns before merge."
+        }
+        "supply-chain/vulnerable-crypto-crate"
+        | "supply-chain/deprecated-crypto-crate"
+        | "supply-chain/unmaintained-crypto-dependency" => {
+            "Subscribe to RustSec and OSV feeds; fail builds on new advisories."
+        }
+        "supply-chain/sbom-metadata" => {
+            "Require CycloneDX/SPDX SBOM generation for every release artifact."
+        }
+        "artifact-security/unsigned-release" => {
+            "Verify signatures before deployment and alert on unsigned releases."
+        }
+        _ => {
+            "Add a detection rule for this anti-pattern and review occurrences in the next security sprint."
+        }
     }
 }
 
 pub fn sdlc_for(rule_id: &str) -> &'static str {
     match rule_id {
-        "weak-hash/md5" | "weak-hash/sha1" => "Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.",
-        "weak-cipher/des" | "weak-cipher/rc4" => "Choose AES-256-GCM or ChaCha20-Poly1305 at the design stage and remove legacy ciphers.",
-        "weak-rsa/key-size" => "Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.",
-        "weak-curve/unsafe-curve" => "Maintain an approved-curve list and review it during threat modeling.",
-        "rng-misuse/thread-rng" | "rng-misuse/missing-cryptorng-bound" | "rng-misuse/predictable-nonce" | "rng-misuse/nonce-reuse" => "Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source.",
-        "secret-lifecycle/insecure-debug" | "secret-lifecycle/insecure-display" | "secret-lifecycle/insecure-serialize" => "Implement custom safe Debug/Display traits and forbid serialization of secret types.",
-        "secret-lifecycle/insecure-clone" | "secret-lifecycle/insecure-copy" => "Wrap secrets in zeroizing types that deny Clone/Copy by default.",
-        "secret-lifecycle/missing-zeroize" => "Adopt the zeroize crate and add drop/zeroize tests for every secret type.",
-        "secret-lifecycle/hardcoded-secret" => "Store secrets in a vault or environment; scan history and rotate exposed values.",
-        "secret-lifecycle/constant-time" => "Use constant-time comparison crates and review timing-critical code.",
-        "secret-lifecycle/taint-exposure" => "Build a taint-aware API that prevents secrets from reaching public sinks.",
-        "insecure-tls/weak-protocol" => "Disable TLS 1.0/1.1 and configure modern cipher suites in client and server code.",
-        "pqc/classical-algorithm" => "Add a PQC migration roadmap and pilot ML-KEM and ML-DSA replacements.",
-        "ffi-crypto/openssl-weak-symbol" => "Maintain an FFI allowlist and review native crypto bindings in code review.",
-        "import-blocklist/banned-crate" => "Publish and enforce a banned-crate policy in cargo-deny or a custom gate.",
-        "crypto-catalog/primitive" => "Maintain a crypto catalog; require architecture review for deviations.",
-        "memory-hygiene/static-secret" | "memory-hygiene/secret-forgotten" | "memory-hygiene/secret-to-growable-buffer" | "memory-hygiene/secret-raw-pointer" | "memory-hygiene/manual-zeroize-raw-ptr" | "memory-hygiene/secret-clear-fallacy" | "memory-hygiene/secret-leaked" | "memory-hygiene/unsafe-secret-boundary" => "Model secrets as explicit resources with guaranteed zeroization and unsafe-code review.",
-        "primitive-misuse/aes-ecb" => "Use authenticated encryption with a unique IV for every encryption operation.",
-        "primitive-misuse/rsa-pkcs1v15" => "Adopt RSA-OAEP for encryption and RSA-PSS for signatures.",
+        "weak-hash/md5" | "weak-hash/sha1" => {
+            "Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports."
+        }
+        "weak-cipher/des" | "weak-cipher/rc4" => {
+            "Choose AES-256-GCM or ChaCha20-Poly1305 at the design stage and remove legacy ciphers."
+        }
+        "weak-rsa/key-size" => {
+            "Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests."
+        }
+        "weak-curve/unsafe-curve" => {
+            "Maintain an approved-curve list and review it during threat modeling."
+        }
+        "rng-misuse/thread-rng"
+        | "rng-misuse/missing-cryptorng-bound"
+        | "rng-misuse/predictable-nonce"
+        | "rng-misuse/nonce-reuse" => {
+            "Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source."
+        }
+        "secret-lifecycle/insecure-debug"
+        | "secret-lifecycle/insecure-display"
+        | "secret-lifecycle/insecure-serialize" => {
+            "Implement custom safe Debug/Display traits and forbid serialization of secret types."
+        }
+        "secret-lifecycle/insecure-clone" | "secret-lifecycle/insecure-copy" => {
+            "Wrap secrets in zeroizing types that deny Clone/Copy by default."
+        }
+        "secret-lifecycle/missing-zeroize" => {
+            "Adopt the zeroize crate and add drop/zeroize tests for every secret type."
+        }
+        "secret-lifecycle/hardcoded-secret" => {
+            "Store secrets in a vault or environment; scan history and rotate exposed values."
+        }
+        "secret-lifecycle/constant-time" => {
+            "Use constant-time comparison crates and review timing-critical code."
+        }
+        "secret-lifecycle/taint-exposure" => {
+            "Build a taint-aware API that prevents secrets from reaching public sinks."
+        }
+        "insecure-tls/weak-protocol" => {
+            "Disable TLS 1.0/1.1 and configure modern cipher suites in client and server code."
+        }
+        "pqc/classical-algorithm" => {
+            "Add a PQC migration roadmap and pilot ML-KEM and ML-DSA replacements."
+        }
+        "ffi-crypto/openssl-weak-symbol" => {
+            "Maintain an FFI allowlist and review native crypto bindings in code review."
+        }
+        "import-blocklist/banned-crate" => {
+            "Publish and enforce a banned-crate policy in cargo-deny or a custom gate."
+        }
+        "crypto-catalog/primitive" => {
+            "Maintain a crypto catalog; require architecture review for deviations."
+        }
+        "memory-hygiene/static-secret"
+        | "memory-hygiene/secret-forgotten"
+        | "memory-hygiene/secret-to-growable-buffer"
+        | "memory-hygiene/secret-raw-pointer"
+        | "memory-hygiene/manual-zeroize-raw-ptr"
+        | "memory-hygiene/secret-clear-fallacy"
+        | "memory-hygiene/secret-leaked"
+        | "memory-hygiene/unsafe-secret-boundary" => {
+            "Model secrets as explicit resources with guaranteed zeroization and unsafe-code review."
+        }
+        "primitive-misuse/aes-ecb" => {
+            "Use authenticated encryption with a unique IV for every encryption operation."
+        }
+        "primitive-misuse/rsa-pkcs1v15" => {
+            "Adopt RSA-OAEP for encryption and RSA-PSS for signatures."
+        }
         "primitive-misuse/md5-hmac" => "Replace HMAC-MD5 with HMAC-SHA-256.",
-        "primitive-misuse/static-nonce" => "Generate nonces randomly or from a monotonic counter; never hardcode them.",
-        "primitive-misuse/deterministic-ecdsa" => "Use RFC 6979 deterministic nonce generation or a high-quality random source.",
-        "primitive-misuse/weak-kdf-params" => "Set Argon2id, scrypt, or PBKDF2 with at least 600k iterations.",
-        "supply-chain/vulnerable-crypto-crate" | "supply-chain/deprecated-crypto-crate" | "supply-chain/unmaintained-crypto-dependency" => "Run cargo-deny, RustSec, and OSV checks in CI; pin and audit dependencies.",
-        "supply-chain/sbom-metadata" => "Generate SBOMs in CI and store them with each release artifact.",
-        "artifact-security/unsigned-release" => "Sign release artifacts with Sigstore or an organizational key and verify in deployment pipelines.",
+        "primitive-misuse/static-nonce" => {
+            "Generate nonces randomly or from a monotonic counter; never hardcode them."
+        }
+        "primitive-misuse/deterministic-ecdsa" => {
+            "Use RFC 6979 deterministic nonce generation or a high-quality random source."
+        }
+        "primitive-misuse/weak-kdf-params" => {
+            "Set Argon2id, scrypt, or PBKDF2 with at least 600k iterations."
+        }
+        "supply-chain/vulnerable-crypto-crate"
+        | "supply-chain/deprecated-crypto-crate"
+        | "supply-chain/unmaintained-crypto-dependency" => {
+            "Run cargo-deny, RustSec, and OSV checks in CI; pin and audit dependencies."
+        }
+        "supply-chain/sbom-metadata" => {
+            "Generate SBOMs in CI and store them with each release artifact."
+        }
+        "artifact-security/unsigned-release" => {
+            "Sign release artifacts with Sigstore or an organizational key and verify in deployment pipelines."
+        }
         _ => "Document the approved alternative and add a regression test for this anti-pattern.",
     }
 }

@@ -95,10 +95,7 @@ fn sigma_rule(finding: &Finding) -> String {
         finding.location.path.display(),
         finding.location.line
     ));
-    yaml.push_str(&format!(
-        "references:\n    - '{}'\n",
-        finding.cvss_vector
-    ));
+    yaml.push_str(&format!("references:\n    - '{}'\n", finding.cvss_vector));
 
     yaml
 }

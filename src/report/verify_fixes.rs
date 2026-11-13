@@ -29,11 +29,7 @@ pub fn verify(outcome: &ScanOutcome, baseline_path: &Path) -> anyhow::Result<Ver
     }
 
     let mut new = Vec::new();
-    let baseline_set: HashSet<String> = fixed
-        .iter()
-        .chain(remaining.iter())
-        .cloned()
-        .collect();
+    let baseline_set: HashSet<String> = fixed.iter().chain(remaining.iter()).cloned().collect();
     for finding in &outcome.findings {
         if !baseline_set.contains(&finding.fingerprint) {
             new.push(finding.fingerprint.clone());

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://raw.githubusercontent.com/paweljakubas/cargo-cryptolint/main/schemas/cargo-cryptolint-report-0.12.0.json",
+  "$id": "https://raw.githubusercontent.com/paweljakubas/cargo-cryptolint/main/schemas/cargo-cryptolint-report-0.13.0.json",
   "title": "cargo-cryptolint JSON Report",
   "description": "Stable JSON output schema for cargo-cryptolint.",
   "type": "object",
@@ -13,7 +13,7 @@
     },
     "schema_version": {
       "type": "string",
-      "const": "0.12.0",
+      "const": "0.13.0",
       "description": "Version of this report schema."
     },
     "metadata": {
@@ -30,7 +30,7 @@
         },
         "schema_version": {
           "type": "string",
-          "const": "0.12.0"
+          "const": "0.13.0"
         },
         "rules": {
           "type": "array",
@@ -196,6 +196,33 @@
           "items": {
             "type": "string"
           }
+        },
+        "exploit_scenario": {
+          "type": "string",
+          "description": "Concrete scenario describing how an attacker could exploit this weakness."
+        },
+        "mitre_techniques": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "MITRE ATT&CK technique identifiers associated with this finding."
+        },
+        "cvss_score": {
+          "type": "number",
+          "description": "CVSS v4.0 base score for this finding."
+        },
+        "cvss_vector": {
+          "type": "string",
+          "description": "CVSS v4.0 base vector for this finding."
+        },
+        "blue_team_recommendation": {
+          "type": "string",
+          "description": "Detection or monitoring recommendation for blue teams."
+        },
+        "sdlc_recommendation": {
+          "type": "string",
+          "description": "Software development lifecycle recommendation to prevent recurrence."
         }
       }
     },

@@ -38,10 +38,7 @@ pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
 
     let mut output = String::new();
     output.push_str("# Codebase Security Maturity Scorecard\n\n");
-    output.push_str(&format!(
-        "**Overall maturity:** {}\n\n",
-        overall.label()
-    ));
+    output.push_str(&format!("**Overall maturity:** {}\n\n", overall.label()));
     output.push_str("| Criterion | Rating | Evidence | Recommendation |\n");
     output.push_str("|-----------|--------|----------|----------------|\n");
 
@@ -87,9 +84,15 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
     // Documentation.
     let has_readme = project_path.join("README.md").is_file();
     let docs_dir = project_path.join("docs");
-    let has_docs = docs_dir.is_dir() && fs::read_dir(&docs_dir).map(|mut d| d.next().is_some()).unwrap_or(false);
+    let has_docs = docs_dir.is_dir()
+        && fs::read_dir(&docs_dir)
+            .map(|mut d| d.next().is_some())
+            .unwrap_or(false);
     let (doc_rating, doc_evidence) = match (has_readme, has_docs) {
-        (true, true) => (Rating::Strong, vec!["README.md".to_string(), "docs/".to_string()]),
+        (true, true) => (
+            Rating::Strong,
+            vec!["README.md".to_string(), "docs/".to_string()],
+        ),
         (true, false) => (Rating::Satisfactory, vec!["README.md".to_string()]),
         (false, true) => (Rating::Moderate, vec!["docs/".to_string()]),
         (false, false) => (Rating::Missing, Vec::new()),
@@ -107,8 +110,14 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
     let test_count = count_pattern_in_rs_files(project_path, "#[test]");
     let has_ci = has_ci_config(project_path);
     let (test_rating, test_evidence) = match (has_tests, test_count, has_ci) {
-        (true, n, true) if n >= 10 => (Rating::Strong, vec![format!("tests/ ({n} tests)"), "CI config".to_string()]),
-        (true, n, true) => (Rating::Satisfactory, vec![format!("tests/ ({n} tests)"), "CI config".to_string()]),
+        (true, n, true) if n >= 10 => (
+            Rating::Strong,
+            vec![format!("tests/ ({n} tests)"), "CI config".to_string()],
+        ),
+        (true, n, true) => (
+            Rating::Satisfactory,
+            vec![format!("tests/ ({n} tests)"), "CI config".to_string()],
+        ),
         (true, n, false) if n >= 5 => (Rating::Moderate, vec![format!("tests/ ({n} tests)")]),
         (true, _, false) => (Rating::Weak, vec!["tests/ present but no CI".to_string()]),
         (false, 0, true) => (Rating::Weak, vec!["CI config but no tests/".to_string()]),
@@ -127,8 +136,16 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
         || project_path.join(".gitlab/CODEOWNERS").is_file();
     criteria.push(Criterion {
         name: "Access controls",
-        rating: if codeowners { Rating::Satisfactory } else { Rating::Missing },
-        evidence: if codeowners { vec!["CODEOWNERS".to_string()] } else { Vec::new() },
+        rating: if codeowners {
+            Rating::Satisfactory
+        } else {
+            Rating::Missing
+        },
+        evidence: if codeowners {
+            vec!["CODEOWNERS".to_string()]
+        } else {
+            Vec::new()
+        },
         recommendation: "Add a CODEOWNERS file to enforce review of crypto-sensitive code.",
     });
 
@@ -136,7 +153,10 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
     let has_lock = project_path.join("Cargo.lock").is_file();
     let cargo_deny = project_path.join("deny.toml").is_file();
     let (supply_rating, supply_evidence) = match (has_lock, cargo_deny) {
-        (true, true) => (Rating::Strong, vec!["Cargo.lock".to_string(), "deny.toml".to_string()]),
+        (true, true) => (
+            Rating::Strong,
+            vec!["Cargo.lock".to_string(), "deny.toml".to_string()],
+        ),
         (true, false) => (Rating::Moderate, vec!["Cargo.lock".to_string()]),
         (false, true) => (Rating::Weak, vec!["deny.toml".to_string()]),
         (false, false) => (Rating::Missing, Vec::new()),
@@ -152,11 +172,29 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
     let result_count = count_pattern_in_rs_files(project_path, "Result<");
     let panic_count = count_pattern_in_rs_files(project_path, ".unwrap()");
     let (err_rating, err_evidence) = if result_count > 0 && panic_count == 0 {
-        (Rating::Strong, vec![format!("Result< usage: {result_count}"), "no unwrap() calls".to_string()])
+        (
+            Rating::Strong,
+            vec![
+                format!("Result< usage: {result_count}"),
+                "no unwrap() calls".to_string(),
+            ],
+        )
     } else if result_count > 0 && panic_count <= 5 {
-        (Rating::Satisfactory, vec![format!("Result< usage: {result_count}"), format!("unwrap() calls: {panic_count}")])
+        (
+            Rating::Satisfactory,
+            vec![
+                format!("Result< usage: {result_count}"),
+                format!("unwrap() calls: {panic_count}"),
+            ],
+        )
     } else if result_count > 0 {
-        (Rating::Moderate, vec![format!("Result< usage: {result_count}"), format!("unwrap() calls: {panic_count}")])
+        (
+            Rating::Moderate,
+            vec![
+                format!("Result< usage: {result_count}"),
+                format!("unwrap() calls: {panic_count}"),
+            ],
+        )
     } else if panic_count > 0 {
         (Rating::Weak, vec![format!("unwrap() calls: {panic_count}")])
     } else {
@@ -182,8 +220,17 @@ fn evaluate(outcome: &ScanOutcome, project_path: &Path) -> Vec<Criterion> {
     let has_crypto_gate = ci_runs_cryptolint(project_path);
     let has_findings = !outcome.findings.is_empty();
     let (gate_rating, gate_evidence) = match (has_crypto_gate, has_findings) {
-        (true, true) => (Rating::Satisfactory, vec!["CI runs cargo-cryptolint".to_string()]),
-        (true, false) => (Rating::Strong, vec!["CI runs cargo-cryptolint".to_string(), "no active findings".to_string()]),
+        (true, true) => (
+            Rating::Satisfactory,
+            vec!["CI runs cargo-cryptolint".to_string()],
+        ),
+        (true, false) => (
+            Rating::Strong,
+            vec![
+                "CI runs cargo-cryptolint".to_string(),
+                "no active findings".to_string(),
+            ],
+        ),
         (false, true) => (Rating::Weak, Vec::new()),
         (false, false) => (Rating::Missing, Vec::new()),
     };

@@ -61,11 +61,7 @@ pub fn write(
         serde_json::to_string_pretty(&run_metadata(cli)).unwrap_or_default(),
     )?;
     write_file(dir, "summary.md", summary_md(outcome, config, catalog, cli))?;
-    write_file(
-        dir,
-        "ir-summary.md",
-        ir_summary_md(outcome, cli),
-    )?;
+    write_file(dir, "ir-summary.md", ir_summary_md(outcome, cli))?;
     write_file(
         dir,
         "maturity-scorecard.md",
@@ -236,8 +232,14 @@ fn ir_summary_md(outcome: &ScanOutcome, cli: &Cli) -> String {
 
     let meta = run_metadata(cli);
     output.push_str("## Audit metadata\n\n");
-    output.push_str(&format!("- **tool**: `{}` v{}\n", meta.tool_name, meta.tool_version));
-    output.push_str(&format!("- **schema version**: `{}`\n", meta.schema_version));
+    output.push_str(&format!(
+        "- **tool**: `{}` v{}\n",
+        meta.tool_name, meta.tool_version
+    ));
+    output.push_str(&format!(
+        "- **schema version**: `{}`\n",
+        meta.schema_version
+    ));
     output.push_str(&format!("- **generated**: {}\n", meta.generated_at));
     output.push_str(&format!("- **scanned path**: `{}`\n", meta.scanned_path));
     if let Some(commit) = &meta.git_commit {

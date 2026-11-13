@@ -2,7 +2,31 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.12.0] – Unreleased
+## [0.13.0] – Unreleased
+
+### Added
+
+- **Adversarial assurance & audit operations**:
+  - Adversary metadata on every finding: exploit scenario, MITRE ATT&CK
+    techniques, CVSS v4.0 score/vector, blue-team recommendation, and SDLC
+    recommendation.
+  - `--format sigma` exports Sigma rules for SIEM detection derived from
+    findings.
+  - `--format blue-team` renders a Markdown report grouping findings by MITRE
+    technique with detection recommendations and tuning notes.
+  - `--format maturity` renders a codebase security maturity scorecard.
+  - `--verify-fixes <BASELINE>` compares active fingerprints to a baseline and
+    reports fixed/remaining/new findings.
+  - Audit packages now include `ir-summary.md` (incident-response snapshot) and
+    `maturity-scorecard.md`.
+  - `--generate-fuzz-harnesses <DIR>` writes `cargo-fuzz` and `proptest` stubs
+    for functions named `encrypt*`, `decrypt*`, `sign*`, `verify*`, and `parse*`.
+  - `--format migration` produces a prioritized crypto-agility migration plan.
+  - `--format attestation` produces a one-page Markdown attestation summary.
+- **Tutorial expansion**: Part 6 “Adversarial assurance & audit operations”
+  (chapters 28–36) with hands-on demonstrations for every new feature.
+
+## [0.12.0]
 
 ### Added
 
