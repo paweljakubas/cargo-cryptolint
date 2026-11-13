@@ -18,41 +18,27 @@ not just how they are used.
 
 #### Bad code
 
-Open `examples/tutorial/src/step02_secret_lifecycle.rs`:
+Open `examples/tutorial/ch05-secret-lifecycle/src/lib.rs`:
 
 ```rust
 // CR010: Debug can leak the key into logs.
-#[derive(Debug)]
-pub struct SecretKey { bytes: [u8; 32] }
-
 // CR011: Clone creates implicit duplicates.
-#[derive(Clone)]
-pub struct PrivateKey { bytes: [u8; 32] }
-
 // CR012: Display turns the key into a string.
-#[derive(Display)]
-pub struct UserPassword { hash: [u8; 32] }
-
 // CR038: Copy duplicates secret bytes on every assignment.
-#[derive(Copy)]
-pub struct SeedPhrase { words: [u8; 32] }
-
 // CR039: Serialize can write the key to JSON, config files, or logs.
-#[derive(Serialize)]
-pub struct ApiKeySecret { key: [u8; 32] }
-
 // CR013: No Zeroize or ZeroizeOnDrop means bytes may linger in memory.
-pub struct Mnemonic { words: [u8; 32] }
+#[derive(Debug, Clone, Copy, Display, Serialize)]
+pub struct SecretKey { bytes: [u8; 32] }
 ```
 
 #### Scan it
 
 ```console
-cargo-cryptolint --manifest-path examples/tutorial/Cargo.toml --no-fail \
+cargo-cryptolint --manifest-path examples/tutorial/ch05-secret-lifecycle/Cargo.toml --no-fail \
     | grep "secret-lifecycle/"
 ```
 
-You will see one or more findings for every struct above.
+You will see one finding for each risky derive and one for the missing zeroize.
 
 #### Fixed code
 
