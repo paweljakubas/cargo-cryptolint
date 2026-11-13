@@ -35,6 +35,17 @@ fn writes_audit_package() {
     assert!(dir.join("inventory.csv").is_file());
     assert!(dir.join("rule-coverage.json").is_file());
     assert!(dir.join("catalog.md").is_file());
+    assert!(dir.join("ir-summary.md").is_file());
+    assert!(dir.join("maturity-scorecard.md").is_file());
+
+    let ir = std::fs::read_to_string(dir.join("ir-summary.md")).unwrap();
+    assert!(ir.contains("# Incident Response Cryptographic Snapshot"));
+    assert!(ir.contains("## Weak spots"));
+    assert!(ir.contains("## Key-material file locations"));
+    assert!(ir.contains("## Supply-chain snapshot"));
+
+    let maturity = std::fs::read_to_string(dir.join("maturity-scorecard.md")).unwrap();
+    assert!(maturity.contains("# Codebase Security Maturity Scorecard"));
 
     let metadata = std::fs::read_to_string(dir.join("metadata.json")).unwrap();
     assert!(metadata.contains("cargo-cryptolint"));

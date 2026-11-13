@@ -21,6 +21,8 @@ use crate::rules;
 /// - `findings.json` / `findings.md` — active findings in JSON and Markdown.
 /// - `inventory.json` / `inventory.csv` — cryptographic primitive inventory.
 /// - `summary.md` — human-readable audit summary with counts, authority, policy.
+/// - `ir-summary.md` — incident-response snapshot with weak spots and key-material locations.
+/// - `maturity-scorecard.md` — codebase security maturity scorecard.
 /// - `rule-coverage.json` — which rules ran, their configured severity, and metadata.
 /// - `catalog.md` — the configured recommendation catalog.
 /// - `metadata.json` — reproducibility metadata for the audit run.
@@ -59,6 +61,16 @@ pub fn write(
         serde_json::to_string_pretty(&run_metadata(cli)).unwrap_or_default(),
     )?;
     write_file(dir, "summary.md", summary_md(outcome, config, catalog, cli))?;
+    write_file(
+        dir,
+        "ir-summary.md",
+        ir_summary_md(outcome, cli),
+    )?;
+    write_file(
+        dir,
+        "maturity-scorecard.md",
+        crate::report::maturity::render(outcome, project_path(cli)),
+    )?;
 
     Ok(format!("Wrote audit package to {}", dir.display()))
 }
@@ -216,6 +228,142 @@ fn project_path(cli: &Cli) -> &Path {
         .as_deref()
         .and_then(Path::parent)
         .unwrap_or(&cli.path)
+}
+
+fn ir_summary_md(outcome: &ScanOutcome, cli: &Cli) -> String {
+    let mut output = String::new();
+    output.push_str("# Incident Response Cryptographic Snapshot\n\n");
+
+    let meta = run_metadata(cli);
+    output.push_str("## Audit metadata\n\n");
+    output.push_str(&format!("- **tool**: `{}` v{}\n", meta.tool_name, meta.tool_version));
+    output.push_str(&format!("- **schema version**: `{}`\n", meta.schema_version));
+    output.push_str(&format!("- **generated**: {}\n", meta.generated_at));
+    output.push_str(&format!("- **scanned path**: `{}`\n", meta.scanned_path));
+    if let Some(commit) = &meta.git_commit {
+        output.push_str(&format!("- **git commit**: `{}`\n", commit));
+    }
+
+    output.push_str("\n## Crypto inventory summary\n\n");
+    let inv = inventory_summary(&outcome.inventory);
+    output.push_str(&format!("- **total primitives**: {}\n", inv.total));
+    output.push_str("- **by family**:\n");
+    for (family, count) in &inv.by_family {
+        output.push_str(&format!("  - {family}: {count}\n"));
+    }
+    output.push_str("- **by approval**:\n");
+    for (approval, count) in &inv.by_approval {
+        output.push_str(&format!("  - {approval}: {count}\n"));
+    }
+    output.push_str(&format!("- **PQC readiness score**: {}%\n", inv.pqc_score));
+
+    output.push_str("\n## Weak spots\n\n");
+    let counts = counts(outcome);
+    output.push_str(&format!(
+        "- **active findings**: {} ({} deny, {} warn, {} info)\n",
+        counts.total, counts.deny, counts.warn, counts.info
+    ));
+    if !outcome.findings.is_empty() {
+        output.push_str("\n| Rule | Severity | Location |\n|---|---|---|\n");
+        for finding in &outcome.findings {
+            output.push_str(&format!(
+                "| `{}` | {} | `{}:{}` |\n",
+                finding.rule_id,
+                finding.severity,
+                finding.location.path.display(),
+                finding.location.line
+            ));
+        }
+    }
+
+    output.push_str("\n## Key-material file locations\n\n");
+    let key_files = key_material_locations(outcome, cli);
+    if key_files.is_empty() {
+        output.push_str("No secret-handling files identified.\n");
+    } else {
+        for path in &key_files {
+            output.push_str(&format!("- `{}`\n", path.display()));
+        }
+    }
+
+    output.push_str("\n## Supply-chain snapshot\n\n");
+    let deps = dependencies(project_path(cli));
+    output.push_str(&format!("- **Cargo.lock packages**: {}\n", deps.len()));
+    if !deps.is_empty() {
+        output.push_str("\n| Name | Version |\n|---|---|\n");
+        for dep in deps {
+            output.push_str(&format!("| {} | {} |\n", dep.name, dep.version));
+        }
+    }
+
+    output.push_str("\n## Response checklist\n\n");
+    output.push_str("- [ ] Confirm all `deny` findings are true positives.\n");
+    output.push_str("- [ ] Rotate any exposed keys or credentials.\n");
+    output.push_str("- [ ] Patch or replace vulnerable/deprecated crypto dependencies.\n");
+    output.push_str("- [ ] Review key-material files for unauthorized access.\n");
+    output.push_str("- [ ] Attach this package to the incident ticket.\n");
+
+    output
+}
+
+fn key_material_locations(outcome: &ScanOutcome, cli: &Cli) -> Vec<std::path::PathBuf> {
+    let mut locations: Vec<std::path::PathBuf> = outcome
+        .findings
+        .iter()
+        .filter(|f| {
+            f.rule_id.contains("secret")
+                || f.rule_id.contains("hardcoded")
+                || f.rule_id.contains("key")
+        })
+        .map(|f| f.location.path.clone())
+        .collect();
+
+    // Also scan for files whose names suggest key material.
+    let root = project_path(cli);
+    if let Ok(files) = walk_key_files(root) {
+        for path in files {
+            let stem = path
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or("")
+                .to_lowercase();
+            if stem.contains("key")
+                || stem.contains("secret")
+                || stem.contains("private")
+                || stem.contains("passwd")
+                || stem.contains("password")
+                || stem.contains("credential")
+            {
+                locations.push(path);
+            }
+        }
+    }
+
+    locations.sort();
+    locations.dedup();
+    locations
+}
+
+fn walk_key_files(root: &Path) -> Result<Vec<std::path::PathBuf>, std::io::Error> {
+    let mut files = Vec::new();
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        for entry in std::fs::read_dir(&dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                // Skip common dependency and build directories.
+                let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
+                if name == "target" || name == ".git" {
+                    continue;
+                }
+                stack.push(path);
+            } else {
+                files.push(path);
+            }
+        }
+    }
+    Ok(files)
 }
 
 struct Counts {

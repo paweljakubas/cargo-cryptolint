@@ -261,3 +261,54 @@ Fixes need evidence. Store a fingerprint baseline at the start of a remediation
 sprint and verify against it before the sprint is declared complete.
 
 ---
+
+### Chapter 33: IR summary and maturity card in audit package
+
+#### Rationale
+
+When a security incident occurs, responders need a fast snapshot of the
+project's cryptographic posture: what primitives are used, where key material
+lives, which findings are active, and what the supply chain looks like. The
+audit package now includes an incident-response summary and a maturity scorecard
+alongside the existing findings and inventory.
+
+#### Demonstration
+
+Generate an audit package for the Chapter 33 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch33-ir-summary/Cargo.toml \
+  --no-fail --audit-package /tmp/ch33-audit
+```
+
+Inspect the IR snapshot:
+
+```console
+cat /tmp/ch33-audit/ir-summary.md
+```
+
+The file contains:
+
+- **Audit metadata** — tool version, schema, timestamp, git commit.
+- **Crypto inventory summary** — primitives by family, approval status, PQC score.
+- **Weak spots** — active findings with rule, severity, and location.
+- **Key-material file locations** — paths to files that handle secrets or keys.
+- **Supply-chain snapshot** — every package from `Cargo.lock`.
+- **Response checklist** — triage steps for incident handlers.
+
+Also inspect the maturity scorecard:
+
+```console
+cat /tmp/ch33-audit/maturity-scorecard.md
+```
+
+It reuses the same maturity renderer used by `--format maturity`.
+
+#### Key takeaway
+
+Ship an audit package that is useful during an incident, not just during a
+compliance review. IR and maturity artifacts turn the package into a
+ready-to-use response document.
+
+---
