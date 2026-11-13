@@ -9,5 +9,6 @@ pub mod junit;
 pub mod markdown;
 pub mod package_diff;
 pub mod sarif;
+pub mod sigma;
 
 pub const SCHEMA_VERSION: &str = "0.12.0";

@@ -57,3 +57,54 @@ Context turns a lint finding into a defensive signal. Every finding should
 carry both adversary impact and actionable remediation guidance.
 
 ---
+
+### Chapter 29: Sigma rule export
+
+#### Rationale
+
+Findings tell the development team what is wrong. Sigma rules tell the SOC what
+to detect. Exporting findings as Sigma rules closes the loop between code-level
+linting and operational monitoring.
+
+#### Demonstration
+
+Run the Sigma export against the Chapter 29 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch29-sigma-export/Cargo.toml \
+  --format sigma --no-fail
+```
+
+The output is a YAML document with one Sigma rule per finding:
+
+```yaml
+---
+title: cargo-cryptolint: MD5 is cryptographically broken
+id: 2d4c9b4e-...
+status: experimental
+logsource:
+    product: linux
+    category: process_creation
+detection:
+    selection:
+        - 'Md5'
+        - 'CR001'
+        - 'lib'
+    condition: selection
+tags:
+    - attack.t1550
+    - attack.t1565
+level: high
+```
+
+The rule title, detection keywords, MITRE tags, and level are derived from the
+finding metadata. The `id` is a deterministic UUID generated from the finding
+fingerprint, so the same code always produces the same rule identifier.
+
+#### Key takeaway
+
+Turn static findings into live detection rules. Feed the Sigma output into your
+SIEM so the weaknesses found in code are also monitored in runtime logs.
+
+---

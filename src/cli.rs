@@ -213,4 +213,6 @@ pub enum OutputFormat {
     Markdown,
     /// Compliance matrix mapping findings to standards.
     Compliance,
+    /// Sigma rules for SIEM detection derived from findings.
+    Sigma,
 }

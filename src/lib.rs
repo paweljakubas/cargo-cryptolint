@@ -260,6 +260,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Compliance => {
                 print!("{}", report::compliance::render(&outcome));
             }
+            OutputFormat::Sigma => {
+                print!("{}", report::sigma::render(&outcome));
+            }
         }
     }
 
