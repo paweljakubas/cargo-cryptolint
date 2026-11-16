@@ -252,10 +252,7 @@ fn constant_time_stub(targets: &std::collections::BTreeSet<fuzz_harness::Target>
     output.push_str("}\n\n");
 
     for target in targets {
-        output.push_str(&format!(
-            "#[test]\nfn {}_constant_time() {{\n",
-            target.name
-        ));
+        output.push_str(&format!("#[test]\nfn {}_constant_time() {{\n", target.name));
         output.push_str("    let iterations = 1000;\n");
         output.push_str("    let mut total = std::time::Duration::ZERO;\n");
         output.push_str("    for _ in 0..iterations {\n");

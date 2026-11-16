@@ -8,7 +8,13 @@ const FIXTURE: &str = "examples/tutorial/ch47-risk-narrative/Cargo.toml";
 #[test]
 fn attestation_includes_risk_narrative() {
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--format", "attestation", "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "attestation",
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(contains("Purple-team risk narrative"))

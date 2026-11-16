@@ -8,7 +8,10 @@ use crate::finding::Finding;
 /// rule to a downstream rule or synthetic objective.
 const EDGES: &[(&str, &str)] = &[
     ("rng-misuse/thread-rng", "rng-misuse/predictable-nonce"),
-    ("rng-misuse/predictable-nonce", "primitive-misuse/deterministic-ecdsa"),
+    (
+        "rng-misuse/predictable-nonce",
+        "primitive-misuse/deterministic-ecdsa",
+    ),
     (
         "primitive-misuse/deterministic-ecdsa",
         "objective:signature-forgery",
@@ -19,7 +22,10 @@ const EDGES: &[(&str, &str)] = &[
     ("weak-curve/unsafe-curve", "objective:credential-recovery"),
     ("primitive-misuse/static-nonce", "rng-misuse/nonce-reuse"),
     ("rng-misuse/nonce-reuse", "objective:plaintext-recovery"),
-    ("secret-lifecycle/hardcoded-secret", "objective:lateral-movement"),
+    (
+        "secret-lifecycle/hardcoded-secret",
+        "objective:lateral-movement",
+    ),
     ("insecure-tls/weak-protocol", "objective:network-downgrade"),
     (
         "supply-chain/vulnerable-crypto-crate",
@@ -32,7 +38,7 @@ pub fn attack_path_count(findings: &[crate::finding::Finding]) -> usize {
     let mut count = 0;
     for (src_rule, _dst) in EDGES {
         for finding in findings {
-            if &finding.rule_id == *src_rule {
+            if finding.rule_id == *src_rule {
                 count += 1;
             }
         }
@@ -61,7 +67,7 @@ fn follow_chain(
     }
 
     for (src_rule, dst) in EDGES {
-        if &current.rule_id != *src_rule {
+        if current.rule_id != *src_rule {
             continue;
         }
         if let Some(next) = findings
@@ -96,7 +102,7 @@ pub fn render(outcome: &ScanOutcome, format: GraphFormat) -> String {
     // Build edges based on the hardcoded chain map.
     for (src_rule, dst) in EDGES {
         for src in &outcome.findings {
-            if &src.rule_id != *src_rule {
+            if src.rule_id != *src_rule {
                 continue;
             }
             let src_id = node_id(src);
@@ -147,20 +153,20 @@ struct Graph {
 impl Graph {
     fn add_finding_node(&mut self, finding: &Finding) {
         let id = node_id(finding);
-        self.finding_nodes.entry(id.clone()).or_insert_with(|| FindingNode {
-            id,
-            label: format!(
-                "{} ({})",
-                finding.rule_id,
-                &finding.fingerprint[..finding.fingerprint.len().min(12)]
-            ),
-        });
+        self.finding_nodes
+            .entry(id.clone())
+            .or_insert_with(|| FindingNode {
+                id,
+                label: format!(
+                    "{} ({})",
+                    finding.rule_id,
+                    &finding.fingerprint[..finding.fingerprint.len().min(12)]
+                ),
+            });
     }
 
     fn add_synthetic_node(&mut self, node: SyntheticNode) {
-        self.synthetic_nodes
-            .entry(node.id.clone())
-            .or_insert(node);
+        self.synthetic_nodes.entry(node.id.clone()).or_insert(node);
     }
 
     fn add_edge(&mut self, from: &str, to: &str) {

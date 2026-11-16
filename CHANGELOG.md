@@ -2,7 +2,36 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.13.0] – Unreleased
+## [0.14.0] – Unreleased
+
+### Added
+
+- **Purple-team cryptography**:
+  - Threat-actor profiles (`--threat-actor`, `--threat-actor-config`) with
+    built-in `ransomware`, `apt`, `insider`, and `supply-chain` profiles and
+    custom TOML overrides.
+  - `--format attack-tree` and `--tree-format {mermaid|dot}` generate AND/OR
+    attack trees grouped by ATT&CK tactic.
+  - `--format attack-graph` and `--graph-format {mermaid|dot}` model multi-step
+    attack chains across findings.
+  - D3FEND countermeasure mapping (`d3fend_techniques`) and
+    `--format d3fend` matrix.
+  - Red-team procedures on every finding and `--format emulation-plan` YAML
+    export in CTID/Atomic style.
+  - `--format detection-rules` emits a Linux detection-rule pack with Sigma,
+    Suricata, YARA, OSQuery, auditd, and eBPF templates.
+  - `--format purple-team` generates per-finding purple-team playbooks.
+  - KEV and EPSS threat-intel enrichment (`--threat-intel-cache`,
+    `--refresh-threat-intel`) with offline fallback catalog.
+  - `--generate-adversarial-harnesses` and `--run-adversarial-tests` write and
+    optionally run fuzz, proptest, fault-injection, constant-time, and
+    randomness harnesses.
+  - `--format purple-metrics` emits continuous purple-team metrics JSON.
+  - Executive purple-team risk narrative in `--format attestation` and audit
+    package `summary.md`.
+  - Part 7 of the tutorial: “Purple-Team Cryptography” (Chapters 37–47).
+
+## [0.13.0]
 
 ### Added
 

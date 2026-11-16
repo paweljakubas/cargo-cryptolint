@@ -1,3 +1,5 @@
+#![allow(clippy::field_reassign_with_default)]
+
 pub mod adversarial_harness;
 pub mod ai;
 pub mod baseline;
@@ -180,13 +182,27 @@ pub fn run(cli: Cli) -> Result<u8> {
     let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref(), &catalog)?;
 
     if let Some(profile) = cli.threat_actor.as_deref() {
-        if let Err(error) = threat_actor::apply_profile(&mut outcome.findings, profile, cli.threat_actor_config.as_deref()) {
+        if let Err(error) = threat_actor::apply_profile(
+            &mut outcome.findings,
+            profile,
+            cli.threat_actor_config.as_deref(),
+        ) {
             if !cli.quiet {
                 eprintln!("warning: cannot apply threat-actor profile: {error:#}");
             }
         } else {
-            threat_actor::apply_profile(&mut outcome.allowed, profile, cli.threat_actor_config.as_deref()).ok();
-            threat_actor::apply_profile(&mut outcome.suppressed, profile, cli.threat_actor_config.as_deref()).ok();
+            threat_actor::apply_profile(
+                &mut outcome.allowed,
+                profile,
+                cli.threat_actor_config.as_deref(),
+            )
+            .ok();
+            threat_actor::apply_profile(
+                &mut outcome.suppressed,
+                profile,
+                cli.threat_actor_config.as_deref(),
+            )
+            .ok();
         }
     }
 
@@ -376,7 +392,10 @@ pub fn run(cli: Cli) -> Result<u8> {
                 print!("{}", report::attack_tree::render(&outcome, cli.tree_format));
             }
             OutputFormat::AttackGraph => {
-                print!("{}", report::attack_graph::render(&outcome, cli.graph_format));
+                print!(
+                    "{}",
+                    report::attack_graph::render(&outcome, cli.graph_format)
+                );
             }
             OutputFormat::D3fend => {
                 print!("{}", report::d3fend::render(&outcome));

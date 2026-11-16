@@ -8,7 +8,13 @@ const FIXTURE: &str = "examples/tutorial/ch43-purple-team-playbooks/Cargo.toml";
 #[test]
 fn purple_team_playbook_output() {
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--format", "purple-team", "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "purple-team",
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(contains("# Purple-Team Cryptography Playbook"))

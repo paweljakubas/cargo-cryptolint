@@ -7,7 +7,8 @@ use serde::Deserialize;
 
 use crate::finding::Finding;
 
-const KEV_URL: &str = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
+const KEV_URL: &str =
+    "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 const EPSS_BASE: &str = "https://api.first.org/data/v1/epss";
 const CACHE_STALE_SECONDS: u64 = 24 * 60 * 60;
 
@@ -34,12 +35,7 @@ struct KevEntry {
 ///
 /// This function never fails the scan. Network errors fall back to the embedded
 /// catalog, and missing cache files are created on the next refresh.
-pub fn enrich(
-    findings: &mut [Finding],
-    cache_path: Option<&Path>,
-    refresh: bool,
-    quiet: bool,
-) {
+pub fn enrich(findings: &mut [Finding], cache_path: Option<&Path>, refresh: bool, quiet: bool) {
     if findings.is_empty() {
         return;
     }
@@ -58,7 +54,10 @@ pub fn enrich(
             .collect();
         if !matches.is_empty() {
             finding.kev_cves = matches.iter().map(|e| e.cve_id.clone()).collect();
-            finding.epss_score = matches.iter().filter_map(|e| e.epss).max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            finding.epss_score = matches
+                .iter()
+                .filter_map(|e| e.epss)
+                .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
             for entry in &matches {
                 cve_set.insert(entry.cve_id.clone());
             }
@@ -83,7 +82,9 @@ pub fn enrich(
 }
 
 fn load_catalog(cache_path: Option<&Path>, refresh: bool, _quiet: bool) -> KevCatalog {
-    let cache = cache_path.map(PathBuf::from).unwrap_or_else(default_cache_path);
+    let cache = cache_path
+        .map(PathBuf::from)
+        .unwrap_or_else(default_cache_path);
 
     if !refresh && cache.exists() {
         if let Ok(metadata) = cache.metadata() {
@@ -154,7 +155,9 @@ fn fetch_epss_scores(cves: &HashSet<String>) -> Result<HashMap<String, f64>> {
         epss: String,
     }
 
-    let text = response.into_string().context("cannot read EPSS response")?;
+    let text = response
+        .into_string()
+        .context("cannot read EPSS response")?;
     let body: EpssResponse = serde_json::from_str(&text).context("cannot parse EPSS response")?;
     let mut map = HashMap::new();
     for entry in body.data {
@@ -178,24 +181,20 @@ fn default_cache_path() -> PathBuf {
 
 fn finding_keywords(finding: &Finding) -> HashSet<String> {
     let mut keywords = HashSet::new();
-    if finding.rule_id.starts_with("supply-chain") {
-        // Extract crate name from messages such as "Vulnerable crypto dependency: rsa 0.9.0 (...)".
-        if let Some(rest) = finding.message.split(':').nth(1) {
-            if let Some(word) = rest.split_whitespace().next() {
-                keywords.insert(word.to_lowercase());
-            }
-        }
+    // KEV entries describe products/vendors, so matching is only meaningful for
+    // supply-chain and artifact-security findings where the affected crate or
+    // product name is known.
+    if !(finding.rule_id.starts_with("supply-chain")
+        || finding.rule_id.starts_with("artifact-security"))
+    {
+        return keywords;
     }
-    for token in finding.rule_id.split(|c: char| c == '/' || c == '-') {
-        let token = token.to_lowercase();
-        if !token.is_empty() {
-            keywords.insert(token);
-        }
-    }
-    for token in finding.message.split(|c: char| !c.is_alphanumeric()) {
-        let token = token.to_lowercase();
-        if !token.is_empty() {
-            keywords.insert(token);
+
+    // Extract crate/product name from messages such as
+    // "Vulnerable crypto dependency: rsa 0.9.0 (...)".
+    if let Some(rest) = finding.message.split(':').nth(1) {
+        if let Some(word) = rest.split_whitespace().next() {
+            keywords.insert(word.to_lowercase());
         }
     }
     keywords
@@ -204,7 +203,9 @@ fn finding_keywords(finding: &Finding) -> HashSet<String> {
 fn entry_matches(entry: &KevEntry, keywords: &HashSet<String>) -> bool {
     let vendor = entry.vendor_project.to_lowercase();
     let product = entry.product.to_lowercase();
-    keywords.iter().any(|kw| vendor.contains(kw) || product.contains(kw) || kw == &vendor || kw == &product)
+    keywords
+        .iter()
+        .any(|kw| vendor.contains(kw) || product.contains(kw) || kw == &vendor || kw == &product)
 }
 
 #[cfg(test)]

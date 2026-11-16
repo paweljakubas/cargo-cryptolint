@@ -8,7 +8,13 @@ const FIXTURE: &str = "examples/tutorial/ch39-attack-graphs/Cargo.toml";
 #[test]
 fn attack_graph_mermaid_output() {
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--format", "attack-graph", "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "attack-graph",
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(contains("graph TD"))

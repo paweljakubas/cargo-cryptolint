@@ -22,10 +22,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
     output.push_str("  ttps:\n");
     for (index, finding) in outcome.findings.iter().enumerate() {
         output.push_str(&format!("    - id: TTP-{index:03}\n"));
-        output.push_str(&format!(
-            "      rule: {}\n",
-            yaml_string(&finding.rule_id)
-        ));
+        output.push_str(&format!("      rule: {}\n", yaml_string(&finding.rule_id)));
         output.push_str(&format!(
             "      short_id: {}\n",
             yaml_string(&finding.short_id)

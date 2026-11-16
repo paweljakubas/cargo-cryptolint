@@ -25,12 +25,18 @@ pub fn render(outcome: &ScanOutcome) -> String {
             "The longest observed chain is: **{}**. ",
             chain.join(" -> ")
         ));
-        output.push_str("This sequence shows how a code-level weakness can enable a broader compromise.\n");
+        output.push_str(
+            "This sequence shows how a code-level weakness can enable a broader compromise.\n",
+        );
     } else {
         let top = outcome
             .findings
             .iter()
-            .max_by(|a, b| a.cvss_score.partial_cmp(&b.cvss_score).unwrap_or(std::cmp::Ordering::Equal))
+            .max_by(|a, b| {
+                a.cvss_score
+                    .partial_cmp(&b.cvss_score)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
             .map(|f| f.rule_id.clone())
             .unwrap_or_else(|| "unknown".to_string());
         output.push_str(&format!(
@@ -59,8 +65,11 @@ pub fn render(outcome: &ScanOutcome) -> String {
     }
 
     output.push_str(&format!(
-        "\n**Coverage summary:** {} mapped techniques, {} with detection rules ({:.1}%). "
-    , metrics.mapped_techniques, metrics.techniques_with_detection_rules, metrics.detection_coverage_percent));
+        "\n**Coverage summary:** {} mapped techniques, {} with detection rules ({:.1}%). ",
+        metrics.mapped_techniques,
+        metrics.techniques_with_detection_rules,
+        metrics.detection_coverage_percent
+    ));
     output.push_str(&format!(
         "**Known exploited CVEs observed:** {}.\n",
         metrics.kev_count

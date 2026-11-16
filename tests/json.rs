@@ -14,8 +14,8 @@ fn json_output_contains_expected_fields() {
 
     let stdout = String::from_utf8(output.stdout).expect("stdout should be utf-8");
 
-    assert!(stdout.contains("\"version\": \"0.13.0\""));
-    assert!(stdout.contains("\"schema_version\": \"0.13.0\""));
+    assert!(stdout.contains("\"version\": \"0.14.0\""));
+    assert!(stdout.contains("\"schema_version\": \"0.14.0\""));
     assert!(stdout.contains("\"metadata\""));
     assert!(stdout.contains("\"name\": \"cargo-cryptolint\""));
     assert!(stdout.contains("\"findings\""));

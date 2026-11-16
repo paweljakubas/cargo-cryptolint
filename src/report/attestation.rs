@@ -76,7 +76,7 @@ pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
         output.push_str("**Pass**: no deny or warn findings.\n");
     }
 
-    output.push_str("\n");
+    output.push('\n');
     output.push_str(&crate::report::risk_narrative::render(outcome));
 
     output.push_str("\n## Authorized sign-off\n\n");

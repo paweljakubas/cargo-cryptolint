@@ -701,7 +701,9 @@ pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
         "artifact-security/unsigned-release" => {
             "Replace the unsigned release artifact with a malicious build and rely on the lack of verification to get it deployed."
         }
-        _ => "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.",
+        _ => {
+            "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path."
+        }
     }
 }
 

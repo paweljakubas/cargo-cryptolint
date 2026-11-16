@@ -207,7 +207,7 @@ fn summary_md(outcome: &ScanOutcome, config: &Config, catalog: &Catalog, cli: &C
     output.push_str("\n## Supply Chain\n\n");
     output.push_str(&format!("- **Cargo.lock packages**: {}\n", deps.len()));
 
-    output.push_str("\n");
+    output.push('\n');
     output.push_str(&crate::report::risk_narrative::render(outcome));
 
     output.push_str("\n## Package Contents\n\n");

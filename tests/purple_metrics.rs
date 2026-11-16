@@ -34,7 +34,13 @@ fn purple_metrics_output() {
 #[test]
 fn purple_metrics_human_header() {
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--format", "purple-metrics", "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "purple-metrics",
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(contains("attack_paths"));

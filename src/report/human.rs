@@ -142,16 +142,11 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
     }
 
     if !finding.kev_cves.is_empty() {
-        output.push_str(&format!(
-            "     = kev: {}\n",
-            finding.kev_cves.join(", ")
-        ));
+        output.push_str(&format!("     = kev: {}\n", finding.kev_cves.join(", ")));
     }
 
     if let Some(epss) = finding.epss_score {
-        output.push_str(&format!(
-            "     = epss: {epss:.4}\n"
-        ));
+        output.push_str(&format!("     = epss: {epss:.4}\n"));
     }
 
     if !finding.cvss_vector.is_empty() {

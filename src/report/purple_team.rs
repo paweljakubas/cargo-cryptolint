@@ -11,14 +11,12 @@ pub fn render(outcome: &ScanOutcome) -> String {
     }
 
     output.push_str("This playbook pairs every offensive finding with a defensive detection ");
-    output.push_str("and a validation step so red and blue teams can exercise the same control.\n\n");
+    output
+        .push_str("and a validation step so red and blue teams can exercise the same control.\n\n");
 
     for (index, finding) in outcome.findings.iter().enumerate() {
         output.push_str(&format!("## Play {}: `{}`\n\n", index + 1, finding.rule_id));
-        output.push_str(&format!(
-            "- **Severity:** {}\n",
-            finding.severity
-        ));
+        output.push_str(&format!("- **Severity:** {}\n", finding.severity));
         output.push_str(&format!(
             "- **Location:** `{}:{}:{}`\n",
             finding.location.path.display(),
@@ -41,10 +39,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
         output.push_str(&format!("{}\n\n", finding.red_team_procedure));
 
         output.push_str("### Blue step\n\n");
-        output.push_str(&format!(
-            "{}\n",
-            blue_step(finding)
-        ));
+        output.push_str(&format!("{}\n", blue_step(finding)));
 
         output.push_str("### Expected telemetry\n\n");
         output.push_str(&expected_telemetry(finding));
@@ -73,7 +68,10 @@ fn expected_telemetry(finding: &Finding) -> String {
     let mut sources = Vec::new();
     for technique in &finding.mitre_techniques {
         for source in log_sources_for(technique) {
-            sources.push(format!("- {}: watch for `{}` activity", source, finding.rule_id));
+            sources.push(format!(
+                "- {}: watch for `{}` activity",
+                source, finding.rule_id
+            ));
         }
     }
     if sources.is_empty() {

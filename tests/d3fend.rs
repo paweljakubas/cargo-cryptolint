@@ -8,7 +8,13 @@ const FIXTURE: &str = "examples/tutorial/ch40-d3fend/Cargo.toml";
 #[test]
 fn d3fend_matrix_output() {
     cryptolint()
-        .args(["--manifest-path", FIXTURE, "--format", "d3fend", "--no-fail"])
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--format",
+            "d3fend",
+            "--no-fail",
+        ])
         .assert()
         .success()
         .stdout(contains("# D3FEND Countermeasure Matrix"))
