@@ -267,4 +267,6 @@ pub enum OutputFormat {
     Attestation,
     /// Attack tree in Mermaid or DOT.
     AttackTree,
+    /// Attack graph in Mermaid or DOT.
+    AttackGraph,
 }

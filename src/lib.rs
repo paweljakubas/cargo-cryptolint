@@ -335,6 +335,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::AttackTree => {
                 print!("{}", report::attack_tree::render(&outcome, cli.tree_format));
             }
+            OutputFormat::AttackGraph => {
+                print!("{}", report::attack_graph::render(&outcome, cli.graph_format));
+            }
         }
     }
 

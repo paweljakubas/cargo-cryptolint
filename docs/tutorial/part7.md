@@ -97,3 +97,40 @@ Communicate risk visually. Attack trees help red-teamers and architects see
 which findings enable which high-level objective.
 
 ---
+
+### Chapter 39: Attack-graph chaining
+
+#### Rationale
+
+Real attacks are rarely one hop. Weak randomness can lead to a predictable
+nonce, which can lead to a deterministic ECDSA signature, which can lead to
+signature forgery. An attack graph makes these multi-step chains explicit.
+
+#### Demonstration
+
+Generate an attack graph from the Chapter 39 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch39-attack-graphs/Cargo.toml \
+  --format attack-graph --no-fail
+```
+
+Because the crate uses MD5, the graph contains a chain from `weak-hash/md5` to
+the synthetic objective `Objective: signature forgery`:
+
+```mermaid
+graph TD
+    blake3_abc123["weak-hash/md5 (blake3:abc123...)"]
+    objective_signature_forgery((Objective: signature forgery))
+    blake3_abc123 --> objective_signature_forgery
+```
+
+Switch to DOT with `--graph-format dot`.
+
+#### Key takeaway
+
+Look beyond individual findings. Chains show how a low-severity weakness can
+enable a high-impact outcome.
+
+---
