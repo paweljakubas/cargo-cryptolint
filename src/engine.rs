@@ -317,6 +317,9 @@ fn scan_file(
                     .map(|s| s.to_string())
                     .collect();
             }
+            if finding.red_team_procedure.is_empty() {
+                finding.red_team_procedure = rule.red_team_procedure().to_string();
+            }
             if finding.cvss_vector.is_empty() {
                 let (score, vector) = rule.cvss();
                 finding.cvss_score = score;

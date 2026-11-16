@@ -134,6 +134,13 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         ));
     }
 
+    if !finding.red_team_procedure.is_empty() {
+        output.push_str(&format!(
+            "     = red-team procedure: {}\n",
+            finding.red_team_procedure
+        ));
+    }
+
     if !finding.cvss_vector.is_empty() {
         output.push_str(&format!(
             "     = cvss: {} {}\n",

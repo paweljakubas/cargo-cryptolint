@@ -341,6 +341,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::D3fend => {
                 print!("{}", report::d3fend::render(&outcome));
             }
+            OutputFormat::EmulationPlan => {
+                print!("{}", report::emulation_plan::render(&outcome));
+            }
         }
     }
 

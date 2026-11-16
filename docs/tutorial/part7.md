@@ -170,3 +170,53 @@ Pair every offensive technique with a defensive control. D3FEND gives blue-team
 readers a ready-to-use mapping.
 
 ---
+
+### Chapter 41: Red-team procedures and emulation plans
+
+#### Rationale
+
+Security teams run adversary emulation exercises to validate controls. A finding
+that includes a concrete red-team procedure can be dropped straight into an
+emulation plan with MITRE TTPs and expected artifacts.
+
+#### Demonstration
+
+Run the emulation plan export against the Chapter 41 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch41-emulation-plans/Cargo.toml \
+  --format emulation-plan --no-fail
+```
+
+The output is a YAML document:
+
+```yaml
+adversary_emulation_plan:
+  objective: |
+    Demonstrate and validate exploitation paths for the cryptographic
+    weaknesses identified by cargo-cryptolint.
+  finding_count: 1
+  ttps:
+    - id: TTP-000
+      rule: weak-hash/md5
+      mitre_techniques:
+        - T1550
+        - T1565
+      procedure: |
+        Craft an MD5 collision with a tool such as hashclash, produce two
+        documents with the same digest, and replace the legitimate signed
+        document with the malicious one.
+      expected_artifacts:
+        - process creation logs containing the target binary
+        - CI/build logs showing use of the weak primitive
+```
+
+The human report also prints `= red-team procedure:` for each finding.
+
+#### Key takeaway
+
+Turn static findings into executable red-team procedures. Emulation plans make
+it easy to validate whether your detections actually fire.
+
+---

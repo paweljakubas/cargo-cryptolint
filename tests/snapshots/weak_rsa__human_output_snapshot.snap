@@ -15,6 +15,7 @@ error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
      = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
      = mitre: T1552.004, T1550
      = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Factor the short RSA modulus with a GPU or cloud factorization job, derive the private key, and decrypt traffic or forge signatures.
      = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
      = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
@@ -35,6 +36,7 @@ error[weak-rsa/key-size]: RSA key size 512 bits is below 2048
      = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
      = mitre: T1552.004, T1550
      = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Factor the short RSA modulus with a GPU or cloud factorization job, derive the private key, and decrypt traffic or forge signatures.
      = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
      = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
@@ -55,6 +57,7 @@ error[weak-rsa/key-size]: RSA key size 1024 bits is below 2048
      = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
      = mitre: T1552.004, T1550
      = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Factor the short RSA modulus with a GPU or cloud factorization job, derive the private key, and decrypt traffic or forge signatures.
      = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
      = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.
@@ -75,6 +78,7 @@ warning[weak-rsa/key-size]: RSA key size cannot be statically verified; ensure i
      = exploit scenario: A resourced attacker can factor a short RSA modulus and decrypt traffic or forge signatures.
      = mitre: T1552.004, T1550
      = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Factor the short RSA modulus with a GPU or cloud factorization job, derive the private key, and decrypt traffic or forge signatures.
      = cvss: 7.4 CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Scan binaries and configs for RSA key lengths below 2048 bits; rotate keys that fail.
      = sdlc: Mandate RSA 2048+ or Ed25519 in the crypto standards document and enforce in unit tests.

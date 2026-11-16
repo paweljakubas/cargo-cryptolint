@@ -6,6 +6,7 @@ pub mod blue_team;
 pub mod compliance;
 pub mod csv;
 pub mod d3fend;
+pub mod emulation_plan;
 pub mod github;
 pub mod human;
 pub mod inventory;

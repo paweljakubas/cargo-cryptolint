@@ -15,6 +15,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Generate a SHA-1 chosen-prefix collision and present the colliding file as the original to bypass integrity checks.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
@@ -35,6 +36,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Generate a SHA-1 chosen-prefix collision and present the colliding file as the original to bypass integrity checks.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
@@ -55,6 +57,7 @@ error[weak-hash/sha1]: SHA-1 is cryptographically broken
      = exploit scenario: A capable adversary can generate a SHA-1 collision, allowing forged signatures or malicious file replacements.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Generate a SHA-1 chosen-prefix collision and present the colliding file as the original to bypass integrity checks.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Log SHA-1 usage in build pipelines and require a migration ticket before release.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.

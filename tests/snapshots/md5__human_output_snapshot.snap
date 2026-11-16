@@ -15,6 +15,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = exploit scenario: An attacker who intercepts the digest can craft a collision to impersonate a signed message or tamper with integrity checks.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Craft an MD5 collision with a tool such as hashclash, produce two documents with the same digest, and replace the legitimate signed document with the malicious one.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Alert on any build or runtime invocation of MD5; treat resulting artifacts as untrusted until re-signed with SHA-256 or better.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
@@ -35,6 +36,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = exploit scenario: An attacker who intercepts the digest can craft a collision to impersonate a signed message or tamper with integrity checks.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Craft an MD5 collision with a tool such as hashclash, produce two documents with the same digest, and replace the legitimate signed document with the malicious one.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Alert on any build or runtime invocation of MD5; treat resulting artifacts as untrusted until re-signed with SHA-256 or better.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.
@@ -55,6 +57,7 @@ error[weak-hash/md5]: MD5 is cryptographically broken
      = exploit scenario: An attacker who intercepts the digest can craft a collision to impersonate a signed message or tamper with integrity checks.
      = mitre: T1550, T1565
      = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Craft an MD5 collision with a tool such as hashclash, produce two documents with the same digest, and replace the legitimate signed document with the malicious one.
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N
      = blue-team: Alert on any build or runtime invocation of MD5; treat resulting artifacts as untrusted until re-signed with SHA-256 or better.
      = sdlc: Replace with SHA-256 or SHA-3 during design review; add a CI rule that denies new MD5/SHA1 imports.

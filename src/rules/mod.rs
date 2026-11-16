@@ -602,6 +602,109 @@ pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
     }
 }
 
+pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
+    match rule_id {
+        "weak-hash/md5" => {
+            "Craft an MD5 collision with a tool such as hashclash, produce two documents with the same digest, and replace the legitimate signed document with the malicious one."
+        }
+        "weak-hash/sha1" => {
+            "Generate a SHA-1 chosen-prefix collision and present the colliding file as the original to bypass integrity checks."
+        }
+        "weak-cipher/des" | "weak-cipher/rc4" => {
+            "Capture ciphertext encrypted with the weak cipher and decrypt it using brute-force or statistical bias attacks, then re-encrypt chosen plaintext under the recovered key."
+        }
+        "weak-rsa/key-size" => {
+            "Factor the short RSA modulus with a GPU or cloud factorization job, derive the private key, and decrypt traffic or forge signatures."
+        }
+        "weak-curve/unsafe-curve" => {
+            "Solve the discrete-log problem on the weak curve and recover the private key to impersonate the legitimate signer."
+        }
+        "rng-misuse/thread-rng" | "rng-misuse/missing-cryptorng-bound" => {
+            "Predict or influence the non-fork-safe RNG output in a shared runtime, then derive keys or nonces that the application will use."
+        }
+        "rng-misuse/predictable-nonce" => {
+            "Infer the nonce generation pattern from a few observed messages and recover the encryption key through nonce reuse cryptanalysis."
+        }
+        "rng-misuse/nonce-reuse" => {
+            "Force or wait for nonce reuse in AES-GCM/ChaCha20-Poly1305, xor known plaintext with ciphertext to recover other messages, and forge tags."
+        }
+        "secret-lifecycle/insecure-debug"
+        | "secret-lifecycle/insecure-display"
+        | "secret-lifecycle/insecure-serialize"
+        | "secret-lifecycle/taint-exposure" => {
+            "Trigger the diagnostic or serialization path that prints the secret, then collect the leaked value from logs, error pages, or network captures."
+        }
+        "secret-lifecycle/insecure-clone"
+        | "secret-lifecycle/insecure-copy"
+        | "secret-lifecycle/missing-zeroize" => {
+            "Dump process memory after secret use and search for the key material that was never cleared from the heap or stack."
+        }
+        "secret-lifecycle/hardcoded-secret" => {
+            "Extract the embedded credential from source, compiled binaries, or containers and use it to authenticate as the service principal."
+        }
+        "secret-lifecycle/constant-time" => {
+            "Measure timing differences in secret-dependent comparisons across many inputs to recover the secret byte by byte."
+        }
+        "insecure-tls/weak-protocol" => {
+            "Position on the network path and downgrade the TLS handshake to a weak protocol, then decrypt or modify traffic in transit."
+        }
+        "pqc/classical-algorithm" => {
+            "Record today's classical signatures or key exchanges so they can be decrypted or forged once a cryptographically relevant quantum computer is available."
+        }
+        "ffi-crypto/openssl-weak-symbol" => {
+            "Link or replace the weak OpenSSL symbol at load time and exploit the known algorithm weakness against the application."
+        }
+        "import-blocklist/banned-crate" => {
+            "Introduce the banned crate into the dependency tree via a malicious or confused transitive dependency and exploit its known flaw."
+        }
+        "crypto-catalog/primitive" => {
+            "Target the unapproved primitive with an attack specific to that algorithm family while the organization assumes catalog compliance."
+        }
+        "memory-hygiene/static-secret" => {
+            "Read the secret from static storage in the binary or a core dump, where it remains indefinitely."
+        }
+        "memory-hygiene/secret-forgotten"
+        | "memory-hygiene/secret-to-growable-buffer"
+        | "memory-hygiene/secret-raw-pointer"
+        | "memory-hygiene/manual-zeroize-raw-ptr"
+        | "memory-hygiene/secret-clear-fallacy"
+        | "memory-hygiene/secret-leaked"
+        | "memory-hygiene/unsafe-secret-boundary" => {
+            "Trigger the code path that leaves secret bytes in unmanaged or shared memory, then read them via memory dump or unsafe access."
+        }
+        "primitive-misuse/aes-ecb" => {
+            "Build a codebook of ECB blocks from known plaintext and substitute blocks to manipulate encrypted content without knowing the key."
+        }
+        "primitive-misuse/rsa-pkcs1v15" => {
+            "Submit millions of crafted RSA-PKCS#1 v1.5 ciphertexts and observe padding-oracle responses to decrypt or forge signatures."
+        }
+        "primitive-misuse/md5-hmac" => {
+            "Compute an MD5 collision and use the colliding message to forge an HMAC-MD5 authentication tag."
+        }
+        "primitive-misuse/static-nonce" => {
+            "Collect many ciphertexts encrypted under the same nonce and perform XOR-based traffic analysis or forgery."
+        }
+        "primitive-misuse/deterministic-ecdsa" => {
+            "Recover the nonce from biased or repeated signatures and solve for the private signing key."
+        }
+        "primitive-misuse/weak-kdf-params" => {
+            "Brute-force the weak key-derivation parameters offline with GPUs after obtaining a password hash or backup."
+        }
+        "supply-chain/vulnerable-crypto-crate"
+        | "supply-chain/deprecated-crypto-crate"
+        | "supply-chain/unmaintained-crypto-dependency" => {
+            "Exploit the known vulnerability in the crypto dependency through the application's normal usage of that crate."
+        }
+        "supply-chain/sbom-metadata" => {
+            "Use the missing SBOM metadata to delay incident response while hiding the true dependency graph."
+        }
+        "artifact-security/unsigned-release" => {
+            "Replace the unsigned release artifact with a malicious build and rely on the lack of verification to get it deployed."
+        }
+        _ => "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.",
+    }
+}
+
 pub fn blue_team_for(rule_id: &str) -> &'static str {
     match rule_id {
         "weak-hash/md5" => {
@@ -830,6 +933,10 @@ pub trait Rule: Sync {
 
     fn blue_team(&self) -> &'static str {
         blue_team_for(self.id())
+    }
+
+    fn red_team_procedure(&self) -> &'static str {
+        red_team_procedure_for(self.id())
     }
 
     fn sdlc(&self) -> &'static str {

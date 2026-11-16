@@ -271,4 +271,6 @@ pub enum OutputFormat {
     AttackGraph,
     /// D3FEND countermeasure matrix.
     D3fend,
+    /// Red-team adversary emulation plan in YAML.
+    EmulationPlan,
 }
