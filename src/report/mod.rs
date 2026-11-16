@@ -1,3 +1,4 @@
+pub mod attack_tree;
 pub mod attestation;
 pub mod audit_package;
 pub mod blue_team;

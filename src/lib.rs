@@ -332,6 +332,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Attestation => {
                 print!("{}", report::attestation::render(&outcome, &project_path));
             }
+            OutputFormat::AttackTree => {
+                print!("{}", report::attack_tree::render(&outcome, cli.tree_format));
+            }
         }
     }
 

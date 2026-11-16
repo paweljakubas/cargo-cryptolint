@@ -208,6 +208,32 @@ pub struct Cli {
     /// AI fallback API key (overrides config).
     #[arg(long, value_name = "KEY")]
     pub ai_fallback_api_key: Option<String>,
+
+    /// Attack-tree output format.
+    #[arg(long, value_enum, default_value_t = TreeFormat::Mermaid)]
+    pub tree_format: TreeFormat,
+
+    /// Attack-graph output format.
+    #[arg(long, value_enum, default_value_t = GraphFormat::Mermaid)]
+    pub graph_format: GraphFormat,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+pub enum TreeFormat {
+    /// Mermaid `graph TD` syntax.
+    #[default]
+    Mermaid,
+    /// Graphviz DOT syntax.
+    Dot,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
+pub enum GraphFormat {
+    /// Mermaid `graph TD` syntax.
+    #[default]
+    Mermaid,
+    /// Graphviz DOT syntax.
+    Dot,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]
@@ -239,4 +265,6 @@ pub enum OutputFormat {
     Migration,
     /// Markdown one-page attestation summary.
     Attestation,
+    /// Attack tree in Mermaid or DOT.
+    AttackTree,
 }

@@ -59,3 +59,41 @@ Use threat-actor context to rank findings by the adversaries that matter most
 to your organization, not just by generic severity.
 
 ---
+
+### Chapter 38: Attack trees
+
+#### Rationale
+
+A flat list of findings makes it hard to see how weaknesses combine into a
+compromise. An attack tree shows the path from high-level objective through
+ATT&CK tactics down to individual code-level findings.
+
+#### Demonstration
+
+Generate a Mermaid attack tree from the Chapter 38 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch38-attack-trees/Cargo.toml \
+  --format attack-tree --no-fail
+```
+
+The output is a Mermaid `graph TD` diagram:
+
+```mermaid
+graph TD
+    root([Compromise system via cryptographic weakness])
+    OR_Impact[[OR: Impact]]
+    weak_hash_md5_blake3([weak-hash/md5 (blake3:...])
+    root --> OR_Impact
+    OR_Impact --> weak_hash_md5_blake3
+```
+
+Switch to Graphviz DOT syntax with `--tree-format dot`.
+
+#### Key takeaway
+
+Communicate risk visually. Attack trees help red-teamers and architects see
+which findings enable which high-level objective.
+
+---
