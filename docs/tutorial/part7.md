@@ -134,3 +134,39 @@ Look beyond individual findings. Chains show how a low-severity weakness can
 enable a high-impact outcome.
 
 ---
+
+### Chapter 40: D3FEND countermeasures
+
+#### Rationale
+
+Offensive findings need defensive counterparts. D3FEND maps each weakness to a
+concrete countermeasure such as message encryption, software updates, or manual
+hunting.
+
+#### Demonstration
+
+Render the D3FEND matrix for the Chapter 40 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch40-d3fend/Cargo.toml \
+  --format d3fend --no-fail
+```
+
+The output is a Markdown table:
+
+```markdown
+| Finding | Rule | MITRE ATT&CK | D3FEND |
+|---|---|---|---|
+| `src/lib.rs:4` | `weak-hash/md5` | T1550, T1565 | D3-SU, D3-MAN |
+```
+
+The human report also lists `= d3fend:` for each finding, and the JSON report
+includes `d3fend_techniques`.
+
+#### Key takeaway
+
+Pair every offensive technique with a defensive control. D3FEND gives blue-team
+readers a ready-to-use mapping.
+
+---

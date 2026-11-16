@@ -269,4 +269,6 @@ pub enum OutputFormat {
     AttackTree,
     /// Attack graph in Mermaid or DOT.
     AttackGraph,
+    /// D3FEND countermeasure matrix.
+    D3fend,
 }

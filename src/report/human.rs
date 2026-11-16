@@ -127,6 +127,13 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         ));
     }
 
+    if !finding.d3fend_techniques.is_empty() {
+        output.push_str(&format!(
+            "     = d3fend: {}\n",
+            finding.d3fend_techniques.join(", ")
+        ));
+    }
+
     if !finding.cvss_vector.is_empty() {
         output.push_str(&format!(
             "     = cvss: {} {}\n",

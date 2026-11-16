@@ -338,6 +338,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::AttackGraph => {
                 print!("{}", report::attack_graph::render(&outcome, cli.graph_format));
             }
+            OutputFormat::D3fend => {
+                print!("{}", report::d3fend::render(&outcome));
+            }
         }
     }
 

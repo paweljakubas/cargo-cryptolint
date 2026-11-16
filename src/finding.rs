@@ -89,6 +89,8 @@ pub struct Finding {
     pub threat_actor_profile: Option<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     pub threat_actor_score: f64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub d3fend_techniques: Vec<String>,
     pub location: Location,
     pub snippet: String,
     pub fingerprint: String,
@@ -148,6 +150,7 @@ impl Default for Finding {
             sdlc_recommendation: String::new(),
             threat_actor_profile: None,
             threat_actor_score: 0.0,
+            d3fend_techniques: Vec::new(),
             location: Location {
                 path: PathBuf::new(),
                 line: 0,

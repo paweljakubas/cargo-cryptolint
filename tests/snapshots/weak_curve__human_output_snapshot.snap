@@ -14,6 +14,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve SECP112R1 is considered weak or d
      = cwe: CWE-327
      = exploit scenario: An attacker can exploit known curve weaknesses to solve the discrete log and recover private keys.
      = mitre: T1552.004, T1550
+     = d3fend: D3-MENCR, D3-CP
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Inventory elliptic-curve usage and reject curves not on the approved list.
      = sdlc: Maintain an approved-curve list and review it during threat modeling.
@@ -33,6 +34,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve SECP160K1 is considered weak or d
      = cwe: CWE-327
      = exploit scenario: An attacker can exploit known curve weaknesses to solve the discrete log and recover private keys.
      = mitre: T1552.004, T1550
+     = d3fend: D3-MENCR, D3-CP
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Inventory elliptic-curve usage and reject curves not on the approved list.
      = sdlc: Maintain an approved-curve list and review it during threat modeling.
@@ -52,6 +54,7 @@ error[weak-curve/unsafe-curve]: Elliptic curve NistP192 is considered weak or de
      = cwe: CWE-327
      = exploit scenario: An attacker can exploit known curve weaknesses to solve the discrete log and recover private keys.
      = mitre: T1552.004, T1550
+     = d3fend: D3-MENCR, D3-CP
      = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
      = blue-team: Inventory elliptic-curve usage and reject curves not on the approved list.
      = sdlc: Maintain an approved-curve list and review it during threat modeling.

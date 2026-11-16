@@ -556,6 +556,52 @@ pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
     }
 }
 
+pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
+    match rule_id {
+        "weak-hash/md5" | "weak-hash/sha1" => &["D3-SU", "D3-MAN"],
+        "weak-cipher/des" | "weak-cipher/rc4" => &["D3-MENCR", "D3-SU"],
+        "weak-rsa/key-size" | "weak-curve/unsafe-curve" => &["D3-MENCR", "D3-CP"],
+        "rng-misuse/thread-rng"
+        | "rng-misuse/missing-cryptorng-bound"
+        | "rng-misuse/predictable-nonce"
+        | "rng-misuse/nonce-reuse" => &["D3-CP", "D3-MAN"],
+        "secret-lifecycle/insecure-debug"
+        | "secret-lifecycle/insecure-display"
+        | "secret-lifecycle/insecure-serialize"
+        | "secret-lifecycle/taint-exposure" => &["D3-MENCR", "D3-FE"],
+        "secret-lifecycle/insecure-clone"
+        | "secret-lifecycle/insecure-copy"
+        | "secret-lifecycle/missing-zeroize"
+        | "secret-lifecycle/hardcoded-secret" => &["D3-FE", "D3-MAN"],
+        "secret-lifecycle/constant-time" => &["D3-CP", "D3-MAN"],
+        "insecure-tls/weak-protocol" => &["D3-MENCR", "D3-SU"],
+        "pqc/classical-algorithm" => &["D3-SU", "D3-MAN"],
+        "ffi-crypto/openssl-weak-symbol" => &["D3-SU", "D3-MAN"],
+        "import-blocklist/banned-crate" => &["D3-SU", "D3-MAN"],
+        "crypto-catalog/primitive" => &["D3-SU", "D3-MAN"],
+        "memory-hygiene/static-secret"
+        | "memory-hygiene/secret-forgotten"
+        | "memory-hygiene/secret-to-growable-buffer"
+        | "memory-hygiene/secret-raw-pointer"
+        | "memory-hygiene/manual-zeroize-raw-ptr"
+        | "memory-hygiene/secret-clear-fallacy"
+        | "memory-hygiene/secret-leaked"
+        | "memory-hygiene/unsafe-secret-boundary" => &["D3-FE", "D3-MAN"],
+        "primitive-misuse/aes-ecb"
+        | "primitive-misuse/rsa-pkcs1v15"
+        | "primitive-misuse/md5-hmac"
+        | "primitive-misuse/static-nonce"
+        | "primitive-misuse/deterministic-ecdsa"
+        | "primitive-misuse/weak-kdf-params" => &["D3-MENCR", "D3-CP"],
+        "supply-chain/vulnerable-crypto-crate"
+        | "supply-chain/deprecated-crypto-crate"
+        | "supply-chain/unmaintained-crypto-dependency"
+        | "supply-chain/sbom-metadata" => &["D3-SU", "D3-MAN"],
+        "artifact-security/unsigned-release" => &["D3-FE", "D3-MAN"],
+        _ => &[],
+    }
+}
+
 pub fn blue_team_for(rule_id: &str) -> &'static str {
     match rule_id {
         "weak-hash/md5" => {
@@ -772,6 +818,10 @@ pub trait Rule: Sync {
 
     fn mitre_techniques(&self) -> &'static [&'static str] {
         mitre_for(self.id())
+    }
+
+    fn d3fend_techniques(&self) -> &'static [&'static str] {
+        d3fend_for(self.id())
     }
 
     fn cvss(&self) -> (f64, &'static str) {

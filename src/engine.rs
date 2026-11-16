@@ -310,6 +310,13 @@ fn scan_file(
                     .map(|s| s.to_string())
                     .collect();
             }
+            if finding.d3fend_techniques.is_empty() {
+                finding.d3fend_techniques = rule
+                    .d3fend_techniques()
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect();
+            }
             if finding.cvss_vector.is_empty() {
                 let (score, vector) = rule.cvss();
                 finding.cvss_score = score;
