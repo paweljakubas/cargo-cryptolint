@@ -257,3 +257,38 @@ Bridge code findings and operational detection. Generate a starter rule pack and
 customize it for your SIEM, EDR, and network sensors.
 
 ---
+
+### Chapter 43: Purple-team playbooks
+
+#### Rationale
+
+Purple-team exercises need a shared script: red does something, blue detects it,
+and both validate the outcome. A playbook format keeps the exercise structured
+and repeatable.
+
+#### Demonstration
+
+Generate a purple-team playbook for the Chapter 43 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch43-purple-team-playbooks/Cargo.toml \
+  --format purple-team --no-fail
+```
+
+Each finding becomes a play with four sections:
+
+- **Red step** — the concrete offensive procedure.
+- **Blue step** — the detection or monitoring action.
+- **Expected telemetry** — the log source and event pattern to watch for.
+- **Validation** — how to confirm the detection fires.
+
+For example, the MD5 play tells red to craft a collision and tells blue to
+alert on MD5 usage in build logs.
+
+#### Key takeaway
+
+Turn every finding into a purple-team exercise. The playbook format ensures red
+and blue share the same objective and success criteria.
+
+---

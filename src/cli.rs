@@ -275,4 +275,6 @@ pub enum OutputFormat {
     EmulationPlan,
     /// Linux detection-rule pack (Sigma, Suricata, YARA, osquery, auditd, eBPF).
     DetectionRules,
+    /// Purple-team playbook in Markdown.
+    PurpleTeam,
 }

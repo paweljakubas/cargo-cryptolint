@@ -355,6 +355,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::DetectionRules => {
                 unreachable!("detection-rules is handled before the format match");
             }
+            OutputFormat::PurpleTeam => {
+                print!("{}", report::purple_team::render(&outcome));
+            }
         }
     }
 
