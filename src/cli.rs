@@ -294,4 +294,6 @@ pub enum OutputFormat {
     DetectionRules,
     /// Purple-team playbook in Markdown.
     PurpleTeam,
+    /// Continuous purple-team metrics in JSON.
+    PurpleMetrics,
 }

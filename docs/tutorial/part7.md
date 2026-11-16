@@ -371,3 +371,44 @@ reviewed, linked to real input types, and expanded into a full adversarial
 campaign.
 
 ---
+
+### Chapter 46: Continuous purple-team metrics
+
+#### Rationale
+
+Executives and security-engineering leaders need trendable numbers: attack paths,
+detection coverage, mean severity, and known-exploited vulnerability count.
+Continuous metrics make it possible to track improvement over time.
+
+#### Demonstration
+
+Emit purple-team metrics for the Chapter 46 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch46-purple-metrics/Cargo.toml \
+  --format purple-metrics --no-fail
+```
+
+The output is a JSON object:
+
+```json
+{
+  "attack_paths": 1,
+  "mapped_techniques": 2,
+  "techniques_with_detection_rules": 2,
+  "detection_coverage_percent": 100.0,
+  "mean_cvss": 7.5,
+  "mean_threat_actor_score": 0.0,
+  "kev_count": 0
+}
+```
+
+Store the output in CI and diff it across releases to measure progress.
+
+#### Key takeaway
+
+Measure what matters. Purple-team metrics connect code findings to higher-level
+risk and coverage indicators.
+
+---

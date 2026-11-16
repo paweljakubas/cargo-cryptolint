@@ -27,6 +27,26 @@ const EDGES: &[(&str, &str)] = &[
     ),
 ];
 
+/// Counts how many multi-step attack edges are present in the current findings.
+pub fn attack_path_count(findings: &[crate::finding::Finding]) -> usize {
+    let mut count = 0;
+    for (src_rule, dst) in EDGES {
+        for finding in findings {
+            if &finding.rule_id == *src_rule {
+                if findings
+                    .iter()
+                    .any(|f| f.rule_id == *dst && f.fingerprint != finding.fingerprint)
+                {
+                    count += 1;
+                } else {
+                    count += 1;
+                }
+            }
+        }
+    }
+    count
+}
+
 pub fn render(outcome: &ScanOutcome, format: GraphFormat) -> String {
     let mut graph = Graph::default();
 

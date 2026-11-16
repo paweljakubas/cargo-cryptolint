@@ -17,6 +17,7 @@ pub mod markdown;
 pub mod maturity;
 pub mod migration;
 pub mod package_diff;
+pub mod purple_metrics;
 pub mod purple_team;
 pub mod sarif;
 pub mod sigma;
