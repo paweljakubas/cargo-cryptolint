@@ -1,3 +1,4 @@
+pub mod adversarial_harness;
 pub mod ai;
 pub mod baseline;
 pub mod cli;
@@ -70,6 +71,29 @@ pub fn run(cli: Cli) -> Result<u8> {
                     println!("  {}", path.display());
                 }
             }
+        }
+        return Ok(0);
+    }
+
+    if let Some(dir) = &cli.generate_adversarial_harnesses {
+        let paths = adversarial_harness::generate(
+            dir,
+            cli.manifest_path.as_deref(),
+            cli.include_tests,
+            &cli.exclude,
+        )?;
+        if !cli.quiet {
+            if paths.is_empty() {
+                println!("No adversarial harnesses generated; no matching functions found.");
+            } else {
+                println!("Generated adversarial harnesses:");
+                for path in &paths {
+                    println!("  {}", path.display());
+                }
+            }
+        }
+        if cli.run_adversarial_tests {
+            adversarial_harness::run(dir, cli.quiet)?;
         }
         return Ok(0);
     }

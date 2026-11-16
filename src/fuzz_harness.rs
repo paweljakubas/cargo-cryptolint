@@ -25,14 +25,7 @@ pub fn generate(
     fs::create_dir_all(dir)
         .with_context(|| format!("cannot create harness directory {}", dir.display()))?;
 
-    let files = discovery::discover(manifest_path, include_tests, excludes, None)?;
-
-    let targets: BTreeSet<Target> = if cfg!(test) {
-        // Sequential in tests to avoid rayon thread pool overhead.
-        files.iter().flat_map(targets_in_file).collect()
-    } else {
-        files.par_iter().flat_map(targets_in_file).collect()
-    };
+    let targets = discover_targets(manifest_path, include_tests, excludes)?;
 
     let mut written = Vec::new();
     if !targets.is_empty() {
@@ -48,6 +41,19 @@ pub fn generate(
     }
 
     Ok(written)
+}
+
+pub(crate) fn discover_targets(
+    manifest_path: Option<&Path>,
+    include_tests: bool,
+    excludes: &[String],
+) -> Result<BTreeSet<Target>> {
+    let files = discovery::discover(manifest_path, include_tests, excludes, None)?;
+    Ok(if cfg!(test) {
+        files.iter().flat_map(targets_in_file).collect()
+    } else {
+        files.par_iter().flat_map(targets_in_file).collect()
+    })
 }
 
 fn targets_in_file(file: &DiscoveredFile) -> Vec<Target> {

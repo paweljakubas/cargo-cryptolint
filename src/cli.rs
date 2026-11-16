@@ -61,6 +61,15 @@ pub struct Cli {
     #[arg(long, value_name = "DIR")]
     pub generate_fuzz_harnesses: Option<PathBuf>,
 
+    /// Directory where adversarial harness stubs (fuzz, proptest, fault injection,
+    /// constant-time, randomness) should be written.
+    #[arg(long, value_name = "DIR")]
+    pub generate_adversarial_harnesses: Option<PathBuf>,
+
+    /// Run any adversarial harnesses whose tools are present after generating them.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub run_adversarial_tests: bool,
+
     /// Recommendation authority for cryptographic primitives.
     #[arg(long, value_name = "AUTHORITY")]
     pub recommendations: Option<String>,

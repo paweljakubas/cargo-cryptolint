@@ -331,3 +331,43 @@ Prioritize remediation by real-world exploitability. KEV and EPSS turn a static
 dependency warning into a threat-informed decision.
 
 ---
+
+### Chapter 45: Dynamic adversarial harnesses
+
+#### Rationale
+
+Static analysis finds design flaws, but dynamic testing finds runtime behavior.
+Adversarial harnesses give red teams and researchers fuzz targets, property
+tests, fault-injection tests, constant-time measurements, and randomness checks.
+
+#### Demonstration
+
+The Chapter 45 crate exposes `encrypt` and `decrypt` functions. Generate a full
+adversarial harness set:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch45-adversarial-harnesses/Cargo.toml \
+  --generate-adversarial-harnesses /tmp/ch45-harnesses \
+  --run-adversarial-tests
+```
+
+The tool writes:
+
+- `/tmp/ch45-harnesses/fuzz_target.rs`
+- `/tmp/ch45-harnesses/proptest.rs`
+- `/tmp/ch45-harnesses/randomness_check.sh`
+- `/tmp/ch45-harnesses/fault_injection.rs`
+- `/tmp/ch45-harnesses/constant_time.rs`
+
+It then attempts to run the harnesses whose tools are present. If `ent` is not
+installed, the randomness check prints `skipped: ent not found` instead of
+failing.
+
+#### Key takeaway
+
+Combine static and dynamic testing. Generated harnesses are stubs that should be
+reviewed, linked to real input types, and expanded into a full adversarial
+campaign.
+
+---
