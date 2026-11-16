@@ -145,6 +145,14 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         output.push_str(&format!("     = sdlc: {}\n", finding.sdlc_recommendation));
     }
 
+    if let Some(profile) = &finding.threat_actor_profile {
+        output.push_str(&format!("     = threat actor profile: {profile}\n"));
+        output.push_str(&format!(
+            "     = threat actor score: {}\n",
+            finding.threat_actor_score
+        ));
+    }
+
     if let Some(explanation) = &finding.ai_explanation {
         output.push_str(&format!("     = ai-explanation: {explanation}\n"));
     }

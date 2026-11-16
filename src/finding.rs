@@ -85,6 +85,10 @@ pub struct Finding {
     pub cvss_vector: String,
     pub blue_team_recommendation: String,
     pub sdlc_recommendation: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threat_actor_profile: Option<String>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub threat_actor_score: f64,
     pub location: Location,
     pub snippet: String,
     pub fingerprint: String,
@@ -118,6 +122,10 @@ fn is_false(value: &bool) -> bool {
     !value
 }
 
+fn is_zero(value: &f64) -> bool {
+    value.abs() < f64::EPSILON
+}
+
 impl Default for Finding {
     fn default() -> Self {
         Self {
@@ -138,6 +146,8 @@ impl Default for Finding {
             cvss_vector: String::new(),
             blue_team_recommendation: String::new(),
             sdlc_recommendation: String::new(),
+            threat_actor_profile: None,
+            threat_actor_score: 0.0,
             location: Location {
                 path: PathBuf::new(),
                 line: 0,

@@ -49,6 +49,14 @@ pub struct Cli {
     #[arg(long, value_name = "PATH")]
     pub rules_pack: Option<PathBuf>,
 
+    /// Threat-actor profile used to re-score findings (ransomware, apt, insider, supply-chain).
+    #[arg(long, value_name = "PROFILE")]
+    pub threat_actor: Option<String>,
+
+    /// Path to a TOML file overriding or adding threat-actor profiles.
+    #[arg(long, value_name = "PATH")]
+    pub threat_actor_config: Option<PathBuf>,
+
     /// Directory where cargo-fuzz and proptest harness stubs should be written.
     #[arg(long, value_name = "DIR")]
     pub generate_fuzz_harnesses: Option<PathBuf>,

@@ -15,6 +15,7 @@ pub mod report;
 pub mod rules;
 pub mod span;
 pub mod suppression;
+pub mod threat_actor;
 
 use anyhow::{Context, Result};
 
@@ -152,6 +153,17 @@ pub fn run(cli: Cli) -> Result<u8> {
         .map(baseline::load_fingerprints)
         .transpose()?;
     let mut outcome = engine::scan(&cli, &config, &pack_refs, baseline.as_ref(), &catalog)?;
+
+    if let Some(profile) = cli.threat_actor.as_deref() {
+        if let Err(error) = threat_actor::apply_profile(&mut outcome.findings, profile, cli.threat_actor_config.as_deref()) {
+            if !cli.quiet {
+                eprintln!("warning: cannot apply threat-actor profile: {error:#}");
+            }
+        } else {
+            threat_actor::apply_profile(&mut outcome.allowed, profile, cli.threat_actor_config.as_deref()).ok();
+            threat_actor::apply_profile(&mut outcome.suppressed, profile, cli.threat_actor_config.as_deref()).ok();
+        }
+    }
 
     if let Some(path) = cli.audit_notes.as_deref() {
         apply_auditor_notes(&mut outcome, path)?;
