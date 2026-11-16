@@ -255,6 +255,14 @@ pub fn run(cli: Cli) -> Result<u8> {
         return Ok(0);
     }
 
+    if matches!(cli.format, OutputFormat::DetectionRules) {
+        let dir = report::detection_rules::write(&outcome, None::<&std::path::Path>)?;
+        if !cli.quiet {
+            println!("Wrote detection-rule pack to {}", dir.display());
+        }
+        return Ok(0);
+    }
+
     if let Some(baseline_path) = &cli.verify_fixes {
         let verification = report::verify_fixes::verify(&outcome, baseline_path)?;
         if !cli.quiet {
@@ -343,6 +351,9 @@ pub fn run(cli: Cli) -> Result<u8> {
             }
             OutputFormat::EmulationPlan => {
                 print!("{}", report::emulation_plan::render(&outcome));
+            }
+            OutputFormat::DetectionRules => {
+                unreachable!("detection-rules is handled before the format match");
             }
         }
     }

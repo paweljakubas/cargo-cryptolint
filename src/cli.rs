@@ -273,4 +273,6 @@ pub enum OutputFormat {
     D3fend,
     /// Red-team adversary emulation plan in YAML.
     EmulationPlan,
+    /// Linux detection-rule pack (Sigma, Suricata, YARA, osquery, auditd, eBPF).
+    DetectionRules,
 }

@@ -220,3 +220,40 @@ Turn static findings into executable red-team procedures. Emulation plans make
 it easy to validate whether your detections actually fire.
 
 ---
+
+### Chapter 42: Linux detection rule packs
+
+#### Rationale
+
+Code-level findings are useful to developers, but blue teams need detection
+rules they can deploy on endpoints and networks. A single command can generate a
+starter rule pack covering multiple log sources.
+
+#### Demonstration
+
+Generate the detection-rule pack from the Chapter 42 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch42-detection-rules/Cargo.toml \
+  --format detection-rules --no-fail
+```
+
+The tool creates a `cargo-cryptolint-detection-rules/` directory with:
+
+- `sigma/rules.yml` — Sigma rules derived from findings.
+- `suricata/rules.rules` — Suricata network-detection stubs.
+- `yara/rules.yar` — YARA rules for binaries using weak crypto imports.
+- `osquery/queries.sql` — OSQuery queries for crypto library loads.
+- `auditd/rules.rules` — auditd rules for crypto-tool invocations.
+- `ebpf/trace.c` — eBPF tracepoint stub for `crypto_*` calls.
+
+The rules are templates based on static findings; review and tune them before
+production deployment.
+
+#### Key takeaway
+
+Bridge code findings and operational detection. Generate a starter rule pack and
+customize it for your SIEM, EDR, and network sensors.
+
+---
