@@ -216,6 +216,14 @@ pub struct Cli {
     /// Attack-graph output format.
     #[arg(long, value_enum, default_value_t = GraphFormat::Mermaid)]
     pub graph_format: GraphFormat,
+
+    /// Path to a CISA KEV / EPSS cache file.
+    #[arg(long, value_name = "PATH")]
+    pub threat_intel_cache: Option<PathBuf>,
+
+    /// Refresh the threat-intel cache before scanning.
+    #[arg(long, action = clap::ArgAction::SetTrue)]
+    pub refresh_threat_intel: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, ValueEnum)]

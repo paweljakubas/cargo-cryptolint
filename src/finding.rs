@@ -93,6 +93,10 @@ pub struct Finding {
     pub d3fend_techniques: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub red_team_procedure: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kev_cves: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub epss_score: Option<f64>,
     pub location: Location,
     pub snippet: String,
     pub fingerprint: String,
@@ -154,6 +158,8 @@ impl Default for Finding {
             threat_actor_score: 0.0,
             d3fend_techniques: Vec::new(),
             red_team_procedure: String::new(),
+            kev_cves: Vec::new(),
+            epss_score: None,
             location: Location {
                 path: PathBuf::new(),
                 line: 0,

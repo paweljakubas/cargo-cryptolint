@@ -292,3 +292,42 @@ Turn every finding into a purple-team exercise. The playbook format ensures red
 and blue share the same objective and success criteria.
 
 ---
+
+### Chapter 44: Threat-intel enrichment (KEV / EPSS)
+
+#### Rationale
+
+A supply-chain finding becomes more actionable when you know it is in CISA's
+Known Exploited Vulnerabilities catalog and has an EPSS probability score.
+Threat-intel enrichment links code-level findings to real-world exploitability.
+
+#### Demonstration
+
+The Chapter 44 crate depends on an older `rsa` crate. Scan it with threat-intel
+enrichment enabled:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch44-threat-intel/Cargo.toml \
+  --threat-intel-cache /tmp/cryptolint-kev.json \
+  --refresh-threat-intel \
+  --no-fail
+```
+
+For the `supply-chain/vulnerable-crypto-crate` finding you will see:
+
+```text
+     = kev: CVE-2023-49092
+     = epss: 0.0012
+```
+
+If the machine is offline, the tool falls back to a small embedded catalog of
+crypto-related CVEs and still populates the fields. The JSON report includes
+`kev_cves` and `epss_score`.
+
+#### Key takeaway
+
+Prioritize remediation by real-world exploitability. KEV and EPSS turn a static
+dependency warning into a threat-informed decision.
+
+---

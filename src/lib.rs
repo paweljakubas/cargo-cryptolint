@@ -16,6 +16,7 @@ pub mod rules;
 pub mod span;
 pub mod suppression;
 pub mod threat_actor;
+pub mod threat_intel;
 
 use anyhow::{Context, Result};
 
@@ -164,6 +165,13 @@ pub fn run(cli: Cli) -> Result<u8> {
             threat_actor::apply_profile(&mut outcome.suppressed, profile, cli.threat_actor_config.as_deref()).ok();
         }
     }
+
+    threat_intel::enrich(
+        &mut outcome.findings,
+        cli.threat_intel_cache.as_deref(),
+        cli.refresh_threat_intel,
+        cli.quiet,
+    );
 
     if let Some(path) = cli.audit_notes.as_deref() {
         apply_auditor_notes(&mut outcome, path)?;
