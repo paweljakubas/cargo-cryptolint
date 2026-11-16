@@ -448,3 +448,5 @@ Generate attestations automatically from every scan. They give stakeholders a
 concise, signable record of cryptographic posture.
 
 ---
+
+Continue to [Part 7: Purple-Team Cryptography](part7.md).
