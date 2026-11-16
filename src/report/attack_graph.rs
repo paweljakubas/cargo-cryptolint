@@ -30,21 +30,59 @@ const EDGES: &[(&str, &str)] = &[
 /// Counts how many multi-step attack edges are present in the current findings.
 pub fn attack_path_count(findings: &[crate::finding::Finding]) -> usize {
     let mut count = 0;
-    for (src_rule, dst) in EDGES {
+    for (src_rule, _dst) in EDGES {
         for finding in findings {
             if &finding.rule_id == *src_rule {
-                if findings
-                    .iter()
-                    .any(|f| f.rule_id == *dst && f.fingerprint != finding.fingerprint)
-                {
-                    count += 1;
-                } else {
-                    count += 1;
-                }
+                count += 1;
             }
         }
     }
     count
+}
+
+/// Returns the longest multi-step chain as a list of human-readable labels.
+pub fn longest_chain(findings: &[crate::finding::Finding]) -> Vec<String> {
+    let mut best: Vec<String> = Vec::new();
+    for finding in findings {
+        let mut chain = vec![chain_label(finding)];
+        follow_chain(findings, finding, &mut chain, &mut best);
+    }
+    best
+}
+
+fn follow_chain(
+    findings: &[crate::finding::Finding],
+    current: &crate::finding::Finding,
+    chain: &mut Vec<String>,
+    best: &mut Vec<String>,
+) {
+    if chain.len() > best.len() {
+        *best = chain.clone();
+    }
+
+    for (src_rule, dst) in EDGES {
+        if &current.rule_id != *src_rule {
+            continue;
+        }
+        if let Some(next) = findings
+            .iter()
+            .find(|f| f.rule_id == *dst && f.fingerprint != current.fingerprint)
+        {
+            chain.push(chain_label(next));
+            follow_chain(findings, next, chain, best);
+            chain.pop();
+        } else if dst.starts_with("objective:") {
+            chain.push(objective_label(dst));
+            if chain.len() > best.len() {
+                *best = chain.clone();
+            }
+            chain.pop();
+        }
+    }
+}
+
+fn chain_label(finding: &crate::finding::Finding) -> String {
+    finding.rule_id.clone()
 }
 
 pub fn render(outcome: &ScanOutcome, format: GraphFormat) -> String {

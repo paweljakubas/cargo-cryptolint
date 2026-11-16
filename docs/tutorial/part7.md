@@ -412,3 +412,48 @@ Measure what matters. Purple-team metrics connect code findings to higher-level
 risk and coverage indicators.
 
 ---
+
+### Chapter 47: Executive risk narrative
+
+#### Rationale
+
+Attestations and audit summaries are read by non-technical decision makers. An
+executive narrative translates the technical findings into highest-impact
+attack chains, likely threat actors, and control gaps.
+
+#### Demonstration
+
+Generate an attestation for the Chapter 47 crate:
+
+```console
+cargo run --bin cargo-cryptolint -- \
+  --manifest-path examples/tutorial/ch47-risk-narrative/Cargo.toml \
+  --format attestation --no-fail
+```
+
+The report now includes a **Purple-team risk narrative** section:
+
+```markdown
+## Purple-team risk narrative
+
+### Highest-impact attack chain
+The longest observed chain is: **weak-hash/md5 -> Objective: signature forgery**.
+
+### Most likely threat actor
+The findings are most consistent with the **ransomware** profile.
+
+### Top control gaps
+The following MITRE ATT&CK techniques lack detection rules ...
+
+**Coverage summary:** 2 mapped techniques, 2 with detection rules (100.0%).
+**Known exploited CVEs observed:** 0.
+```
+
+The same narrative appears in `--audit-package summary.md`.
+
+#### Key takeaway
+
+Give leadership a story, not just a score. The purple-team narrative connects
+findings to adversaries, chains, and controls.
+
+---
