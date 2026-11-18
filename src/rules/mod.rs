@@ -69,6 +69,9 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "space-comm/static-iv" => Some("CR051"),
         "space-update/unsigned-firmware" => Some("CR052"),
         "space-boot/unsafe-secure-boot" => Some("CR053"),
+        "auto-ota/unsigned-update" => Some("CR060"),
+        "auto-comm/plain-can-frame" => Some("CR061"),
+        "auto-key/hardcoded-ecu-key" => Some("CR062"),
         _ => None,
     }
 }
@@ -121,6 +124,9 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "space-comm/static-iv" => Some("CWE-329"),
         "space-update/unsigned-firmware" => Some("CWE-494"),
         "space-boot/unsafe-secure-boot" => Some("CWE-184"),
+        "auto-ota/unsigned-update" => Some("CWE-494"),
+        "auto-comm/plain-can-frame" => Some("CWE-319"),
+        "auto-key/hardcoded-ecu-key" => Some("CWE-798"),
         _ => None,
     }
 }
@@ -172,6 +178,9 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "space-comm/static-iv" => &["CCSDS-355.0-B-2", "CWE-329", "CWE-323"],
         "space-update/unsigned-firmware" => &["IEEE-3536-2026", "CWE-494"],
         "space-boot/unsafe-secure-boot" => &["IEEE-3536-2026", "CWE-184"],
+        "auto-ota/unsigned-update" => &["ISO/SAE-21434", "UNECE-R156", "CWE-494"],
+        "auto-comm/plain-can-frame" => &["ISO/SAE-21434", "EVITA", "CWE-319"],
+        "auto-key/hardcoded-ecu-key" => &["ISO/SAE-21434", "HEAVENS", "CWE-798"],
         _ => &[],
     }
 }
@@ -195,6 +204,7 @@ pub mod sbom;
 pub mod secret_lifecycle;
 pub mod secret_taint;
 pub mod space_crypto;
+pub mod automotive_crypto;
 pub mod supply_chain;
 pub mod weak_cipher;
 pub mod weak_curve;
@@ -344,6 +354,15 @@ pub fn exploit_scenario_for(rule_id: &str) -> &'static str {
         }
         "space-boot/unsafe-secure-boot" => {
             "Disabling secure boot allows an attacker to load an unsigned boot image and break the root of trust."
+        }
+        "auto-ota/unsigned-update" => {
+            "A compromised OTA channel lets an attacker flash malicious firmware to safety-relevant ECUs."
+        }
+        "auto-comm/plain-can-frame" => {
+            "Forged unauthenticated CAN frames can manipulate vehicle actuators or disable safety functions."
+        }
+        "auto-key/hardcoded-ecu-key" => {
+            "Fleet-wide keys extracted from one ECU image can unlock diagnostic functions or clone other vehicles."
         }
         _ => {
             "An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication."
@@ -600,6 +619,18 @@ pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
             8.2,
             "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
         ),
+        "auto-ota/unsigned-update" => (
+            8.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "auto-comm/plain-can-frame" => (
+            7.9,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "auto-key/hardcoded-ecu-key" => (
+            8.1,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
         _ => (
             5.5,
             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
@@ -651,6 +682,8 @@ pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
         "artifact-security/unsigned-release" => &["D3-FE", "D3-MAN"],
         "space-comm/sdls-weak-aead" | "space-comm/static-iv" => &["D3-MENCR", "D3-CP"],
         "space-update/unsigned-firmware" | "space-boot/unsafe-secure-boot" => &["D3-FE", "D3-SU"],
+        "auto-ota/unsigned-update" | "auto-key/hardcoded-ecu-key" => &["D3-FE", "D3-MAN"],
+        "auto-comm/plain-can-frame" => &["D3-MENCR", "D3-CP"],
         _ => &[],
     }
 }
@@ -766,6 +799,15 @@ pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
         "space-boot/unsafe-secure-boot" => {
             "Trigger the production bypass or supply a malicious boot image and gain control before the operating system loads."
         }
+        "auto-ota/unsigned-update" => {
+            "Intercept the OTA payload or compromise the update server and install a malicious ECU image."
+        }
+        "auto-comm/plain-can-frame" => {
+            "Connect to the CAN bus and inject forged frames to manipulate actuators or suppress safety warnings."
+        }
+        "auto-key/hardcoded-ecu-key" => {
+            "Dump the ECU firmware, extract the hardcoded key, and use it to authenticate to other ECUs or clone a key fob."
+        }
         _ => {
             "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path."
         }
@@ -867,6 +909,15 @@ pub fn blue_team_for(rule_id: &str) -> &'static str {
         }
         "space-boot/unsafe-secure-boot" => {
             "Remove secure-boot bypass flags from production builds and verify the boot chain with hardware root-of-trust tests."
+        }
+        "auto-ota/unsigned-update" => {
+            "Gate every ECU flash with signature verification and rollback protection; include a negative test for tampered images."
+        }
+        "auto-comm/plain-can-frame" => {
+            "Adopt SecOC freshness values and MACs on safety-relevant CAN frames; log authentication failures."
+        }
+        "auto-key/hardcoded-ecu-key" => {
+            "Use a vehicle key manager or HSM provisioning flow and scan firmware binaries for embedded key patterns."
         }
         _ => {
             "Add a detection rule for this anti-pattern and review occurrences in the next security sprint."
@@ -977,6 +1028,15 @@ pub fn sdlc_for(rule_id: &str) -> &'static str {
         }
         "space-boot/unsafe-secure-boot" => {
             "Remove bypass flags from release builds and add boot-chain attestation tests to qualification runs."
+        }
+        "auto-ota/unsigned-update" => {
+            "Design the OTA service with mandatory signature verification and rollback protection from the first release."
+        }
+        "auto-comm/plain-can-frame" => {
+            "Specify authenticated CAN frames in the network architecture and verify with bus-monitor tests."
+        }
+        "auto-key/hardcoded-ecu-key" => {
+            "Replace hardcoded keys with provisioning scripts and add binary scans to CI to catch regressions."
         }
         _ => "Document the approved alternative and add a regression test for this anti-pattern.",
     }
@@ -1090,6 +1150,9 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &space_crypto::STATIC_IV,
         &space_crypto::UNSIGNED_FIRMWARE_UPDATE,
         &space_crypto::UNSAFE_SECURE_BOOT,
+        &automotive_crypto::UNSIGNED_OTA,
+        &automotive_crypto::PLAIN_CAN_FRAME,
+        &automotive_crypto::HARDCODED_ECU_KEY,
     ];
     RULES
 }
