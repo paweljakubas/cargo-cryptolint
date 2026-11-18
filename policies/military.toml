@@ -1,0 +1,47 @@
+# Military / defense cryptography policy profile.
+#
+# This profile enforces cryptographic expectations for defense and national-
+# security software derived from NSA CNSA 2.0, NIST FIPS 140-3, NIST SP 800-171,
+# NIST SP 800-172, DISA STIGs, and the CMMC framework. It is intended for
+# tactical systems, C2 software, mission-planning tools, and classified data
+# handling.
+#
+# References:
+# - NSA CNSA 2.0: Commercial National Security Algorithm Suite 2.0
+# - NIST FIPS 140-3: Security Requirements for Cryptographic Modules
+# - NIST SP 800-171: Protecting Controlled Unclassified Information
+# - NIST SP 800-172: Enhanced Security Requirements for CUI
+# - DISA STIGs: Security Technical Implementation Guides
+# - CMMC: Cybersecurity Maturity Model Certification
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = { severity = "deny", min_bits = 3072 }
+"weak-curve/unsafe-curve" = "deny"
+"primitive-misuse/aes-ecb" = "deny"
+"primitive-misuse/rsa-pkcs1v15" = "deny"
+"primitive-misuse/md5-hmac" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"rng-misuse/thread-rng" = "deny"
+"rng-misuse/missing-cryptorng-bound" = "deny"
+"rng-misuse/predictable-nonce" = "deny"
+"rng-misuse/nonce-reuse" = "deny"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/hardcoded-secret" = "deny"
+"secret-lifecycle/constant-time" = "warn"
+"mil-update/unsigned-field-load" = "deny"
+"mil-boot/unmeasured-boot" = "deny"
+"mil-key/missing-key-escrow" = "warn"
+"insecure-tls/weak-protocol" = "deny"
+"supply-chain/vulnerable-crypto-crate" = "warn"
+"supply-chain/deprecated-crypto-crate" = "warn"
+"supply-chain/unmaintained-crypto-dependency" = "warn"
+"supply-chain/sbom-metadata" = "warn"
+"artifact-security/unsigned-release" = "deny"
+"pqc/classical-algorithm" = "warn"
