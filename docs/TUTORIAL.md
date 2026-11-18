@@ -11,6 +11,7 @@ A step-by-step guide to using `cargo-cryptolint` on real Rust projects.
 5. [Audit hardening](tutorial/part5.md)
 6. [Adversarial assurance & audit operations](tutorial/part6.md)
 7. [Purple-team cryptography](tutorial/part7.md)
+8. [Space & aerospace cryptography](tutorial/part8.md)
 
 The examples in this tutorial live in `examples/tutorial/<chapter>/`. You can
 run every command yourself.
