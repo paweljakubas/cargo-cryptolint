@@ -39,7 +39,7 @@ pub fn encrypt_downlink(frame: &TelemetryFrame, key: &[u8], iv: &[u8]) {
 pub const DOWNLINK_IV: [u8; 12] = [0u8; 12];
 
 // CR052: Over-the-air firmware updates must verify a signature first.
-pub fn ota_update(image: &[u8]) {
+pub fn firmware_update(image: &[u8]) {
     let _ = image.len();
     // write to flash without authentication
 }

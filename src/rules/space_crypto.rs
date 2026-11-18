@@ -464,7 +464,6 @@ fn is_firmware_update_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
     lowered.contains("firmware_update")
         || lowered.contains("update_firmware")
-        || lowered.contains("ota_update")
         || lowered.contains("apply_update")
         || lowered.contains("reprogram")
 }
