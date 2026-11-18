@@ -305,21 +305,6 @@ impl<'ast> Visit<'ast> for SpaceVisitor<'_, 'ast> {
         syn::visit::visit_item_static(self, node);
     }
 
-    fn visit_local(&mut self, node: &'ast syn::Local) {
-        if matches!(self.check, Check::StaticIv) {
-            if let Some(pat_ident) = extract_pat_ident(&node.pat) {
-                if is_iv_name(&pat_ident) {
-                    if let Some(init) = &node.init {
-                        if is_zero_or_literal_array(&init.expr) {
-                            self.emit(node.span());
-                        }
-                    }
-                }
-            }
-        }
-        syn::visit::visit_local(self, node);
-    }
-
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
         if matches!(self.check, Check::UnsignedFirmwareUpdate) {
             let name = node.sig.ident.to_string();
@@ -419,15 +404,6 @@ fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
             _ => false,
         }),
         _ => false,
-    }
-}
-
-fn extract_pat_ident(pat: &syn::Pat) -> Option<String> {
-    match pat {
-        syn::Pat::Ident(ident) => Some(ident.ident.to_string()),
-        syn::Pat::Reference(reference) => extract_pat_ident(&reference.pat),
-        syn::Pat::Type(pat_type) => extract_pat_ident(&pat_type.pat),
-        _ => None,
     }
 }
 

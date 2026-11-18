@@ -597,6 +597,7 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "cnsa-2.0" => Some(include_str!("../policies/cnsa-2.0.toml")),
         "mozilla-modern" => Some(include_str!("../policies/mozilla-modern.toml")),
         "pci-dss-v4" | "pci-dss" => Some(include_str!("../policies/pci-dss-v4.toml")),
+        "aerospace" => Some(include_str!("../policies/aerospace.toml")),
         _ => None,
     }
 }
