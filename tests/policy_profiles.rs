@@ -73,3 +73,18 @@ fn pci_dss_v4_builtin_profile_resolves() {
         .success()
         .stdout(contains("error[weak-hash/md5]"));
 }
+
+#[test]
+fn aerospace_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "aerospace",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}
