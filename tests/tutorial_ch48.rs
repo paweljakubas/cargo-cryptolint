@@ -49,9 +49,7 @@ fn ch48_space_flight_crypto_rules() {
         .iter()
         .find(|f| f["rule_id"].as_str() == Some("space-comm/sdls-weak-aead"))
         .expect("sdls finding");
-    let sparta = sdls["sparta_techniques"]
-        .as_array()
-        .expect("sparta array");
+    let sparta = sdls["sparta_techniques"].as_array().expect("sparta array");
     assert!(sparta.iter().any(|v| v.as_str() == Some("ST0003")));
 
     let summary = report["summary"].as_object().expect("summary object");

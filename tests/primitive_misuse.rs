@@ -42,8 +42,11 @@ fn primitive_misuse_rules() {
         "weak KDF parameters"
     );
 
+    assert_eq!(count("space-comm/static-iv"), 3, "space static IV");
+
     let summary = report["summary"].as_object().expect("summary object");
-    assert_eq!(summary["deny"].as_u64(), Some(4)); // catalog AES-ECB + primitive-misuse AES-ECB + md5-hmac * 2
+    // deny = catalog AES-ECB + primitive-misuse AES-ECB + md5-hmac * 2 + space static-iv * 3
+    assert_eq!(summary["deny"].as_u64(), Some(7));
     assert_eq!(summary["warn"].as_u64(), Some(5));
     assert_eq!(summary["info"].as_u64(), Some(2));
 }

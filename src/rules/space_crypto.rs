@@ -198,16 +198,25 @@ impl Check {
 
     fn references(self) -> &'static [&'static str] {
         match self {
-            Check::SdlsWeakAead => {
-                &["CCSDS 355.0-B-2", "CCSDS 350.0-G-3", "CWE-327", "SPARTA-SV-AC-3"]
-            }
+            Check::SdlsWeakAead => &[
+                "CCSDS 355.0-B-2",
+                "CCSDS 350.0-G-3",
+                "CWE-327",
+                "SPARTA-SV-AC-3",
+            ],
             Check::StaticIv => &["CCSDS 355.0-B-2", "CWE-329", "CWE-323", "SPARTA-ST0003"],
-            Check::UnsignedFirmwareUpdate => {
-                &["IEEE 3536-2026", "CWE-494", "SPARTA-ST0005", "SPARTA-ST0003"]
-            }
-            Check::UnsafeSecureBoot => {
-                &["IEEE 3536-2026", "CWE-184", "SPARTA-ST0003", "SPARTA-ST0006"]
-            }
+            Check::UnsignedFirmwareUpdate => &[
+                "IEEE 3536-2026",
+                "CWE-494",
+                "SPARTA-ST0005",
+                "SPARTA-ST0003",
+            ],
+            Check::UnsafeSecureBoot => &[
+                "IEEE 3536-2026",
+                "CWE-184",
+                "SPARTA-ST0003",
+                "SPARTA-ST0006",
+            ],
         }
     }
 }
@@ -297,10 +306,11 @@ impl<'ast> Visit<'ast> for SpaceVisitor<'_, 'ast> {
     }
 
     fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if matches!(self.check, Check::StaticIv) && is_iv_name(&node.ident.to_string()) {
-            if is_zero_or_literal_array(&node.expr) {
-                self.emit(node.span());
-            }
+        if matches!(self.check, Check::StaticIv)
+            && is_iv_name(&node.ident.to_string())
+            && is_zero_or_literal_array(&node.expr)
+        {
+            self.emit(node.span());
         }
         syn::visit::visit_item_static(self, node);
     }
@@ -399,7 +409,7 @@ fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
         }
         syn::Expr::Reference(reference) => is_zero_or_literal_array(&reference.expr),
         syn::Expr::Cast(cast) => is_zero_or_literal_array(&cast.expr),
-        syn::Expr::Block(block) => block.block.stmts.last().map_or(false, |stmt| match stmt {
+        syn::Expr::Block(block) => block.block.stmts.last().is_some_and(|stmt| match stmt {
             syn::Stmt::Expr(expr, _) => is_zero_or_literal_array(expr),
             _ => false,
         }),

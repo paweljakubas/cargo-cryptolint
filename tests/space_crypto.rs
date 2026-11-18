@@ -23,11 +23,7 @@ fn space_crypto_rules() {
             .count()
     };
 
-    assert_eq!(
-        count("space-comm/sdls-weak-aead"),
-        1,
-        "AES-CTR without MAC"
-    );
+    assert_eq!(count("space-comm/sdls-weak-aead"), 1, "AES-CTR without MAC");
     assert_eq!(count("space-comm/static-iv"), 2, "static IV and nonce");
     assert_eq!(
         count("space-update/unsigned-firmware"),
