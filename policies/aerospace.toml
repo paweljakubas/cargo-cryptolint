@@ -1,0 +1,45 @@
+# Aerospace / Space Data Link Security policy profile.
+#
+# This profile enforces the cryptographic expectations from the Space Data Link
+# Security (SDLS) protocol family, CCSDS 350.0-G/355.0-B, IEEE 3536-2026, and
+# the SPARTA space-cyber threat framework. It is intended for Rust flight
+# software, ground-segment tooling, and satellite payload code.
+#
+# References:
+# - CCSDS 355.0-B-2: Space Data Link Security Protocol
+# - CCSDS 350.0-G-3: The Application of Security to CCSDS Protocols
+# - IEEE 3536-2026: Space System Cybersecurity Design Standard
+# - Aerospace SPARTA: Space Attack Research and Tactic Analysis
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = { severity = "deny", min_bits = 3072 }
+"weak-curve/unsafe-curve" = "deny"
+"primitive-misuse/aes-ecb" = "deny"
+"primitive-misuse/rsa-pkcs1v15" = "deny"
+"primitive-misuse/md5-hmac" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "warn"
+"rng-misuse/nonce-reuse" = "deny"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"secret-lifecycle/constant-time" = "warn"
+"space-comm/sdls-weak-aead" = "deny"
+"space-comm/static-iv" = "deny"
+"space-update/unsigned-firmware" = "deny"
+"space-boot/unsafe-secure-boot" = "deny"
+"insecure-tls/weak-protocol" = "deny"
+"supply-chain/vulnerable-crypto-crate" = "warn"
+"supply-chain/deprecated-crypto-crate" = "warn"
+"supply-chain/unmaintained-crypto-dependency" = "warn"
+"supply-chain/sbom-metadata" = "warn"
+"artifact-security/unsigned-release" = "warn"
+"pqc/classical-algorithm" = "info"
