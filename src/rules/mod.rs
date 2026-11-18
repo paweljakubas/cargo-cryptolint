@@ -194,6 +194,7 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
     }
 }
 
+pub mod automotive_crypto;
 pub mod bip39_words;
 pub mod catalog_policy;
 pub mod constant_time;
@@ -201,6 +202,7 @@ pub mod ffi_crypto;
 pub mod hardcoded_secret;
 pub mod import_blocklist;
 pub mod memory_hygiene;
+pub mod military_crypto;
 pub mod missing_cryptorng;
 pub mod nonce_reuse;
 pub mod pack;
@@ -213,8 +215,6 @@ pub mod sbom;
 pub mod secret_lifecycle;
 pub mod secret_taint;
 pub mod space_crypto;
-pub mod automotive_crypto;
-pub mod military_crypto;
 pub mod supply_chain;
 pub mod weak_cipher;
 pub mod weak_curve;

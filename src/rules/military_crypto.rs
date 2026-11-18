@@ -120,9 +120,7 @@ impl Check {
             Check::UnsignedFieldLoad => {
                 "Field-load or deployable update does not verify a cryptographic signature"
             }
-            Check::UnmeasuredBoot => {
-                "Boot chain lacks attestation or measured-boot enforcement"
-            }
+            Check::UnmeasuredBoot => "Boot chain lacks attestation or measured-boot enforcement",
             Check::MissingKeyEscrow => {
                 "Key generation function does not show evidence of escrow or backup"
             }

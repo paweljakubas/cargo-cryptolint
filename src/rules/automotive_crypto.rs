@@ -124,9 +124,7 @@ impl Check {
             Check::PlainCanFrame => {
                 "Plain CAN frame transmission lacks authentication or encryption"
             }
-            Check::HardcodedEcuKey => {
-                "ECU or vehicle key material is hardcoded in source"
-            }
+            Check::HardcodedEcuKey => "ECU or vehicle key material is hardcoded in source",
         }
     }
 
@@ -242,8 +240,7 @@ impl<'ast> Visit<'ast> for AutoVisitor<'_, 'ast> {
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        if matches!(self.check, Check::HardcodedEcuKey)
-            && is_ecu_key_name(&node.ident.to_string())
+        if matches!(self.check, Check::HardcodedEcuKey) && is_ecu_key_name(&node.ident.to_string())
         {
             self.emit(node.span());
         }
@@ -251,8 +248,7 @@ impl<'ast> Visit<'ast> for AutoVisitor<'_, 'ast> {
     }
 
     fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if matches!(self.check, Check::HardcodedEcuKey)
-            && is_ecu_key_name(&node.ident.to_string())
+        if matches!(self.check, Check::HardcodedEcuKey) && is_ecu_key_name(&node.ident.to_string())
         {
             self.emit(node.span());
         }
@@ -313,9 +309,7 @@ fn is_plain_can_path(path_text: &str, ident: &str) -> bool {
         "CanBus::send_unencrypted",
     ]
     .iter()
-    .any(|s| {
-        lowered_ident.eq(&s.to_lowercase()) || lowered_path.contains(&s.to_lowercase())
-    })
+    .any(|s| lowered_ident.eq(&s.to_lowercase()) || lowered_path.contains(&s.to_lowercase()))
 }
 
 fn is_ecu_key_name(name: &str) -> bool {
