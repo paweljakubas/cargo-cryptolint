@@ -37,8 +37,8 @@ production.
 | **Primitive misuse** | Flags AES-ECB, RSA-PKCS1v15, static nonces, deterministic ECDSA. |
 | **Taint & constant-time** | Tracks secret-typed values to logs/network and flags secret-dependent branches. |
 | **Supply-chain** | Scans `Cargo.lock` for vulnerable, deprecated, and unmaintained crypto crates; checks SBOM metadata. |
-| **Crypto catalog** | Built-in authorities: NIST, CNSA 2.0, BSI, ANSSI, PCI-DSS, Mozilla-Modern, ASD, aerospace/SDLS, etc. |
-| **Space/aerospace rules** | SDLS-aware rules for AES-GCM, static IVs, signed firmware updates, and secure boot, with SPARTA mapping. |
+| **Crypto catalog** | Built-in authorities: NIST, CNSA 2.0, BSI, ANSSI, PCI-DSS, Mozilla-Modern, ASD, aerospace/SDLS, automotive, military, etc. |
+| **Domain rules** | SDLS-aware aerospace rules, ISO/SAE 21434 automotive rules for ECU updates, CAN traffic, and ECU keys, and CNSA/NIST military rules for field loads, measured boot, and key escrow. |
 | **Inventory** | Enumerates hashes, ciphers, signatures, KDFs, RNGs with a PQC readiness score. |
 | **Audit evidence** | `--audit-package` bundles findings, inventory, rule coverage, and summary for reviewers. |
 | **CI gating** | `[ci]` thresholds, baseline/diff mode, GitHub Actions annotations, SARIF upload. |
@@ -98,8 +98,8 @@ cargo-cryptolint --format json --no-fail > report.json
 # SARIF for GitHub Advanced Security
 cargo-cryptolint --format sarif > findings.sarif
 
-# Use a policy profile (nist, bsi, cnsa-2.0, pqc-ready, fips-140-3, aerospace, ...)
-cargo-cryptolint --policy aerospace --no-fail
+# Use a policy profile (nist, bsi, cnsa-2.0, pqc-ready, fips-140-3, aerospace, automotive, military, ...)
+cargo-cryptolint --policy automotive --no-fail
 
 # Inventory of cryptographic primitives
 cargo-cryptolint --inventory --no-fail
