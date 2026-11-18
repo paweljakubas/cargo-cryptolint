@@ -287,10 +287,11 @@ impl<'ast> Visit<'ast> for SpaceVisitor<'_, 'ast> {
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        if matches!(self.check, Check::StaticIv) && is_iv_name(&node.ident.to_string()) {
-            if is_zero_or_literal_array(&node.expr) {
-                self.emit(node.span());
-            }
+        if matches!(self.check, Check::StaticIv)
+            && is_iv_name(&node.ident.to_string())
+            && is_zero_or_literal_array(&node.expr)
+        {
+            self.emit(node.span());
         }
         syn::visit::visit_item_const(self, node);
     }
@@ -323,8 +324,9 @@ impl<'ast> Visit<'ast> for SpaceVisitor<'_, 'ast> {
         if matches!(self.check, Check::UnsignedFirmwareUpdate) {
             let name = node.sig.ident.to_string();
             if is_firmware_update_fn(&name) {
-                let body_text = span_text(self.context.source, node.span());
-                if !has_signature_verification(body_text) {
+                let mut verifier = SignatureVerifier { found: false };
+                verifier.visit_block(&node.block);
+                if !verifier.found {
                     self.emit(node.sig.ident.span());
                 }
             }
@@ -406,6 +408,10 @@ fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
             // Treat any array literal as a static IV for space-link rules.
             !arr.elems.is_empty()
         }
+        syn::Expr::Repeat(_) => {
+            // [x; N] repeat expressions are also static array literals.
+            true
+        }
         syn::Expr::Reference(reference) => is_zero_or_literal_array(&reference.expr),
         syn::Expr::Cast(cast) => is_zero_or_literal_array(&cast.expr),
         syn::Expr::Block(block) => block.block.stmts.last().map_or(false, |stmt| match stmt {
@@ -425,6 +431,49 @@ fn extract_pat_ident(pat: &syn::Pat) -> Option<String> {
     }
 }
 
+struct SignatureVerifier {
+    found: bool,
+}
+
+impl<'ast> Visit<'ast> for SignatureVerifier {
+    fn visit_path(&mut self, node: &'ast syn::Path) {
+        let text = node
+            .segments
+            .iter()
+            .map(|s| s.ident.to_string())
+            .collect::<Vec<_>>()
+            .join("::");
+        if is_signature_verification_path(&text) {
+            self.found = true;
+        }
+        syn::visit::visit_path(self, node);
+    }
+
+    fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
+        let name = node.method.to_string();
+        if is_signature_verification_method(&name) {
+            self.found = true;
+        }
+        syn::visit::visit_expr_method_call(self, node);
+    }
+}
+
+fn is_signature_verification_path(text: &str) -> bool {
+    let lowered = text.to_lowercase();
+    lowered.contains("verify")
+        || lowered.contains("signature")
+        || lowered.contains("authenticate")
+        || lowered.ends_with("::sign")
+}
+
+fn is_signature_verification_method(name: &str) -> bool {
+    let lowered = name.to_lowercase();
+    lowered.contains("verify")
+        || lowered.contains("signature")
+        || lowered.contains("authenticate")
+        || lowered == "sign"
+}
+
 fn is_firmware_update_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
     lowered.contains("firmware_update")
@@ -432,15 +481,6 @@ fn is_firmware_update_fn(name: &str) -> bool {
         || lowered.contains("ota_update")
         || lowered.contains("apply_update")
         || lowered.contains("reprogram")
-}
-
-fn has_signature_verification(body: &str) -> bool {
-    let lowered = body.to_lowercase();
-    lowered.contains("verify")
-        || lowered.contains("signature")
-        || lowered.contains("sign(")
-        || lowered.contains("authenticate")
-        || lowered.contains("verify_detached")
 }
 
 fn is_secure_boot_bypass_name(name: &str) -> bool {

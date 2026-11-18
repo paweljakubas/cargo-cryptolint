@@ -1,0 +1,8 @@
+[package]
+name = "space-crypto-fixture"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://example.com/space-crypto"
+
+[workspace]
