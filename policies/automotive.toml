@@ -1,0 +1,44 @@
+# Automotive cybersecurity policy profile.
+#
+# This profile enforces cryptographic expectations for road-vehicle software
+# derived from ISO/SAE 21434, UNECE R155/R156, EVITA, and HEAVENS. It is
+# intended for ECU firmware, gateway software, V2X modules, and connected-car
+# services.
+#
+# References:
+# - ISO/SAE 21434: Road vehicles — Cybersecurity engineering
+# - UNECE R155 / R156: Cybersecurity and software-update regulations
+# - EVITA: E-safety vehicle intrusion protected applications
+# - HEAVENS: Healing vulnerabilities to enhance software security and safety
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = { severity = "deny", min_bits = 3072 }
+"weak-curve/unsafe-curve" = "deny"
+"primitive-misuse/aes-ecb" = "deny"
+"primitive-misuse/rsa-pkcs1v15" = "deny"
+"primitive-misuse/md5-hmac" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"rng-misuse/predictable-nonce" = "warn"
+"rng-misuse/nonce-reuse" = "deny"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"secret-lifecycle/constant-time" = "warn"
+"auto-ota/unsigned-update" = "deny"
+"auto-comm/plain-can-frame" = "deny"
+"auto-key/hardcoded-ecu-key" = "deny"
+"insecure-tls/weak-protocol" = "deny"
+"supply-chain/vulnerable-crypto-crate" = "warn"
+"supply-chain/deprecated-crypto-crate" = "warn"
+"supply-chain/unmaintained-crypto-dependency" = "warn"
+"supply-chain/sbom-metadata" = "warn"
+"artifact-security/unsigned-release" = "warn"
+"pqc/classical-algorithm" = "info"
