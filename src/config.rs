@@ -599,6 +599,7 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "pci-dss-v4" | "pci-dss" => Some(include_str!("../policies/pci-dss-v4.toml")),
         "aerospace" => Some(include_str!("../policies/aerospace.toml")),
         "automotive" => Some(include_str!("../policies/automotive.toml")),
+        "military" => Some(include_str!("../policies/military.toml")),
         _ => None,
     }
 }

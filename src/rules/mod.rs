@@ -72,6 +72,9 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "auto-ota/unsigned-update" => Some("CR060"),
         "auto-comm/plain-can-frame" => Some("CR061"),
         "auto-key/hardcoded-ecu-key" => Some("CR062"),
+        "mil-update/unsigned-field-load" => Some("CR070"),
+        "mil-boot/unmeasured-boot" => Some("CR071"),
+        "mil-key/missing-key-escrow" => Some("CR072"),
         _ => None,
     }
 }
@@ -127,6 +130,9 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "auto-ota/unsigned-update" => Some("CWE-494"),
         "auto-comm/plain-can-frame" => Some("CWE-319"),
         "auto-key/hardcoded-ecu-key" => Some("CWE-798"),
+        "mil-update/unsigned-field-load" => Some("CWE-494"),
+        "mil-boot/unmeasured-boot" => Some("CWE-1326"),
+        "mil-key/missing-key-escrow" => Some("CWE-320"),
         _ => None,
     }
 }
@@ -181,6 +187,9 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "auto-ota/unsigned-update" => &["ISO/SAE-21434", "UNECE-R156", "CWE-494"],
         "auto-comm/plain-can-frame" => &["ISO/SAE-21434", "EVITA", "CWE-319"],
         "auto-key/hardcoded-ecu-key" => &["ISO/SAE-21434", "HEAVENS", "CWE-798"],
+        "mil-update/unsigned-field-load" => &["NIST-SP-800-171", "DISA-STIG", "CWE-494"],
+        "mil-boot/unmeasured-boot" => &["NIST-SP-800-155", "DISA-STIG", "CWE-1326"],
+        "mil-key/missing-key-escrow" => &["NIST-SP-800-57", "CMMC", "CWE-320"],
         _ => &[],
     }
 }
@@ -205,6 +214,7 @@ pub mod secret_lifecycle;
 pub mod secret_taint;
 pub mod space_crypto;
 pub mod automotive_crypto;
+pub mod military_crypto;
 pub mod supply_chain;
 pub mod weak_cipher;
 pub mod weak_curve;
@@ -363,6 +373,15 @@ pub fn exploit_scenario_for(rule_id: &str) -> &'static str {
         }
         "auto-key/hardcoded-ecu-key" => {
             "Fleet-wide keys extracted from one ECU image can unlock diagnostic functions or clone other vehicles."
+        }
+        "mil-update/unsigned-field-load" => {
+            "A compromised supply or field channel lets an attacker deploy a malicious load to tactical systems."
+        }
+        "mil-boot/unmeasured-boot" => {
+            "An attacker can boot an unauthorized image and operate below the detection threshold of the system."
+        }
+        "mil-key/missing-key-escrow" => {
+            "Key loss destroys access to encrypted mission data with no recovery path."
         }
         _ => {
             "An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication."
@@ -631,6 +650,18 @@ pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
             8.1,
             "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
         ),
+        "mil-update/unsigned-field-load" => (
+            8.6,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "mil-boot/unmeasured-boot" => (
+            7.8,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "mil-key/missing-key-escrow" => (
+            5.5,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+        ),
         _ => (
             5.5,
             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
@@ -684,6 +715,8 @@ pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
         "space-update/unsigned-firmware" | "space-boot/unsafe-secure-boot" => &["D3-FE", "D3-SU"],
         "auto-ota/unsigned-update" | "auto-key/hardcoded-ecu-key" => &["D3-FE", "D3-MAN"],
         "auto-comm/plain-can-frame" => &["D3-MENCR", "D3-CP"],
+        "mil-update/unsigned-field-load" | "mil-boot/unmeasured-boot" => &["D3-FE", "D3-SU"],
+        "mil-key/missing-key-escrow" => &["D3-MAN", "D3-FE"],
         _ => &[],
     }
 }
@@ -808,6 +841,15 @@ pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
         "auto-key/hardcoded-ecu-key" => {
             "Dump the ECU firmware, extract the hardcoded key, and use it to authenticate to other ECUs or clone a key fob."
         }
+        "mil-update/unsigned-field-load" => {
+            "Interdict the field-load distribution chain and replace a legitimate load with a trojanized one."
+        }
+        "mil-boot/unmeasured-boot" => {
+            "Boot a modified kernel or hypervisor on a fielded device and exfiltrate data without tripping attestation."
+        }
+        "mil-key/missing-key-escrow" => {
+            "Trigger a key-loss event that denies operators access to encrypted mission data."
+        }
         _ => {
             "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path."
         }
@@ -918,6 +960,15 @@ pub fn blue_team_for(rule_id: &str) -> &'static str {
         }
         "auto-key/hardcoded-ecu-key" => {
             "Use a vehicle key manager or HSM provisioning flow and scan firmware binaries for embedded key patterns."
+        }
+        "mil-update/unsigned-field-load" => {
+            "Require code-signed field loads and verify signatures in a staged environment before deployment."
+        }
+        "mil-boot/unmeasured-boot" => {
+            "Enable TPM/TEE measured boot and alert when measurements diverge from the baseline."
+        }
+        "mil-key/missing-key-escrow" => {
+            "Document escrow, recovery, and split-knowledge procedures for every key type in the system."
         }
         _ => {
             "Add a detection rule for this anti-pattern and review occurrences in the next security sprint."
@@ -1038,6 +1089,15 @@ pub fn sdlc_for(rule_id: &str) -> &'static str {
         "auto-key/hardcoded-ecu-key" => {
             "Replace hardcoded keys with provisioning scripts and add binary scans to CI to catch regressions."
         }
+        "mil-update/unsigned-field-load" => {
+            "Design the deployment pipeline to require signed loads and include negative tests for tampered artifacts."
+        }
+        "mil-boot/unmeasured-boot" => {
+            "Add measured-boot requirements to the system security plan and test attestation failures in qualification."
+        }
+        "mil-key/missing-key-escrow" => {
+            "Make escrow and recovery part of the key-management design review checklist."
+        }
         _ => "Document the approved alternative and add a regression test for this anti-pattern.",
     }
 }
@@ -1153,6 +1213,9 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &automotive_crypto::UNSIGNED_OTA,
         &automotive_crypto::PLAIN_CAN_FRAME,
         &automotive_crypto::HARDCODED_ECU_KEY,
+        &military_crypto::UNSIGNED_FIELD_LOAD,
+        &military_crypto::UNMEASURED_BOOT,
+        &military_crypto::MISSING_KEY_ESCROW,
     ];
     RULES
 }
