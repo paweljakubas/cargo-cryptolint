@@ -310,6 +310,13 @@ fn scan_file(
                     .map(|s| s.to_string())
                     .collect();
             }
+            if finding.sparta_techniques.is_empty() {
+                finding.sparta_techniques = rule
+                    .sparta_techniques()
+                    .iter()
+                    .map(|s| s.to_string())
+                    .collect();
+            }
             if finding.d3fend_techniques.is_empty() {
                 finding.d3fend_techniques = rule
                     .d3fend_techniques()

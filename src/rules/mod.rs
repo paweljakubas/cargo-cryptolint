@@ -65,6 +65,10 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "supply-chain/sbom-metadata" => Some("CR036"),
         "artifact-security/unsigned-release" => Some("CR037"),
         "rng-misuse/nonce-reuse" => Some("CR043"),
+        "space-comm/sdls-weak-aead" => Some("CR050"),
+        "space-comm/static-iv" => Some("CR051"),
+        "space-update/unsigned-firmware" => Some("CR052"),
+        "space-boot/unsafe-secure-boot" => Some("CR053"),
         _ => None,
     }
 }
@@ -113,6 +117,10 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "supply-chain/unmaintained-crypto-dependency" => Some("CWE-1104"),
         "supply-chain/sbom-metadata" => Some("CWE-1104"),
         "artifact-security/unsigned-release" => Some("CWE-494"),
+        "space-comm/sdls-weak-aead" => Some("CWE-327"),
+        "space-comm/static-iv" => Some("CWE-329"),
+        "space-update/unsigned-firmware" => Some("CWE-494"),
+        "space-boot/unsafe-secure-boot" => Some("CWE-184"),
         _ => None,
     }
 }
@@ -160,6 +168,10 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "supply-chain/unmaintained-crypto-dependency" => &["CWE-1104", "RustSec"],
         "supply-chain/sbom-metadata" => &["CWE-1104", "OWASP-SBOM", "CycloneDX"],
         "artifact-security/unsigned-release" => &["CWE-494", "SLSA", "Sigstore"],
+        "space-comm/sdls-weak-aead" => &["CCSDS-355.0-B-2", "CCSDS-350.0-G-3", "CWE-327"],
+        "space-comm/static-iv" => &["CCSDS-355.0-B-2", "CWE-329", "CWE-323"],
+        "space-update/unsigned-firmware" => &["IEEE-3536-2026", "CWE-494"],
+        "space-boot/unsafe-secure-boot" => &["IEEE-3536-2026", "CWE-184"],
         _ => &[],
     }
 }
@@ -182,6 +194,7 @@ pub mod rng_misuse;
 pub mod sbom;
 pub mod secret_lifecycle;
 pub mod secret_taint;
+pub mod space_crypto;
 pub mod supply_chain;
 pub mod weak_cipher;
 pub mod weak_curve;
@@ -320,6 +333,18 @@ pub fn exploit_scenario_for(rule_id: &str) -> &'static str {
         "artifact-security/unsigned-release" => {
             "An unsigned artifact can be replaced by a malicious build without detection."
         }
+        "space-comm/sdls-weak-aead" => {
+            "Unauthenticated CTR/CBC ciphertext can be tampered with or replayed over the space link."
+        }
+        "space-comm/static-iv" => {
+            "A fixed or zero IV collapses confidentiality and enables replay attacks against space packets."
+        }
+        "space-update/unsigned-firmware" => {
+            "A compromised update channel lets an attacker flash malicious firmware and persist on the spacecraft."
+        }
+        "space-boot/unsafe-secure-boot" => {
+            "Disabling secure boot allows an attacker to load an unsigned boot image and break the root of trust."
+        }
         _ => {
             "An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication."
         }
@@ -372,6 +397,16 @@ pub fn mitre_for(rule_id: &str) -> &'static [&'static str] {
         "supply-chain/sbom-metadata" => &["T1195.001", "T1213"],
         "artifact-security/unsigned-release" => &["T1195.002", "T1587.001"],
         _ => &["T1592"],
+    }
+}
+
+pub fn sparta_for(rule_id: &str) -> &'static [&'static str] {
+    match rule_id {
+        "space-comm/sdls-weak-aead" => &["ST0003", "ST0009", "SV-AC-3"],
+        "space-comm/static-iv" => &["ST0003", "ST0006", "SV-IT-2"],
+        "space-update/unsigned-firmware" => &["ST0003", "ST0005", "ST0009"],
+        "space-boot/unsafe-secure-boot" => &["ST0003", "ST0006", "SV-MA-3"],
+        _ => &[],
     }
 }
 
@@ -549,6 +584,22 @@ pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
             7.0,
             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N",
         ),
+        "space-comm/sdls-weak-aead" => (
+            8.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "space-comm/static-iv" => (
+            8.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "space-update/unsigned-firmware" => (
+            8.5,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "space-boot/unsafe-secure-boot" => (
+            8.2,
+            "CVSS:4.0/AV:L/AC:L/AT:N/PR:H/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
         _ => (
             5.5,
             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N",
@@ -598,6 +649,8 @@ pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
         | "supply-chain/unmaintained-crypto-dependency"
         | "supply-chain/sbom-metadata" => &["D3-SU", "D3-MAN"],
         "artifact-security/unsigned-release" => &["D3-FE", "D3-MAN"],
+        "space-comm/sdls-weak-aead" | "space-comm/static-iv" => &["D3-MENCR", "D3-CP"],
+        "space-update/unsigned-firmware" | "space-boot/unsafe-secure-boot" => &["D3-FE", "D3-SU"],
         _ => &[],
     }
 }
@@ -701,6 +754,18 @@ pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
         "artifact-security/unsigned-release" => {
             "Replace the unsigned release artifact with a malicious build and rely on the lack of verification to get it deployed."
         }
+        "space-comm/sdls-weak-aead" => {
+            "Capture a space-link frame, flip bits in unauthenticated CTR/CBC ciphertext, and retransmit it to test command injection."
+        }
+        "space-comm/static-iv" => {
+            "Collect multiple frames encrypted under the same IV and xor known plaintext against ciphertext to recover the keystream."
+        }
+        "space-update/unsigned-firmware" => {
+            "Intercept or spoof an over-the-air firmware update and install a malicious image that persists across reboots."
+        }
+        "space-boot/unsafe-secure-boot" => {
+            "Trigger the production bypass or supply a malicious boot image and gain control before the operating system loads."
+        }
         _ => {
             "Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path."
         }
@@ -790,6 +855,18 @@ pub fn blue_team_for(rule_id: &str) -> &'static str {
         }
         "artifact-security/unsigned-release" => {
             "Verify signatures before deployment and alert on unsigned releases."
+        }
+        "space-comm/sdls-weak-aead" => {
+            "Mandate AES-GCM or AES-CTR+HMAC/CMAC/GMAC for space links and block unauthenticated CTR/CBC imports."
+        }
+        "space-comm/static-iv" => {
+            "Generate IVs from a CSPRNG or monotonic counter with bounds checking; add unit tests that assert uniqueness."
+        }
+        "space-update/unsigned-firmware" => {
+            "Require Ed25519 or RSA-PSS signature verification in the update design and test with a deliberately bad signature."
+        }
+        "space-boot/unsafe-secure-boot" => {
+            "Remove secure-boot bypass flags from production builds and verify the boot chain with hardware root-of-trust tests."
         }
         _ => {
             "Add a detection rule for this anti-pattern and review occurrences in the next security sprint."
@@ -889,6 +966,18 @@ pub fn sdlc_for(rule_id: &str) -> &'static str {
         "artifact-security/unsigned-release" => {
             "Sign release artifacts with Sigstore or an organizational key and verify in deployment pipelines."
         }
+        "space-comm/sdls-weak-aead" => {
+            "Adopt AES-GCM for space links or pair AES-CTR with an approved MAC; capture the decision in the crypto catalog."
+        }
+        "space-comm/static-iv" => {
+            "Use a CSPRNG or a counter-initialized IV and add tests that reject all-zero or repeated IVs."
+        }
+        "space-update/unsigned-firmware" => {
+            "Design the update service to verify an asymmetric signature before flashing; include a negative test for forged images."
+        }
+        "space-boot/unsafe-secure-boot" => {
+            "Remove bypass flags from release builds and add boot-chain attestation tests to qualification runs."
+        }
         _ => "Document the approved alternative and add a regression test for this anti-pattern.",
     }
 }
@@ -923,6 +1012,10 @@ pub trait Rule: Sync {
 
     fn mitre_techniques(&self) -> &'static [&'static str] {
         mitre_for(self.id())
+    }
+
+    fn sparta_techniques(&self) -> &'static [&'static str] {
+        sparta_for(self.id())
     }
 
     fn d3fend_techniques(&self) -> &'static [&'static str] {
@@ -993,6 +1086,10 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &supply_chain::UNMAINTAINED_CRYPTO_DEPENDENCY,
         &sbom::SBOM_METADATA,
         &sbom::UNSIGNED_RELEASE,
+        &space_crypto::SDLS_WEAK_AEAD,
+        &space_crypto::STATIC_IV,
+        &space_crypto::UNSIGNED_FIRMWARE_UPDATE,
+        &space_crypto::UNSAFE_SECURE_BOOT,
     ];
     RULES
 }

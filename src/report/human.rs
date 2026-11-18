@@ -127,6 +127,13 @@ fn render_finding(finding: &Finding, output: &mut String, is_allowed: bool, is_s
         ));
     }
 
+    if !finding.sparta_techniques.is_empty() {
+        output.push_str(&format!(
+            "     = sparta: {}\n",
+            finding.sparta_techniques.join(", ")
+        ));
+    }
+
     if !finding.d3fend_techniques.is_empty() {
         output.push_str(&format!(
             "     = d3fend: {}\n",

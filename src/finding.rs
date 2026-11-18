@@ -81,6 +81,8 @@ pub struct Finding {
     pub references: Vec<String>,
     pub exploit_scenario: String,
     pub mitre_techniques: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sparta_techniques: Vec<String>,
     pub cvss_score: f64,
     pub cvss_vector: String,
     pub blue_team_recommendation: String,
@@ -150,6 +152,7 @@ impl Default for Finding {
             references: Vec::new(),
             exploit_scenario: String::new(),
             mitre_techniques: Vec::new(),
+            sparta_techniques: Vec::new(),
             cvss_score: 0.0,
             cvss_vector: String::new(),
             blue_team_recommendation: String::new(),
