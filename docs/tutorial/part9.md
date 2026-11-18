@@ -146,7 +146,7 @@ pub fn disable_attestation() {
 }
 
 // CR072: Key generation without escrow/backup mention.
-pub fn generate_key() -> [u8; 32] {
+pub fn generate_tactical_key() -> [u8; 32] {
     [0u8; 32]
 }
 ```

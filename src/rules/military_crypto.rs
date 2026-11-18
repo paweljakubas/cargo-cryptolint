@@ -349,10 +349,21 @@ fn is_unmeasured_boot_name(name: &str) -> bool {
 
 fn is_key_generation_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
-    lowered.contains("generate_key")
-        || lowered.contains("gen_key")
-        || lowered.contains("create_key")
-        || lowered.contains("key_generation")
+    lowered.contains("generate_mission_key")
+        || lowered.contains("generate_field_key")
+        || lowered.contains("generate_tactical_key")
+        || lowered.contains("generate_classification_key")
+        || lowered.contains("generate_comms_key")
+        || lowered.contains("generate_crypto_key")
+        || lowered.contains("gen_mission_key")
+        || lowered.contains("gen_field_key")
+        || lowered.contains("gen_tactical_key")
+        || lowered.contains("create_mission_key")
+        || lowered.contains("create_field_key")
+        || lowered.contains("create_tactical_key")
+        || lowered.contains("mission_key_generation")
+        || lowered.contains("field_key_generation")
+        || lowered.contains("tactical_key_generation")
 }
 
 fn is_signature_verification_path(text: &str) -> bool {

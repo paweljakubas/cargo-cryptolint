@@ -25,7 +25,7 @@ pub fn verify_measured_boot(expected: &[u8]) -> bool {
 }
 
 // Fixed: generate a key, back it up, and archive the recovery material.
-pub fn generate_key() -> [u8; 32] {
+pub fn generate_tactical_key() -> [u8; 32] {
     let mut key = [0u8; 32];
     OsRng.fill_bytes(&mut key);
     backup_key(&key);
