@@ -5,8 +5,7 @@ use crate::finding::Severity;
 use crate::report::maturity;
 
 pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
-    let maturity_report = maturity::render(outcome, project_path);
-    let grade = extract_overall_grade(&maturity_report);
+    let grade = maturity::overall_grade(outcome, project_path);
     let compliance = compliance_status(outcome);
 
     let mut output = String::new();
@@ -40,7 +39,7 @@ pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
         count(outcome, Severity::Info)
     ));
     output.push_str(&format!("| Maturity grade | {grade} |\n"));
-    output.push_str(&format!("| Compliance | {compliance} |\n"));
+    output.push_str(&format!("| Compliance | {} |\n", compliance.label()));
     output.push_str(&format!("| Files scanned | {} |\n", outcome.files_scanned));
 
     output.push_str("\n## Findings summary\n\n");
@@ -60,21 +59,11 @@ pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
     }
 
     output.push_str("\n## Compliance determination\n\n");
-    if outcome
-        .findings
-        .iter()
-        .any(|f| f.severity == Severity::Deny)
-    {
-        output.push_str("**Fail**: active deny-level findings violate policy.\n");
-    } else if outcome
-        .findings
-        .iter()
-        .any(|f| f.severity == Severity::Warn)
-    {
-        output.push_str("**Conditional pass**: warnings remain but no deny-level findings.\n");
-    } else {
-        output.push_str("**Pass**: no deny or warn findings.\n");
-    }
+    output.push_str(&format!(
+        "**{}**: {}.\n",
+        compliance.detail(),
+        compliance.reason()
+    ));
 
     output.push('\n');
     output.push_str(&crate::report::risk_narrative::render(outcome));
@@ -94,24 +83,54 @@ pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
     output
 }
 
-fn extract_overall_grade(maturity_report: &str) -> String {
-    maturity_report
-        .lines()
-        .find(|line| line.starts_with("**Overall maturity:**"))
-        .and_then(|line| line.split("**Overall maturity:**").nth(1))
-        .map(|s| s.trim().to_string())
-        .unwrap_or_else(|| "Unknown".to_string())
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ComplianceStatus {
+    Pass,
+    ConditionalPass,
+    Fail,
 }
 
-fn compliance_status(outcome: &ScanOutcome) -> &'static str {
+impl ComplianceStatus {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Pass => "pass",
+            Self::ConditionalPass => "conditional pass",
+            Self::Fail => "fail",
+        }
+    }
+
+    fn detail(self) -> &'static str {
+        match self {
+            Self::Pass => "Pass",
+            Self::ConditionalPass => "Conditional pass",
+            Self::Fail => "Fail",
+        }
+    }
+
+    fn reason(self) -> &'static str {
+        match self {
+            Self::Pass => "no deny or warn findings",
+            Self::ConditionalPass => "warnings remain but no deny-level findings",
+            Self::Fail => "active deny-level findings violate policy",
+        }
+    }
+}
+
+fn compliance_status(outcome: &ScanOutcome) -> ComplianceStatus {
     if outcome
         .findings
         .iter()
         .any(|f| f.severity == Severity::Deny)
     {
-        "fail"
+        ComplianceStatus::Fail
+    } else if outcome
+        .findings
+        .iter()
+        .any(|f| f.severity == Severity::Warn)
+    {
+        ComplianceStatus::ConditionalPass
     } else {
-        "pass"
+        ComplianceStatus::Pass
     }
 }
 
@@ -121,4 +140,60 @@ fn count(outcome: &ScanOutcome, severity: Severity) -> usize {
         .iter()
         .filter(|f| f.severity == severity)
         .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::finding::Finding;
+
+    fn outcome(severities: &[Severity]) -> ScanOutcome {
+        ScanOutcome {
+            files_scanned: 0,
+            parsed: 0,
+            parse_errors: 0,
+            findings: severities
+                .iter()
+                .map(|severity| Finding {
+                    severity: *severity,
+                    ..Finding::default()
+                })
+                .collect(),
+            baselined: Vec::new(),
+            allowed: Vec::new(),
+            suppressed: Vec::new(),
+            resolved: Vec::new(),
+            extra_rules: Vec::new(),
+            inventory: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn compliance_status_uses_severity_precedence() {
+        assert_eq!(compliance_status(&outcome(&[])), ComplianceStatus::Pass);
+        assert_eq!(
+            compliance_status(&outcome(&[Severity::Info])),
+            ComplianceStatus::Pass
+        );
+        assert_eq!(
+            compliance_status(&outcome(&[Severity::Info, Severity::Warn])),
+            ComplianceStatus::ConditionalPass
+        );
+        assert_eq!(
+            compliance_status(&outcome(&[Severity::Info, Severity::Warn, Severity::Deny])),
+            ComplianceStatus::Fail
+        );
+    }
+
+    #[test]
+    fn compliance_status_labels_match_detail() {
+        for status in [
+            ComplianceStatus::Pass,
+            ComplianceStatus::ConditionalPass,
+            ComplianceStatus::Fail,
+        ] {
+            assert!(status.detail().eq_ignore_ascii_case(status.label()));
+            assert!(!status.reason().is_empty());
+        }
+    }
 }

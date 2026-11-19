@@ -32,6 +32,11 @@ struct Criterion {
     recommendation: &'static str,
 }
 
+pub fn overall_grade(outcome: &ScanOutcome, project_path: &Path) -> &'static str {
+    let criteria = evaluate(outcome, project_path);
+    overall_rating(&criteria).label()
+}
+
 pub fn render(outcome: &ScanOutcome, project_path: &Path) -> String {
     let criteria = evaluate(outcome, project_path);
     let overall = overall_rating(&criteria);
