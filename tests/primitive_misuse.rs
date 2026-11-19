@@ -30,7 +30,11 @@ fn primitive_misuse_rules() {
         "RSA PKCS#1 v1.5 misuse"
     );
     assert_eq!(count("primitive-misuse/md5-hmac"), 2, "HMAC-MD5 misuse");
-    assert_eq!(count("primitive-misuse/static-nonce"), 3, "static nonce/IV");
+    assert_eq!(
+        count("primitive-misuse/static-nonce"),
+        0,
+        "literal-array IV/nonce constants are classified as space-comm/static-iv"
+    );
     assert_eq!(
         count("primitive-misuse/deterministic-ecdsa"),
         1,
@@ -47,6 +51,6 @@ fn primitive_misuse_rules() {
     let summary = report["summary"].as_object().expect("summary object");
     // deny = catalog AES-ECB + primitive-misuse AES-ECB + md5-hmac * 2 + space static-iv * 3
     assert_eq!(summary["deny"].as_u64(), Some(7));
-    assert_eq!(summary["warn"].as_u64(), Some(5));
+    assert_eq!(summary["warn"].as_u64(), Some(2));
     assert_eq!(summary["info"].as_u64(), Some(2));
 }

@@ -361,15 +361,21 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     }
 
     fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if matches!(self.check, Check::StaticNonce) && is_static_nonce(&node.ident.to_string()) {
-            self.emit(node.span());
+        if matches!(self.check, Check::StaticNonce) {
+            let name = node.ident.to_string();
+            if is_static_nonce(&name) && !is_space_static_iv_literal(&name, &node.expr) {
+                self.emit(node.span());
+            }
         }
         syn::visit::visit_item_static(self, node);
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        if matches!(self.check, Check::StaticNonce) && is_static_nonce(&node.ident.to_string()) {
-            self.emit(node.span());
+        if matches!(self.check, Check::StaticNonce) {
+            let name = node.ident.to_string();
+            if is_static_nonce(&name) && !is_space_static_iv_literal(&name, &node.expr) {
+                self.emit(node.span());
+            }
         }
         syn::visit::visit_item_const(self, node);
     }
@@ -452,4 +458,38 @@ fn is_static_nonce(name: &str) -> bool {
         || lower == "iv"
         || lower.contains("initialization_vector")
         || lower.contains("initializationvector")
+}
+
+/// Suppress overlap with `space-comm/static-iv`, which reports static IV/nonce
+/// literals with space-link-specific classification and severity.
+fn is_space_static_iv_literal(name: &str, expr: &syn::Expr) -> bool {
+    is_space_static_iv_name(name) && is_zero_or_literal_array(expr)
+}
+
+fn is_space_static_iv_name(name: &str) -> bool {
+    let lowered = name.to_lowercase();
+    lowered == "iv"
+        || lowered == "nonce"
+        || lowered.contains("initialization_vector")
+        || lowered.contains("_iv_")
+        || lowered.ends_with("_iv")
+        || lowered.starts_with("iv_")
+        || lowered.ends_with("_nonce")
+        || lowered.starts_with("nonce_")
+}
+
+fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
+    match expr {
+        syn::Expr::Array(arr) => !arr.elems.is_empty(),
+        syn::Expr::Repeat(_) => true,
+        syn::Expr::Reference(reference) => is_zero_or_literal_array(&reference.expr),
+        syn::Expr::Cast(cast) => is_zero_or_literal_array(&cast.expr),
+        syn::Expr::Paren(paren) => is_zero_or_literal_array(&paren.expr),
+        syn::Expr::Group(group) => is_zero_or_literal_array(&group.expr),
+        syn::Expr::Block(block) => block.block.stmts.last().is_some_and(|stmt| match stmt {
+            syn::Stmt::Expr(expr, _) => is_zero_or_literal_array(expr),
+            _ => false,
+        }),
+        _ => false,
+    }
 }
