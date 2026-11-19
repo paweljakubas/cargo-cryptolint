@@ -53,8 +53,8 @@ impl<'ast> Visit<'ast> for NonceReuseVisitor<'_, 'ast> {
 
         for (name, spans) in collector.nonces {
             if spans.len() > 1 {
-                for (idx, span) in spans.into_iter().enumerate() {
-                    self.emit(&name, span, idx);
+                if let Some(span) = spans.first() {
+                    self.emit(&name, *span, spans.len());
                 }
             }
         }
@@ -64,7 +64,7 @@ impl<'ast> Visit<'ast> for NonceReuseVisitor<'_, 'ast> {
 }
 
 impl NonceReuseVisitor<'_, '_> {
-    fn emit(&mut self, name: &str, span: Span, occurrence: usize) {
+    fn emit(&mut self, name: &str, span: Span, call_count: usize) {
         let Some((location, snippet)) =
             location_and_snippet(self.context.source, span, self.context.path)
         else {
@@ -79,7 +79,7 @@ impl NonceReuseVisitor<'_, '_> {
             severity: Severity::Warn,
             confidence: Confidence::Low,
             message: format!(
-                "nonce/IV variable `{name}` may be reused across multiple encryption calls"
+                "nonce/IV variable `{name}` may be reused across {call_count} encryption calls"
             ),
             attack: "Reusing a nonce with a stream cipher or AEAD destroys confidentiality and can leak the plaintext or key material.".to_string(),
             help: "Generate a fresh nonce for every encryption operation, or use a construction such as AES-GCM-SIV that tolerates nonce reuse.".to_string(),
@@ -96,7 +96,7 @@ impl NonceReuseVisitor<'_, '_> {
                 self.context.path,
                 name,
                 &normalized,
-                occurrence,
+                0,
             ),
             ..Default::default()
         };
@@ -110,12 +110,14 @@ struct NonceCollector {
 
 impl<'ast> Visit<'ast> for NonceCollector {
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        self.record_nonce_arg(node.args.iter(), node.span());
+        if expr_call_name(&node.func).is_some_and(|name| is_encrypt_name(&name)) {
+            self.record_nonce_arg(node.args.iter(), node.span());
+        }
         syn::visit::visit_expr_call(self, node);
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        if is_encrypt_call(&node.method) {
+        if is_encrypt_name(&node.method.to_string()) {
             self.record_nonce_arg(node.args.iter(), node.span());
         }
         syn::visit::visit_expr_method_call(self, node);
@@ -146,10 +148,18 @@ fn nonce_variable_name(expr: &syn::Expr) -> Option<String> {
     }
 }
 
-fn is_encrypt_call(ident: &syn::Ident) -> bool {
-    let name = ident.to_string();
+fn expr_call_name(expr: &syn::Expr) -> Option<String> {
+    match expr {
+        syn::Expr::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
+        syn::Expr::Group(group) => expr_call_name(&group.expr),
+        syn::Expr::Paren(paren) => expr_call_name(&paren.expr),
+        _ => None,
+    }
+}
+
+fn is_encrypt_name(name: &str) -> bool {
     matches!(
-        name.as_str(),
+        name,
         "encrypt" | "encrypt_in_place" | "encrypt_next_in_place"
     )
 }
@@ -160,4 +170,66 @@ fn is_nonce_name(name: &str) -> bool {
         || name == "initialization_vector"
         || name.ends_with("_nonce")
         || name.ends_with("_iv")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn collect(source: &str) -> HashMap<String, Vec<Span>> {
+        let file = syn::parse_file(source).unwrap();
+        let mut collector = NonceCollector {
+            nonces: HashMap::new(),
+        };
+        collector.visit_file(&file);
+        collector.nonces
+    }
+
+    #[test]
+    fn only_encryption_calls_record_nonces() {
+        let nonces = collect(
+            r#"
+fn f() {
+    let nonce = [1u8; 12];
+    helper(&nonce);
+    helper(&nonce);
+}
+"#,
+        );
+        assert!(nonces.is_empty());
+    }
+
+    #[test]
+    fn free_and_method_encryption_calls_record_nonces() {
+        let free = collect(
+            r#"
+fn f() {
+    let nonce = [1u8; 12];
+    encrypt(&nonce);
+    encrypt(&nonce);
+}
+"#,
+        );
+        assert_eq!(free.get("nonce").map(Vec::len), Some(2));
+
+        let method = collect(
+            r#"
+fn f() {
+    let nonce = [1u8; 12];
+    aead.encrypt(&nonce);
+    aead.encrypt(&nonce);
+}
+"#,
+        );
+        assert_eq!(method.get("nonce").map(Vec::len), Some(2));
+    }
+
+    #[test]
+    fn encryption_call_names_are_recognized() {
+        assert!(is_encrypt_name("encrypt"));
+        assert!(is_encrypt_name("encrypt_in_place"));
+        assert!(is_encrypt_name("encrypt_next_in_place"));
+        assert!(!is_encrypt_name("decrypt"));
+        assert!(!is_encrypt_name("encrypt_user"));
+    }
 }

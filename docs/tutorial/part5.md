@@ -375,12 +375,11 @@ cargo run --bin cargo-cryptolint -- --manifest-path tests/fixtures/nonce_reuse/C
 You will see:
 
 ```text
-warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across multiple encryption calls
-warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across multiple encryption calls
+warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across 2 encryption calls
 ```
 
-The rule fires once per encryption call, so this fixture produces two
-nonce-reuse warnings. The scan also reports `rng-misuse/predictable-nonce` for the
+The rule fires once per reused variable, so this fixture produces one
+nonce-reuse warning. The scan also reports `rng-misuse/predictable-nonce` for the
 all-zero value and an SBOM metadata warning for the fixture crate.
 
 The rule is conservative: it only fires when the same local variable is reused
