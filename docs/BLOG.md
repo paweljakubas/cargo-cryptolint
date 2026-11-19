@@ -48,8 +48,8 @@ info = 20
 new_deny = 0
 ```
 
-With a baseline, the gate can fail only on *new* findings, making it practical
-for large legacy codebases.
+With a baseline and the `new_*` thresholds, the gate can fail only on *new*
+findings, making it practical for large legacy codebases.
 
 ### 4. Expanded secret detection
 

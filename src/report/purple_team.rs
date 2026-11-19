@@ -141,6 +141,7 @@ mod tests {
             parsed: 1,
             parse_errors: 0,
             findings: vec![finding],
+            baselined: vec![],
             allowed: vec![],
             suppressed: vec![],
             resolved: vec![],

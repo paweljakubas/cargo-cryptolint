@@ -138,7 +138,8 @@ git add examples/ci-tutorial/baseline.txt
 git commit -m "crypto: add cargo-cryptolint baseline"
 ```
 
-In CI, fail only on *new* findings:
+In CI, fail only on *new* findings by using `new_deny` instead of the total
+`deny` threshold:
 
 ```console
 cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml \
@@ -146,13 +147,15 @@ cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml \
 ```
 
 If a developer introduces a new MD5 call, it is not in the baseline and the
-build fails. Existing findings are ignored until they are fixed and removed
-from the baseline.
+build fails. Total `deny`/`warn` thresholds still count baseline findings, so
+remove or raise them for brownfield projects and use the `new_*` thresholds for
+incremental gating.
 
 #### Key takeaway
 
-Use `[ci]` thresholds for greenfield projects and `--baseline` for brownfield
-projects. Both keep policy violations from getting worse.
+Use total `[ci]` thresholds for greenfield projects and `new_*` thresholds with
+`--baseline` for brownfield projects. Both keep policy violations from getting
+worse.
 
 *Next: [Chapter 17: GitHub Actions example](#chapter-17-github-actions-example).*
 

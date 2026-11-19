@@ -415,8 +415,12 @@ pub fn run(cli: Cli) -> Result<u8> {
         }
     }
 
-    let active_counts = severity_counts(&outcome.findings);
-    let new_counts = active_counts;
+    let mut active_counts = severity_counts(&outcome.findings);
+    let baselined_counts = severity_counts(&outcome.baselined);
+    active_counts.deny += baselined_counts.deny;
+    active_counts.warn += baselined_counts.warn;
+    active_counts.info += baselined_counts.info;
+    let new_counts = severity_counts(&outcome.findings);
     if let Some(reason) = config
         .ci
         .check(&active_counts, &new_counts, baseline.is_some())

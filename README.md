@@ -123,7 +123,6 @@ Add a `cargo-cryptolint.toml` to your project root:
 [ci]
 deny = 0
 warn = 10
-new_deny = 0
 ```
 
 Then run in CI:
@@ -132,9 +131,17 @@ Then run in CI:
 cargo-cryptolint
 ```
 
-The command exits non-zero when a gate is breached.
+The command exits non-zero when a gate is breached. `deny`/`warn`/`info` count
+all active findings. With a baseline, `new_deny`/`new_warn`/`new_info` count only
+findings that are missing from that baseline.
 
-For incremental gating, store a baseline and fail only on *new* findings:
+For incremental gating on a legacy codebase, use the `new_*` thresholds instead
+of total thresholds:
+
+```toml
+[ci]
+new_deny = 0
+```
 
 ```console
 cargo-cryptolint --write-baseline baseline.txt

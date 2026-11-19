@@ -233,6 +233,7 @@ mod tests {
             parsed: 1,
             parse_errors: 0,
             findings: vec![finding("weak-hash/md5")],
+            baselined: vec![],
             allowed: vec![],
             suppressed: vec![],
             resolved: vec![],

@@ -32,6 +32,7 @@ pub struct ScanOutcome {
     pub parsed: usize,
     pub parse_errors: usize,
     pub findings: Vec<Finding>,
+    pub baselined: Vec<Finding>,
     pub allowed: Vec<Finding>,
     pub suppressed: Vec<Finding>,
     pub resolved: Vec<String>,
@@ -91,6 +92,7 @@ pub fn scan(
     let mut parsed = 0usize;
     let mut parse_errors = 0usize;
     let mut findings_active = Vec::new();
+    let mut baselined = Vec::new();
     let mut allowed = Vec::new();
     let mut suppressed = Vec::new();
     let mut inventory = Vec::new();
@@ -130,7 +132,9 @@ pub fn scan(
                 allowed.push(allowed_finding);
             } else if config.is_excluded(&finding) {
                 // Dropped by path-based rule exclusion.
-            } else if baseline.is_none_or(|set| !set.contains(&finding.fingerprint)) {
+            } else if baseline.is_some_and(|set| set.contains(&finding.fingerprint)) {
+                baselined.push(finding);
+            } else {
                 findings_active.push(finding);
             }
         }
@@ -145,6 +149,7 @@ pub fn scan(
             .then(left.rule_id.cmp(&right.rule_id))
     };
     findings_active.sort_by(sort);
+    baselined.sort_by(sort);
     allowed.sort_by(sort);
     suppressed.sort_by(sort);
 
@@ -175,6 +180,7 @@ pub fn scan(
         parsed,
         parse_errors,
         findings: findings_active,
+        baselined,
         allowed,
         suppressed,
         resolved,
