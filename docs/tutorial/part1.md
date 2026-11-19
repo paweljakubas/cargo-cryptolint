@@ -143,21 +143,25 @@ or suppressions.
 
 ```text
 error[rng-misuse/thread-rng]: thread_rng is not suitable for keys or nonces
-  --> src/lib.rs:11:5
-    |
-11 |     thread_rng().fill_bytes(&mut iv);
-    |     ^^^^^^^^^^^^
-    |
-    = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be
-              duplicated across process forks or VM snapshots, breaking
-              uniqueness assumptions for keys and nonces.
-    = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for
-            cryptographic keys and nonces.
-    = refs: Rust rand book: CSPRNGs, CWE-338
-    = cwe: CWE-338
-    = confidence: high
-    = short id: CR007
-    = fingerprint: blake3:09c7d07b53a312f4595b004fcb5a9a7d
+  --> src/lib.rs:20:5
+   |
+20 |     thread_rng().fill_bytes(&mut buffer);
+   |     ^^^^^^^^^^^^
+   |
+     = attack: ThreadRng is a CSPRNG, but it is not fork-safe; its state may be duplicated across process forks or VM snapshots, breaking uniqueness assumptions for keys and nonces.
+     = help: Use rand::rngs::OsRng or another fork-aware CSPRNG for cryptographic keys and nonces.
+     = refs: Rust rand book: CSPRNGs, CWE-338
+     = cwe: CWE-338
+     = exploit scenario: An adversary who shares the runtime can predict or influence non-fork-safe random material.
+     = mitre: T1120, T1005
+     = d3fend: D3-CP, D3-MAN
+     = red-team procedure: Predict or influence the non-fork-safe RNG output in a shared runtime, then derive keys or nonces that the application will use.
+     = cvss: 6.8 CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Monitor CI for non-cryptographic RNG imports and flag static or repeated nonce values.
+     = sdlc: Use CryptoRng traits, a CSPRNG, and unique nonces generated from a counter or random source.
+     = confidence: high
+     = short id: CR007
+     = fingerprint: blake3:139a349dfe3944918f665a76effcfcf4
 ```
 
 #### Field-by-field
@@ -197,9 +201,9 @@ file context (`production`, `tests`, `benches`, `examples`).
   "help": "Use rand::rngs::OsRng or another fork-aware CSPRNG...",
   "references": ["Rust rand book: CSPRNGs", "CWE-338"],
   "cwe": "CWE-338",
-  "location": { "path": "src/lib.rs", "line": 11, "column": 5 },
-  "snippet": "thread_rng().fill_bytes(&mut iv);",
-  "fingerprint": "blake3:09c7d07b53a312f4595b004fcb5a9a7d"
+  "location": { "path": "src/lib.rs", "line": 20, "column": 5 },
+  "snippet": "thread_rng().fill_bytes(&mut buffer);",
+  "fingerprint": "blake3:139a349dfe3944918f665a76effcfcf4"
 }
 ```
 

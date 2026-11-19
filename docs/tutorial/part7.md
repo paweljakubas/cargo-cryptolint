@@ -30,7 +30,7 @@ The MD5 finding now carries an extra block:
 ```text
      = mitre: T1550, T1565
      = threat actor profile: ransomware
-     = threat actor score: 4.5
+     = threat actor score: 3.3
 ```
 
 The score is derived from the profile's interest in the finding's MITRE
@@ -158,7 +158,7 @@ The output is a Markdown table:
 ```markdown
 | Finding | Rule | MITRE ATT&CK | D3FEND |
 |---|---|---|---|
-| `src/lib.rs:4` | `weak-hash/md5` | T1550, T1565 | D3-SU, D3-MAN |
+| `src/lib.rs:2` | `weak-hash/md5` | T1550, T1565 | D3-SU, D3-MAN |
 ```
 
 The human report also lists `= d3fend:` for each finding, and the JSON report
@@ -314,16 +314,16 @@ cargo run --bin cargo-cryptolint -- \
   --no-fail
 ```
 
-For the `supply-chain/vulnerable-crypto-crate` finding you will see:
+For the `supply-chain/vulnerable-crypto-crate` finding you will see `kev` and
+`epss` fields. With `--refresh-threat-intel` the values come from the live feed
+and vary by run; offline, the tool falls back to an embedded catalog such as:
 
 ```text
      = kev: CVE-2023-49092
      = epss: 0.0012
 ```
 
-If the machine is offline, the tool falls back to a small embedded catalog of
-crypto-related CVEs and still populates the fields. The JSON report includes
-`kev_cves` and `epss_score`.
+The JSON report includes `kev_cves` and `epss_score`.
 
 #### Key takeaway
 
@@ -360,8 +360,9 @@ The tool writes:
 - `/tmp/ch45-harnesses/fault_injection.rs`
 - `/tmp/ch45-harnesses/constant_time.rs`
 
-It then attempts to run the harnesses whose tools are present. If `ent` is not
-installed, the randomness check prints `skipped: ent not found` instead of
+It then attempts the checks whose tools are present. `cargo test` runs from the
+current directory, so run this command from a Cargo project root. If `ent` is
+not installed, the randomness check prints `skipped: ent not found` instead of
 failing.
 
 #### Key takeaway
@@ -443,7 +444,7 @@ The longest observed chain is: **weak-hash/md5 -> Objective: signature forgery**
 The findings are most consistent with the **ransomware** profile.
 
 ### Top control gaps
-The following MITRE ATT&CK techniques lack detection rules ...
+All mapped ATT&CK techniques have detection coverage.
 
 **Coverage summary:** 2 mapped techniques, 2 with detection rules (100.0%).
 **Known exploited CVEs observed:** 0.

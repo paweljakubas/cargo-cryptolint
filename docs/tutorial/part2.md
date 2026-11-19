@@ -519,7 +519,7 @@ On a real project with dependencies, you may also see:
 ```toml
 [package]
 name = "cargo-cryptolint-tutorial"
-version = "0.13.0"
+version = "0.14.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/your-org/your-repo"
@@ -656,11 +656,14 @@ cargo-cryptolint --manifest-path examples/tutorial/ch13-inventory/Cargo.toml \
 
 The package contains:
 
-- `findings.json` — full machine-readable report.
-- `summary.md` — human-readable summary with counts and recommended actions.
-- `inventory.json` — cryptographic inventory.
-- `rule-coverage.json` — which rules were active.
-- `fingerprints.txt` — stable fingerprints for baselining.
+- `findings.json` / `findings.md` — machine-readable and human-readable findings.
+- `summary.md` — counts and recommended actions.
+- `inventory.json` / `inventory.csv` — cryptographic inventory.
+- `rule-coverage.json` / `catalog.md` — active rules and recommendation authority.
+- `dependencies.json` — snapshot of `Cargo.lock`.
+- `metadata.json` — tool version, schema, command, git commit, and toolchain.
+- `ir-summary.md` — incident-response snapshot.
+- `maturity-scorecard.md` — process maturity scorecard.
 
 This is useful for security reviews, compliance evidence, and release sign-offs.
 

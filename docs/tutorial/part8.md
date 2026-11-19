@@ -62,7 +62,7 @@ You will see deny-level findings for:
 
 - `space-comm/sdls-weak-aead` (CR050) on `Aes128Ctr::new_from_slice`.
 - `space-comm/static-iv` (CR051) on `DOWNLINK_IV`.
-- `space-update/unsigned-firmware` (CR052) on `ota_update`.
+- `space-update/unsigned-firmware` (CR052) on `firmware_update`.
 - `space-boot/unsafe-secure-boot` (CR053) on `bypass_secure_boot`.
 
 Each finding also carries a SPARTA mapping, for example:
@@ -122,8 +122,8 @@ cargo-cryptolint \
   --inventory --policy aerospace --no-fail
 ```
 
-This lists the approved primitives (AES-256-GCM, Ed25519) and shows that the
-crate avoids weak or unauthenticated alternatives.
+This lists the approved primitives (AES-256-GCM, OsRng, Ed25519) and shows that
+the crate avoids weak or unauthenticated alternatives.
 
 #### CI gating
 

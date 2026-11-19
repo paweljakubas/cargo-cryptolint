@@ -133,7 +133,8 @@ mechanisms:
 - **Allowlist** in `cargo-cryptolint.toml` — for long-term, tracked exceptions.
 - **Inline suppression** in source — for local, justified exceptions.
 
-Both require a reason and an expiry so exceptions do not live forever.
+Allowlist entries require a reason, a ticket, and an expiry so exceptions do not
+live forever; inline suppressions require a local reason on the same line.
 
 #### Allowlist
 
@@ -180,8 +181,8 @@ the report.
 
 #### Key takeaway
 
-Every exception needs a reason, a ticket, and an expiry. If you cannot justify
-it, fix it.
+Long-lived exceptions need a reason, a ticket, and an expiry; inline
+suppressions need a local reason. If you cannot justify it, fix it.
 
 ---
 

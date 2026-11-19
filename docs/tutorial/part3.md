@@ -91,9 +91,16 @@ new.
 
 #### CI gates
 
-With the `[ci]` section added to `examples/ci-tutorial/cargo-cryptolint.toml`:
+The crate also contains an allowlist and a `[ci]` section:
 
 ```toml
+[[allowlist]]
+rule = "weak-hash/md5"
+path = "src/lib.rs"
+reason = "Legacy compatibility; tracked for removal in Q2"
+ticket = "SEC-123"
+expires = "2027-06-30"
+
 [ci]
 deny = 0
 warn = 5
@@ -105,10 +112,12 @@ Run the scan without `--no-fail`:
 cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml
 ```
 
-The output ends with:
+The MD5 finding is allowed by policy, so the active counts are one deny and one
+warn. The output ends with:
 
 ```text
-error: CI gate breached: 2 deny-level finding(s) exceed threshold 0
+2 finding(s): 1 deny, 1 warn, 0 info; 1 allowed by policy
+error: CI gate breached: 1 deny-level finding(s) exceed threshold 0
 ```
 
 and the exit code is `1`. This is what you want in CI.

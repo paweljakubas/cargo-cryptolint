@@ -45,8 +45,8 @@ You will see JSON such as:
 ```json
 {
   "tool_name": "cargo-cryptolint",
-  "tool_version": "0.13.0",
-  "schema_version": "0.13.0",
+  "tool_version": "0.14.0",
+  "schema_version": "0.14.0",
   "command": "target/debug/cargo-cryptolint --manifest-path examples/ci-tutorial/Cargo.toml --no-fail --audit-package /tmp/ci-audit",
   "scanned_path": "examples/ci-tutorial",
   "manifest_path": "examples/ci-tutorial/Cargo.toml",
@@ -117,11 +117,13 @@ The output is a Markdown report:
 |--------|-------|
 | resolved | 0 |
 | introduced | 0 |
-| unchanged | 1 |
+| unchanged | 3 |
 
 ## Unchanged findings
 
-- `blake3:...` — MD5 is cryptographically broken (`weak-hash/md5`)
+- `blake3:1a0e7f0cadac64987e6ca53407e1340a` — MD5 is cryptographically broken (`weak-hash/md5`)
+- `blake3:81910b1c2e8abfc92901f912f8858e8e` — MD5 is cryptographically broken (`weak-hash/md5`)
+- `blake3:d1a983ac3a5cd2e5ff4bbfb34304bc54` — MD5 is cryptographically broken (`weak-hash/md5`)
 ```
 
 In a real workflow, the resolved count goes up when a team fixes findings and
@@ -162,9 +164,9 @@ The output begins with a table:
 
 | Standard | Status | Findings |
 |----------|--------|----------|
-| NIST-SP-800-131A | fail | 1 |
-| RFC-6151 | fail | 1 |
-| CWE-327 | fail | 1 |
+| NIST-SP-800-131A | fail | 3 |
+| RFC-6151 | fail | 3 |
+| CWE-327 | fail | 3 |
 ```
 
 Standards with no findings are listed as `pass`. Each failing standard is
@@ -374,7 +376,12 @@ You will see:
 
 ```text
 warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across multiple encryption calls
+warning[rng-misuse/nonce-reuse]: nonce/IV variable `nonce` may be reused across multiple encryption calls
 ```
+
+The rule fires once per encryption call, so this fixture produces two
+nonce-reuse warnings. The scan also reports `rng-misuse/predictable-nonce` for the
+all-zero value and an SBOM metadata warning for the fixture crate.
 
 The rule is conservative: it only fires when the same local variable is reused
 inside one function. Cross-function reuse and reuse via mutable buffers are
@@ -399,6 +406,6 @@ blue-team reports, measure maturity, verify fixes, and produce attestations.
 
 For a concise reference, see the [README](../../README.md). For the complete rule set
 and configuration options, see the source code and the JSON schema in
-[`schemas/cargo-cryptolint-report-0.13.0.json`](../../schemas/cargo-cryptolint-report-0.13.0.json).
+[`schemas/cargo-cryptolint-report-0.14.0.json`](../../schemas/cargo-cryptolint-report-0.14.0.json).
 
 Happy secure coding!

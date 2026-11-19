@@ -13,7 +13,7 @@ cargo run --quiet -- --no-fail
 
 | Files scanned | Deny | Warn | Info | Notable rules |
 |---------------|------|------|------|---------------|
-| 72            | 0    | 46   | 6    | `secret-lifecycle/taint-exposure` (CR014), `primitive-misuse/rsa-pkcs1v15` (CR028), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013), `crypto-catalog/primitive` (CR021), `primitive-misuse/static-nonce` (CR030), `memory-hygiene/secret-to-growable-buffer` (CR024) |
+| 75            | 16   | 46   | 6    | `auto-comm/plain-can-frame` (CR061), `secret-lifecycle/taint-exposure` (CR014), `primitive-misuse/rsa-pkcs1v15` (CR028), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013), `crypto-catalog/primitive` (CR021), `primitive-misuse/static-nonce` (CR030), `memory-hygiene/secret-to-growable-buffer` (CR024) |
 
 ### Inventory summary (v0.14.0)
 
@@ -29,6 +29,8 @@ cargo run --quiet -- --no-fail
   known false-positive patterns in rule code.
 - Memory-hygiene and missing-zeroize findings are expected on secret-like types
   used in the test fixtures.
+- The 16 deny findings are domain rules matching rule implementations and
+  tutorial examples in this repository; they are expected in dogfooding.
 - New v0.14.0 purple-team features are validated by the expanded test suite and
   Part 7 tutorial: threat-actor profiles, attack trees/graphs, D3FEND mapping,
   red-team procedures and emulation plans, Linux detection-rule packs,
@@ -209,7 +211,7 @@ cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cns
 
 | Repository      | Deny | Warn | Info | Key v0.14.0 additions |
 |-----------------|------|------|------|-----------------------|
-| cargo-cryptolint| 0    | 46   | 6    | Purple-team feature test coverage; threat-actor profiles, attack trees/graphs, D3FEND mapping, red-team procedures, detection-rule packs, purple-team playbooks, KEV/EPSS enrichment, adversarial harnesses, purple-team metrics, and executive risk narrative |
+| cargo-cryptolint| 16   | 46   | 6    | Purple-team feature test coverage; threat-actor profiles, attack trees/graphs, D3FEND mapping, red-team procedures, detection-rule packs, purple-team playbooks, KEV/EPSS enrichment, adversarial harnesses, purple-team metrics, and executive risk narrative |
 | nova-slim       | 41   | 11   | 0    | No change from v0.13.0 |
 | bls             | 32   | 5    | 0    | No change from v0.13.0 |
 | amaru           | 1    | 47   | 11   | No change from v0.13.0 |

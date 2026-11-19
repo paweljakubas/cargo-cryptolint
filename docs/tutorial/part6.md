@@ -33,10 +33,10 @@ The human report now contains additional context for the MD5 finding:
 
 ```text
 error[weak-hash/md5]: MD5 is cryptographically broken
-  --> src/lib.rs:8:5
+  --> src/lib.rs:11:22
    |
- 8 |     let mut hasher = Md5::new();
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  11 |     let mut hasher = Md5::new();
+     |                      ^^^^^^^^
    |
    = attack: ...
    = help: ...
@@ -152,7 +152,7 @@ scenarios, blue-team actions, and tuning notes. For example:
 
 ### Findings
 
-- `weak-hash/md5` (`CR001`) — MD5 is cryptographically broken at `src/lib.rs:8`
+- `weak-hash/md5` (`CR001`) — MD5 is cryptographically broken at `src/lib.rs:11`
   - **Exploit scenario:** An attacker who intercepts the digest can craft a collision ...
   - **Blue-team action:** Alert on any build or runtime invocation of MD5 ...
   - **CVSS:** 7.5 CVSS:4.0/...
@@ -188,12 +188,12 @@ The output is a Markdown table:
 ```markdown
 # Codebase Security Maturity Scorecard
 
-**Overall maturity:** Satisfactory
+**Overall maturity:** Weak
 
 | Criterion | Rating | Evidence | Recommendation |
 |-----------|--------|----------|----------------|
 | Documentation | Missing | — | Add a README.md and a docs/ directory ... |
-| Testing & CI | Moderate | tests/ (1 tests) | Add unit/integration tests and run them in CI ... |
+| Testing & CI | Missing | — | Add unit/integration tests and run them in CI ... |
 ```
 
 Ratings are Missing, Weak, Moderate, Satisfactory, or Strong. Evidence lists
@@ -248,7 +248,7 @@ Because the MD5 call is still present, the report shows the fingerprint as
 
 ## Remaining baseline fingerprints
 
-- `blake3:...` — `weak-hash/md5` at `src/lib.rs:8`
+- `blake3:...` — `weak-hash/md5` at `src/lib.rs:9`
 
 1 baseline fingerprint(s) remain active.
 ```
@@ -386,8 +386,8 @@ No quantum-vulnerable primitives identified.
 
 | Primitive | Family | Location | Recommended replacement |
 |-----------|--------|----------|-------------------------|
-| `MD5` | hash | `src/lib.rs:9` | `SHA-256` |
-| `SHA-1` | hash | `src/lib.rs:13` | `SHA-256` |
+| `MD5` | hash | `src/lib.rs:11` | `SHA-256` |
+| `SHA-1` | hash | `src/lib.rs:15` | `SHA-256` |
 
 ## Priority 3: Other findings to address
 
@@ -430,12 +430,12 @@ The output is a single Markdown page:
 
 | Field | Value |
 |---|---|
-| Project | `cargo-cryptolint-tutorial-ch36` |
-| Date | 2026-11-13 ... |
-| Scanner version | 0.13.0 |
-| Schema version | 0.13.0 |
+| Project | `ch36-attestation` |
+| Date | 2026-11-19 ... |
+| Scanner version | 0.14.0 |
+| Schema version | 0.14.0 |
 | Findings | 1 active (1 deny, 0 warn, 0 info) |
-| Maturity grade | Satisfactory |
+| Maturity grade | Weak |
 | Compliance | fail |
 ```
 
