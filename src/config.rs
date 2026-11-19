@@ -102,12 +102,12 @@ pub enum RuleConfig {
 }
 
 impl RuleConfig {
-    pub fn to_severity(self) -> Severity {
+    pub fn to_severity(self) -> Option<Severity> {
         match self {
-            RuleConfig::Off => unreachable!("Off is filtered before conversion"),
-            RuleConfig::Deny => Severity::Deny,
-            RuleConfig::Warn => Severity::Warn,
-            RuleConfig::Info => Severity::Info,
+            RuleConfig::Off => None,
+            RuleConfig::Deny => Some(Severity::Deny),
+            RuleConfig::Warn => Some(Severity::Warn),
+            RuleConfig::Info => Some(Severity::Info),
         }
     }
 }
@@ -505,7 +505,7 @@ impl Config {
             "examples" => &self.context.examples,
             _ => return None,
         };
-        map.get(rule_id).copied().map(RuleConfig::to_severity)
+        map.get(rule_id).copied().and_then(RuleConfig::to_severity)
     }
 
     pub fn is_enabled(&self, rule_id: &str) -> bool {
@@ -515,12 +515,11 @@ impl Config {
         )
     }
 
-    pub fn effective_severity(&self, rule_id: &str, default: Severity) -> Severity {
-        self.rules
-            .get(rule_id)
-            .and_then(RuleEntry::severity)
-            .map(RuleConfig::to_severity)
-            .unwrap_or(default)
+    pub fn effective_severity(&self, rule_id: &str, default: Severity) -> Option<Severity> {
+        match self.rules.get(rule_id).and_then(RuleEntry::severity) {
+            Some(config) => config.to_severity(),
+            None => Some(default),
+        }
     }
 
     pub fn rule_params(&self, rule_id: &str) -> Option<&HashMap<String, toml::Value>> {
@@ -730,6 +729,32 @@ file = "custom-catalog.toml"
                 .file_name()
                 .unwrap(),
             "custom-catalog.toml"
+        );
+    }
+
+    #[test]
+    fn off_rules_have_no_effective_severity() {
+        let config = Config::from_source(
+            "test",
+            r#"
+[rules]
+"weak-hash/md5" = "off"
+
+[context.production]
+"weak-hash/md5" = "off"
+"#,
+        )
+        .unwrap();
+
+        assert!(!config.is_enabled("weak-hash/md5"));
+        assert_eq!(
+            config.effective_severity("weak-hash/md5", Severity::Deny),
+            None
+        );
+        assert_eq!(config.context_severity("weak-hash/md5", "production"), None);
+        assert_eq!(
+            config.effective_severity("weak-hash/sha1", Severity::Warn),
+            Some(Severity::Warn)
         );
     }
 

@@ -98,7 +98,8 @@ fn rule_coverage_json(config: &Config) -> String {
             default_severity: rule.default_severity().to_string(),
             effective_severity: config
                 .effective_severity(rule.id(), rule.default_severity())
-                .to_string(),
+                .map(|severity| severity.to_string())
+                .unwrap_or_else(|| "off".to_string()),
             confidence: rule.confidence().to_string(),
             cwe: rule.cwe().map(|s| s.to_string()),
             standards: rule.standards().iter().map(|s| s.to_string()).collect(),

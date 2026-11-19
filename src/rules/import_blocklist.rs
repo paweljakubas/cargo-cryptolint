@@ -54,16 +54,17 @@ fn configured_entries(config: &Config) -> Option<Vec<ImportBlocklistEntry>> {
         return None;
     }
 
-    Some(
-        config
-            .import_blocklist
-            .iter()
-            .map(|entry| ImportBlocklistEntry {
+    let entries: Vec<_> = config
+        .import_blocklist
+        .iter()
+        .filter_map(|entry| {
+            let severity = match entry.severity {
+                Some(configured) => configured.to_severity()?,
+                None => Severity::Warn,
+            };
+            Some(ImportBlocklistEntry {
                 crate_name: entry.crate_name.clone(),
-                severity: entry
-                    .severity
-                    .map(RuleConfig::to_severity)
-                    .unwrap_or(Severity::Warn),
+                severity,
                 message: entry.message.clone().unwrap_or_else(|| {
                     format!("Importing the {} crate is banned", entry.crate_name)
                 }),
@@ -73,8 +74,14 @@ fn configured_entries(config: &Config) -> Option<Vec<ImportBlocklistEntry>> {
                     .unwrap_or_else(|| format!("import-blocklist/{}", entry.crate_name)),
                 cwe: entry.cwe.clone(),
             })
-            .collect(),
-    )
+        })
+        .collect();
+
+    if entries.is_empty() {
+        None
+    } else {
+        Some(entries)
+    }
 }
 
 #[derive(Debug, Clone, serde::Deserialize)]
