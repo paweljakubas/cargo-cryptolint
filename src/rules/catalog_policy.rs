@@ -113,7 +113,6 @@ impl<'ast> Visit<'ast> for CatalogVisitor<'_, 'ast> {
     fn visit_path(&mut self, node: &'ast syn::Path) {
         if let Some((family, name)) = match_primitive(node) {
             self.emit(node, family, name);
-            return;
         }
         syn::visit::visit_path(self, node);
     }

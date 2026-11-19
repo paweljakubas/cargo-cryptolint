@@ -33,3 +33,23 @@ fn cnsa_flags_transitional_primitives() {
         .stdout(contains("transitional"))
         .stdout(contains("CNSA 2.0"));
 }
+
+#[test]
+fn custom_catalog_matches_generic_curve_type() {
+    let assert = cryptolint()
+        .args([
+            "--manifest-path",
+            "examples/tutorial/ch09-primitive-misuse/Cargo.toml",
+            "--recommendations-file",
+            "examples/custom-catalog/catalog.toml",
+            "--no-fail",
+        ])
+        .assert()
+        .success();
+
+    assert
+        .stdout(contains(
+            "error[crypto-catalog/primitive]: secp256k1 is forbidden under my-org",
+        ))
+        .stdout(contains("Use ML-DSA instead"));
+}

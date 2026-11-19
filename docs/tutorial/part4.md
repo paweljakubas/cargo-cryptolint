@@ -104,8 +104,8 @@ cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.t
 ```
 
 The `crypto-catalog/primitive` rule now uses your custom authority. In the
-`ch09-primitive-misuse` crate, `Secp256k1` becomes a deny-level finding, and the help text
-points to `ML-DSA`.
+`ch09-primitive-misuse` crate, `secp256k1` and `SHA-256` become deny-level
+findings, with help text pointing to `ML-DSA` and `SHA-3-256`.
 
 #### When to use a custom catalog
 

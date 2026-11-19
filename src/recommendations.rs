@@ -65,6 +65,14 @@ impl Catalog {
     pub fn recommend(&self, family: PrimitiveFamily, name: &str) -> Recommendation {
         self.recommendations
             .get(&(family, name.to_string()))
+            .or_else(|| {
+                self.recommendations
+                    .iter()
+                    .find_map(|((entry_family, entry_name), rec)| {
+                        (*entry_family == family && entry_name.eq_ignore_ascii_case(name))
+                            .then_some(rec)
+                    })
+            })
             .cloned()
             .unwrap_or_else(|| {
                 Recommendation::new(
@@ -1466,6 +1474,31 @@ mod tests {
         let rec = catalog.recommend(PrimitiveFamily::Hash, "FancyHash-9000");
         assert_eq!(rec.approval, Approval::Approved);
         assert!(rec.replacement.is_none());
+    }
+
+    #[test]
+    fn recommend_matches_names_case_insensitively() {
+        let toml = r#"
+authority = "acme-corp"
+
+[[recommendations]]
+family = "signature"
+name = "Secp256k1"
+approval = "forbidden"
+note = "Transition to PQC signatures."
+"#;
+        let catalog = Catalog::from_toml(toml).unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "secp256k1")
+                .approval,
+            Approval::Forbidden
+        );
+        let nist = Catalog::builtin("nist-sp-800-131a").unwrap();
+        assert_eq!(
+            nist.recommend(PrimitiveFamily::Hash, "md5").approval,
+            Approval::Forbidden
+        );
     }
 
     #[test]
