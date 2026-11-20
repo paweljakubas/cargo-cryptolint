@@ -4,6 +4,8 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://example.com/config_disable"
+description = "Config disable fixture"
+readme = false
 
 [workspace]
 
