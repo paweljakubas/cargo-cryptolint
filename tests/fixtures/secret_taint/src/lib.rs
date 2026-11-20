@@ -188,3 +188,21 @@ pub fn try_propagates_secret_expr() -> Result<(), ()> {
     println!("{:?}", leaked);
     Ok(())
 }
+
+pub fn match_secret_scrutinee_binding(secret: SecretKey) {
+    match secret {
+        key => println!("{:?}", key),
+    }
+}
+
+pub fn if_let_secret_scrutinee_binding(secret: SecretKey) {
+    if let key = secret {
+        println!("{:?}", key);
+    }
+}
+
+pub fn for_secret_scrutinee_binding(secrets: Vec<SecretKey>) {
+    for key in secrets {
+        println!("{:?}", key);
+    }
+}

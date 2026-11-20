@@ -184,6 +184,30 @@ fn detects_secret_exposure_sinks() {
         "should flag secret propagated through try operator: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(194)
+        }),
+        "should flag binding from secret match scrutinee: {findings:?}"
+    );
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(200)
+        }),
+        "should flag binding from secret if-let scrutinee: {findings:?}"
+    );
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(206)
+        }),
+        "should flag binding from secret for-loop scrutinee: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

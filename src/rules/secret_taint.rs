@@ -765,20 +765,35 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         syn::visit::visit_expr_call(self, node);
     }
 
-    fn visit_arm(&mut self, node: &'ast syn::Arm) {
-        let saved_locals = self.secret_locals.clone();
-        let saved_types = self.local_types.clone();
-        self.add_secret_field_bindings(&node.pat);
-        syn::visit::visit_arm(self, node);
-        self.secret_locals = saved_locals;
-        self.local_types = saved_types;
+    fn visit_expr_match(&mut self, node: &'ast syn::ExprMatch) {
+        self.visit_expr(&node.expr);
+        let scrutinee_secret =
+            self.is_secret_expr(&node.expr) || self.expr_has_secret_fields(&node.expr);
+        for arm in &node.arms {
+            let saved_locals = self.secret_locals.clone();
+            let saved_types = self.local_types.clone();
+            if scrutinee_secret {
+                self.add_local(&arm.pat);
+            }
+            self.add_secret_field_bindings(&arm.pat);
+            if let Some((_, guard)) = &arm.guard {
+                self.visit_expr(guard);
+            }
+            self.visit_expr(&arm.body);
+            self.secret_locals = saved_locals;
+            self.local_types = saved_types;
+        }
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        self.visit_expr(&node.expr);
         let saved_locals = self.secret_locals.clone();
         let saved_types = self.local_types.clone();
+        if self.is_secret_expr(&node.expr) || self.expr_has_secret_fields(&node.expr) {
+            self.add_local(&node.pat);
+        }
         self.add_secret_field_bindings(&node.pat);
-        syn::visit::visit_expr_for_loop(self, node);
+        self.visit_block(&node.body);
         self.secret_locals = saved_locals;
         self.local_types = saved_types;
     }
@@ -1470,20 +1485,35 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
         syn::visit::visit_expr_method_call(self, node);
     }
 
-    fn visit_arm(&mut self, node: &'ast syn::Arm) {
-        let saved_locals = self.locals.clone();
-        let saved_types = self.local_types.clone();
-        add_secret_field_bindings_to_locals(&node.pat, self.secret_fields, &mut self.locals);
-        syn::visit::visit_arm(self, node);
-        self.locals = saved_locals;
-        self.local_types = saved_types;
+    fn visit_expr_match(&mut self, node: &'ast syn::ExprMatch) {
+        self.visit_expr(&node.expr);
+        let scrutinee_secret =
+            self.is_secret_expr(&node.expr) || self.expr_has_secret_fields(&node.expr);
+        for arm in &node.arms {
+            let saved_locals = self.locals.clone();
+            let saved_types = self.local_types.clone();
+            if scrutinee_secret {
+                add_pat_names(&arm.pat, &mut self.locals);
+            }
+            add_secret_field_bindings_to_locals(&arm.pat, self.secret_fields, &mut self.locals);
+            if let Some((_, guard)) = &arm.guard {
+                self.visit_expr(guard);
+            }
+            self.visit_expr(&arm.body);
+            self.locals = saved_locals;
+            self.local_types = saved_types;
+        }
     }
 
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        self.visit_expr(&node.expr);
         let saved_locals = self.locals.clone();
         let saved_types = self.local_types.clone();
+        if self.is_secret_expr(&node.expr) || self.expr_has_secret_fields(&node.expr) {
+            add_pat_names(&node.pat, &mut self.locals);
+        }
         add_secret_field_bindings_to_locals(&node.pat, self.secret_fields, &mut self.locals);
-        syn::visit::visit_expr_for_loop(self, node);
+        self.visit_block(&node.body);
         self.locals = saved_locals;
         self.local_types = saved_types;
     }
