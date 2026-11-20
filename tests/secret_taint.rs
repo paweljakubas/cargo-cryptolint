@@ -54,6 +54,17 @@ fn detects_secret_exposure_sinks() {
         "should flag secret field config.key: {config_key_leaks:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["snippet"]
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("println!(\"{:?}\", key)")
+        }),
+        "should flag secret returned from method flowing to sink: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

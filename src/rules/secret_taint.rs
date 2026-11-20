@@ -91,7 +91,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Cast(cast) => self.is_secret_expr(&cast.expr),
             Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
             Expr::Call(call) => self.is_secret_call(&call.func),
-            Expr::MethodCall(call) => self.is_secret_expr(&call.receiver),
+            Expr::MethodCall(call) => {
+                self.is_secret_expr(&call.receiver)
+                    || self.secret_returning.contains(&call.method.to_string())
+            }
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
         }
@@ -791,7 +794,10 @@ impl ExposureCollector<'_> {
             Expr::Cast(cast) => self.is_secret_expr(&cast.expr),
             Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
             Expr::Call(call) => self.is_secret_call(&call.func),
-            Expr::MethodCall(call) => self.is_secret_expr(&call.receiver),
+            Expr::MethodCall(call) => {
+                self.is_secret_expr(&call.receiver)
+                    || self.secret_returning.contains(&call.method.to_string())
+            }
             Expr::Field(field) => self.is_secret_expr(&field.base),
             _ => false,
         }
