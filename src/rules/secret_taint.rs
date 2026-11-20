@@ -131,6 +131,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Struct(expr_struct) => expr_struct
+                .path
+                .segments
+                .last()
+                .map(|seg| seg.ident.to_string()),
             Expr::Call(call) => {
                 if let Expr::Path(func) = &*call.func {
                     func.path
@@ -1013,6 +1018,11 @@ impl ExposureCollector<'_> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Struct(expr_struct) => expr_struct
+                .path
+                .segments
+                .last()
+                .map(|seg| seg.ident.to_string()),
             Expr::Call(call) => {
                 if let Expr::Path(func) = &*call.func {
                     func.path

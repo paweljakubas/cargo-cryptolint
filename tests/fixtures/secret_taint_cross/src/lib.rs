@@ -68,3 +68,11 @@ fn make_holder() -> Holder {
 pub fn holder_from_returned_call() {
     leak_holder(make_holder());
 }
+
+pub fn holder_from_struct_literal() {
+    let h = Holder {
+        key: SecretKey([0; 32]),
+        name: String::new(),
+    };
+    leak_holder(h);
+}
