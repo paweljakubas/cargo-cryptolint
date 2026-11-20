@@ -14,6 +14,7 @@ struct JsonReport {
     findings: Vec<Value>,
     allowed: Vec<Value>,
     suppressed: Vec<Value>,
+    baselined: Vec<Value>,
     resolved: Vec<String>,
     summary: Summary,
 }
@@ -52,6 +53,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
     let findings = serialize_findings(&outcome.findings);
     let allowed = serialize_findings(&outcome.allowed);
     let suppressed = serialize_findings(&outcome.suppressed);
+    let baselined = serialize_findings(&outcome.baselined);
     let resolved = outcome.resolved.clone();
 
     let mut rules: Vec<RuleMetadata> = rules::all()
@@ -97,6 +99,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
         findings,
         allowed,
         suppressed,
+        baselined,
         resolved,
         summary,
     };
