@@ -23,12 +23,12 @@ pub fn generate(
     let mut written = Vec::new();
 
     let fuzz_path = dir.join("fuzz_target.rs");
-    fs::write(&fuzz_path, fuzz_stub(&targets))
+    fs::write(&fuzz_path, fuzz_harness::fuzz_stub(&targets))
         .with_context(|| format!("cannot write {}", fuzz_path.display()))?;
     written.push(fuzz_path);
 
     let proptest_path = dir.join("proptest.rs");
-    fs::write(&proptest_path, proptest_stub(&targets))
+    fs::write(&proptest_path, fuzz_harness::proptest_stub(&targets))
         .with_context(|| format!("cannot write {}", proptest_path.display()))?;
     written.push(proptest_path);
 
@@ -138,59 +138,6 @@ fn cargo_subcommand_exists(sub: &str) -> bool {
         .output()
         .map(|out| out.status.success())
         .unwrap_or(false)
-}
-
-fn fuzz_stub(targets: &std::collections::BTreeSet<fuzz_harness::Target>) -> String {
-    let mut output = String::new();
-    output.push_str("// Auto-generated cargo-fuzz target stub.\n");
-    output.push_str("// Review and adjust input types before running.\n\n");
-    output.push_str("#![no_main]\n\n");
-    output.push_str("use libfuzzer_sys::fuzz_target;\n\n");
-    output.push_str("fuzz_target!(|data: &[u8]| {\n");
-    for target in targets {
-        output.push_str(&format!(
-            "    // TODO: call {}::{}{}\n",
-            target.package,
-            target.item_path.join("::"),
-            if target.item_path.is_empty() {
-                target.name.clone()
-            } else {
-                format!("::{}", target.name)
-            }
-        ));
-        output.push_str(&format!(
-            "    // let _ = {}::{}(data);\n",
-            target.package, target.name
-        ));
-    }
-    output.push_str("});\n");
-    output
-}
-
-fn proptest_stub(targets: &std::collections::BTreeSet<fuzz_harness::Target>) -> String {
-    let mut output = String::new();
-    output.push_str("// Auto-generated proptest round-trip stub.\n");
-    output.push_str("// Review and adjust strategies before running.\n\n");
-    output.push_str("use proptest::prelude::*;\n\n");
-
-    for target in targets {
-        let fn_name = &target.name;
-        let full_path = format!(
-            "{}::{}{}",
-            target.package,
-            target.item_path.join("::"),
-            if target.item_path.is_empty() {
-                target.name.clone()
-            } else {
-                format!("::{}", target.name)
-            }
-        );
-        output.push_str(&format!(
-            "proptest! {{\n    #[test]\n    fn {fn_name}_round_trip(input in any::<Vec<u8>>()) {{\n        // TODO: implement round-trip via {full_path}\n        let _ = input;\n    }}\n}}\n\n"
-        ));
-    }
-
-    output
 }
 
 fn randomness_script() -> String {

@@ -139,7 +139,7 @@ fn is_interesting_name(name: &str) -> bool {
     false
 }
 
-fn fuzz_stub(targets: &BTreeSet<Target>) -> String {
+pub(crate) fn fuzz_stub(targets: &BTreeSet<Target>) -> String {
     let mut output = String::new();
     output.push_str("// Auto-generated cargo-fuzz target stub.\n");
     output.push_str("// Review and adjust input types before running.\n\n");
@@ -166,7 +166,7 @@ fn fuzz_stub(targets: &BTreeSet<Target>) -> String {
     output
 }
 
-fn proptest_stub(targets: &BTreeSet<Target>) -> String {
+pub(crate) fn proptest_stub(targets: &BTreeSet<Target>) -> String {
     let mut output = String::new();
     output.push_str("// Auto-generated proptest round-trip stub.\n");
     output.push_str("// Review and adjust strategies before running.\n\n");
