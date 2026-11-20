@@ -176,3 +176,8 @@ pub fn if_let_secret_binding(key: SecretKey) {
         println!("{:?}", secret);
     }
 }
+
+pub fn let_else_destructured_secret_field(config: Config) {
+    let Config { key, .. } = config else { return; };
+    println!("{:?}", key);
+}
