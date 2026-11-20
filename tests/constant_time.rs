@@ -54,8 +54,8 @@ fn detects_non_constant_time_operations_on_secrets() {
         .collect();
 
     assert!(
-        constant_time.len() >= 8,
-        "expected at least eight constant-time findings: {constant_time:?}"
+        constant_time.len() >= 9,
+        "expected at least nine constant-time findings: {constant_time:?}"
     );
 }
 

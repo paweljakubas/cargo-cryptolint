@@ -58,3 +58,8 @@ impl SecretKey {
         self == other
     }
 }
+
+pub fn eq_method_with_secret_arg(public: u64, secret: &SecretKey) -> bool {
+    // Should flag: equality method with secret argument.
+    public.eq(secret)
+}

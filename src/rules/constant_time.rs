@@ -284,14 +284,17 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
-        if self.is_secret_expr(&node.receiver) {
-            let method = node.method.to_string();
-            if matches!(
-                method.as_str(),
-                "eq" | "ne" | "cmp" | "partial_cmp" | "min" | "max" | "clamp"
-            ) {
-                self.emit(node.span(), &format!(".{method}() on secret"));
-            }
+        let method = node.method.to_string();
+        let receiver_secret = self.is_secret_expr(&node.receiver);
+        let arg_secret = node.args.iter().any(|arg| self.is_secret_expr(arg));
+        let is_secret_comparison = match method.as_str() {
+            "eq" | "ne" | "cmp" | "partial_cmp" => receiver_secret || arg_secret,
+            "min" | "max" | "clamp" => receiver_secret,
+            _ => false,
+        };
+
+        if is_secret_comparison {
+            self.emit(node.span(), &format!(".{method}() on secret"));
         }
         syn::visit::visit_expr_method_call(self, node);
     }
