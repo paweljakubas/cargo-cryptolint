@@ -47,8 +47,6 @@ pub fn render(outcome: &ScanOutcome) -> String {
         return output;
     }
 
-    output.push_str("\n## Findings\n\n");
-
     let mut groups: Vec<(String, Vec<&crate::finding::Finding>)> = Vec::new();
     for finding in &outcome.findings {
         if let Some((_, items)) = groups.iter_mut().find(|(rule, _)| rule == &finding.rule_id) {
@@ -58,6 +56,13 @@ pub fn render(outcome: &ScanOutcome) -> String {
         }
     }
 
+    output.push_str("\n## Findings by rule\n\n");
+    output.push_str("| Rule | Findings |\n|---|---:|\n");
+    for (rule_id, findings) in &groups {
+        output.push_str(&format!("| `{rule_id}` | {} |\n", findings.len()));
+    }
+
+    output.push_str("\n## Findings\n\n");
     for (rule_id, findings) in groups {
         output.push_str(&format!(
             "### `{rule_id}` ({} finding{})\n",
