@@ -980,6 +980,20 @@ impl ExposureCollector<'_> {
         }
     }
 
+    fn expr_known_type(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::Path(path) => path
+                .path
+                .segments
+                .last()
+                .and_then(|seg| self.local_types.get(&seg.ident.to_string()).cloned()),
+            Expr::Reference(reference) => self.expr_known_type(&reference.expr),
+            Expr::Paren(paren) => self.expr_known_type(&paren.expr),
+            Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            _ => None,
+        }
+    }
+
     fn expr_has_secret_fields(&self, expr: &Expr) -> bool {
         match expr {
             Expr::Path(path) => {
@@ -1101,16 +1115,24 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
             if let Some(name) = type_last_segment(&pat_type.ty) {
                 record_local_type_map(&pat_type.pat, name, &mut self.local_types);
             }
+        } else if let Some(init) = &node.init {
+            if let Some(ty) = self.expr_known_type(&init.expr) {
+                record_local_type_map(&node.pat, ty, &mut self.local_types);
+            }
         }
 
         syn::visit::visit_local(self, node);
     }
 
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        if self.is_secret_expr(&node.right) {
-            if let Expr::Path(path) = &*node.left {
-                if let Some(last) = path.path.segments.last() {
-                    self.locals.insert(last.ident.to_string());
+        if let Expr::Path(path) = &*node.left {
+            if let Some(last) = path.path.segments.last() {
+                let name = last.ident.to_string();
+                if self.is_secret_expr(&node.right) {
+                    self.locals.insert(name.clone());
+                }
+                if let Some(ty) = self.expr_known_type(&node.right) {
+                    self.local_types.insert(name, ty);
                 }
             }
         }
