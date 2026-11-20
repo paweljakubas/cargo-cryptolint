@@ -270,3 +270,12 @@ pub fn array_contains_secret(key: SecretKey) {
     let arr = [key];
     println!("{:?}", arr);
 }
+
+pub fn array_index_contains_secret(key: SecretKey) {
+    let arr = [key];
+    println!("{:?}", arr[0]);
+}
+
+pub fn deref_secret_reference(key: &SecretKey) {
+    println!("{:?}", *key);
+}

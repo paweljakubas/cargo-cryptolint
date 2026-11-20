@@ -272,6 +272,22 @@ fn detects_secret_exposure_sinks() {
         "should flag array containing secret: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(276)
+        }),
+        "should flag indexed element from secret array: {findings:?}"
+    );
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(280)
+        }),
+        "should flag dereferenced secret reference: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

@@ -174,6 +174,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 
         match expr {
             Expr::Field(field) => self.is_secret_field(field),
+            Expr::Index(index) => self.expr_has_secret_fields(&index.expr),
+            Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
+                self.expr_has_secret_fields(&unary.expr)
+            }
             _ => false,
         }
     }
@@ -1345,6 +1349,10 @@ impl ExposureCollector<'_> {
 
         match expr {
             Expr::Field(field) => self.is_secret_field(field),
+            Expr::Index(index) => self.expr_has_secret_fields(&index.expr),
+            Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
+                self.expr_has_secret_fields(&unary.expr)
+            }
             _ => false,
         }
     }
