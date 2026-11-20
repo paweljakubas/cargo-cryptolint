@@ -304,3 +304,7 @@ pub fn leak_option_tuple_secret_from_call() {
         println!("{:?}", key);
     }
 }
+
+pub fn leak_tuple_secret_field_access() {
+    println!("{:?}", returns_tuple_secret().0);
+}

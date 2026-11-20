@@ -2093,6 +2093,9 @@ fn exposure_is_secret_expr(
             exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
                 || secret_returning.contains(&call.method.to_string())
         }
+        Expr::Field(field) => {
+            exposure_is_secret_expr(&field.base, locals, secret_types, secret_returning)
+        }
         _ => false,
     }
 }
