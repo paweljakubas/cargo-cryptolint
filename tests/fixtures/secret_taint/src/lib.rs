@@ -260,3 +260,13 @@ pub fn leak_config_field_from_option_result() {
         println!("{:?}", config.key);
     }
 }
+
+pub fn tuple_contains_secret(key: SecretKey) {
+    let pair = (key, "ok");
+    println!("{:?}", pair);
+}
+
+pub fn array_contains_secret(key: SecretKey) {
+    let arr = [key];
+    println!("{:?}", arr);
+}

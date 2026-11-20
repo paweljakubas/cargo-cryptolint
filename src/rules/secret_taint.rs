@@ -138,6 +138,17 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                     || self.secret_fields.contains_key(&name)
                     || is_secret_like(&name)
             }),
+            Expr::Tuple(tuple) => tuple
+                .elems
+                .iter()
+                .any(|elem| self.is_secret_expr(elem) || self.expr_has_secret_fields(elem)),
+            Expr::Array(array) => array
+                .elems
+                .iter()
+                .any(|elem| self.is_secret_expr(elem) || self.expr_has_secret_fields(elem)),
+            Expr::Repeat(repeat) => {
+                self.is_secret_expr(&repeat.expr) || self.expr_has_secret_fields(&repeat.expr)
+            }
             Expr::Call(call) => {
                 self.is_secret_call(&call.func)
                     || (is_wrapper_constructor_call(&call.func)
@@ -1257,6 +1268,17 @@ impl ExposureCollector<'_> {
                     || self.secret_fields.contains_key(&name)
                     || is_secret_like(&name)
             }),
+            Expr::Tuple(tuple) => tuple
+                .elems
+                .iter()
+                .any(|elem| self.is_secret_expr(elem) || self.expr_has_secret_fields(elem)),
+            Expr::Array(array) => array
+                .elems
+                .iter()
+                .any(|elem| self.is_secret_expr(elem) || self.expr_has_secret_fields(elem)),
+            Expr::Repeat(repeat) => {
+                self.is_secret_expr(&repeat.expr) || self.expr_has_secret_fields(&repeat.expr)
+            }
             Expr::Call(call) => {
                 self.is_secret_call(&call.func)
                     || (is_wrapper_constructor_call(&call.func)
@@ -1981,6 +2003,17 @@ fn exposure_is_secret_expr(
             let name = seg.ident.to_string();
             secret_types.contains(&name) || is_secret_like(&name)
         }),
+        Expr::Tuple(tuple) => tuple
+            .elems
+            .iter()
+            .any(|elem| exposure_is_secret_expr(elem, locals, secret_types, secret_returning)),
+        Expr::Array(array) => array
+            .elems
+            .iter()
+            .any(|elem| exposure_is_secret_expr(elem, locals, secret_types, secret_returning)),
+        Expr::Repeat(repeat) => {
+            exposure_is_secret_expr(&repeat.expr, locals, secret_types, secret_returning)
+        }
         Expr::Call(call) => {
             exposure_expr_is_secret_call(&call.func, secret_types, secret_returning)
         }
