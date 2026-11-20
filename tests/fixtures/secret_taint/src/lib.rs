@@ -141,3 +141,10 @@ pub fn for_destructured_secret_field(configs: Vec<Config>) {
         println!("{:?}", key);
     }
 }
+
+pub struct RawSecret([u8; 16]);
+
+pub fn tuple_struct_constructed_secret() {
+    let key = RawSecret([0u8; 16]);
+    println!("{:?}", key);
+}

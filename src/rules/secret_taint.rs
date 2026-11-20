@@ -138,10 +138,19 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                 .map(|seg| seg.ident.to_string()),
             Expr::Call(call) => {
                 if let Expr::Path(func) = &*call.func {
-                    func.path
-                        .segments
-                        .last()
-                        .and_then(|seg| self.return_types.get(&seg.ident.to_string()).cloned())
+                    func.path.segments.last().and_then(|seg| {
+                        let name = seg.ident.to_string();
+                        self.return_types.get(&name).cloned().or_else(|| {
+                            if self.secret_types.contains(&name)
+                                || self.secret_fields.contains_key(&name)
+                                || is_secret_like(&name)
+                            {
+                                Some(name)
+                            } else {
+                                None
+                            }
+                        })
+                    })
                 } else {
                     None
                 }
@@ -210,7 +219,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         let Some(last) = path.path.segments.last() else {
             return false;
         };
-        self.secret_returning.contains(&last.ident.to_string())
+        let name = last.ident.to_string();
+        self.secret_returning.contains(&name)
+            || self.secret_types.contains(&name)
+            || is_secret_like(&name)
     }
 
     fn add_local(&mut self, pat: &Pat) {
@@ -1098,10 +1110,19 @@ impl ExposureCollector<'_> {
                 .map(|seg| seg.ident.to_string()),
             Expr::Call(call) => {
                 if let Expr::Path(func) = &*call.func {
-                    func.path
-                        .segments
-                        .last()
-                        .and_then(|seg| self.return_types.get(&seg.ident.to_string()).cloned())
+                    func.path.segments.last().and_then(|seg| {
+                        let name = seg.ident.to_string();
+                        self.return_types.get(&name).cloned().or_else(|| {
+                            if self.secret_types.contains(&name)
+                                || self.secret_fields.contains_key(&name)
+                                || is_secret_like(&name)
+                            {
+                                Some(name)
+                            } else {
+                                None
+                            }
+                        })
+                    })
                 } else {
                     None
                 }
@@ -1155,7 +1176,10 @@ impl ExposureCollector<'_> {
         let Some(last) = path.path.segments.last() else {
             return false;
         };
-        self.secret_returning.contains(&last.ident.to_string())
+        let name = last.ident.to_string();
+        self.secret_returning.contains(&name)
+            || self.secret_types.contains(&name)
+            || is_secret_like(&name)
     }
 
     fn is_sink_macro(&self, mac: &syn::Macro) -> bool {
