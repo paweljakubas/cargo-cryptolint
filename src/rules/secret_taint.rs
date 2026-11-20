@@ -464,10 +464,29 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         }
 
         for arg in &node.sig.inputs {
-            if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
-                self.record_local_type(pat, ty);
-                if self.is_secret_type(ty) {
-                    self.add_local(pat);
+            match arg {
+                FnArg::Receiver(receiver) => {
+                    if let Type::Reference(reference) = receiver.ty.as_ref() {
+                        if let Some(name) = type_last_segment(&reference.elem) {
+                            self.local_types.insert("self".to_string(), name);
+                        }
+                        if self.is_secret_type(&reference.elem) {
+                            self.secret_locals.insert("self".to_string());
+                        }
+                    } else {
+                        if let Some(name) = type_last_segment(receiver.ty.as_ref()) {
+                            self.local_types.insert("self".to_string(), name);
+                        }
+                        if self.is_secret_type(receiver.ty.as_ref()) {
+                            self.secret_locals.insert("self".to_string());
+                        }
+                    }
+                }
+                FnArg::Typed(PatType { pat, ty, .. }) => {
+                    self.record_local_type(pat, ty);
+                    if self.is_secret_type(ty) {
+                        self.add_local(pat);
+                    }
                 }
             }
         }
