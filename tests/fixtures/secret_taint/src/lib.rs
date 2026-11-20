@@ -181,3 +181,10 @@ pub fn let_else_destructured_secret_field(config: Config) {
     let Config { key, .. } = config else { return; };
     println!("{:?}", key);
 }
+
+pub fn try_propagates_secret_expr() -> Result<(), ()> {
+    let key = SecretKey { bytes: [0u8; 32] };
+    let leaked = (&key)?;
+    println!("{:?}", leaked);
+    Ok(())
+}

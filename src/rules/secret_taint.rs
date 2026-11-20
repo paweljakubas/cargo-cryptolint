@@ -98,6 +98,14 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Reference(reference) => self.is_secret_expr(&reference.expr),
             Expr::Cast(cast) => self.is_secret_expr(&cast.expr),
             Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
+            Expr::Try(expr_try) => self.is_secret_expr(&expr_try.expr),
+            Expr::Await(expr_await) => self.is_secret_expr(&expr_await.base),
+            Expr::Struct(expr_struct) => expr_struct.path.segments.last().is_some_and(|seg| {
+                let name = seg.ident.to_string();
+                self.secret_types.contains(&name)
+                    || self.secret_fields.contains_key(&name)
+                    || is_secret_like(&name)
+            }),
             Expr::Call(call) => self.is_secret_call(&call.func),
             Expr::MethodCall(call) => {
                 self.is_secret_expr(&call.receiver)
@@ -131,6 +139,8 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Try(expr_try) => self.expr_known_type(&expr_try.expr),
+            Expr::Await(expr_await) => self.expr_known_type(&expr_await.base),
             Expr::Struct(expr_struct) => expr_struct
                 .path
                 .segments
@@ -1148,6 +1158,14 @@ impl ExposureCollector<'_> {
             Expr::Reference(reference) => self.is_secret_expr(&reference.expr),
             Expr::Cast(cast) => self.is_secret_expr(&cast.expr),
             Expr::Paren(paren) => self.is_secret_expr(&paren.expr),
+            Expr::Try(expr_try) => self.is_secret_expr(&expr_try.expr),
+            Expr::Await(expr_await) => self.is_secret_expr(&expr_await.base),
+            Expr::Struct(expr_struct) => expr_struct.path.segments.last().is_some_and(|seg| {
+                let name = seg.ident.to_string();
+                self.secret_types.contains(&name)
+                    || self.secret_fields.contains_key(&name)
+                    || is_secret_like(&name)
+            }),
             Expr::Call(call) => self.is_secret_call(&call.func),
             Expr::MethodCall(call) => {
                 self.is_secret_expr(&call.receiver)
@@ -1168,6 +1186,8 @@ impl ExposureCollector<'_> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Try(expr_try) => self.expr_known_type(&expr_try.expr),
+            Expr::Await(expr_await) => self.expr_known_type(&expr_await.base),
             Expr::Struct(expr_struct) => expr_struct
                 .path
                 .segments
@@ -1761,6 +1781,20 @@ fn exposure_expr_known_type(
             secret_types,
             secret_fields_map,
         ),
+        Expr::Try(expr_try) => exposure_expr_known_type(
+            &expr_try.expr,
+            local_types,
+            return_types,
+            secret_types,
+            secret_fields_map,
+        ),
+        Expr::Await(expr_await) => exposure_expr_known_type(
+            &expr_await.base,
+            local_types,
+            return_types,
+            secret_types,
+            secret_fields_map,
+        ),
         Expr::Struct(expr_struct) => expr_struct
             .path
             .segments
@@ -1825,6 +1859,16 @@ fn exposure_is_secret_expr(
         Expr::Paren(paren) => {
             exposure_is_secret_expr(&paren.expr, locals, secret_types, secret_returning)
         }
+        Expr::Try(expr_try) => {
+            exposure_is_secret_expr(&expr_try.expr, locals, secret_types, secret_returning)
+        }
+        Expr::Await(expr_await) => {
+            exposure_is_secret_expr(&expr_await.base, locals, secret_types, secret_returning)
+        }
+        Expr::Struct(expr_struct) => expr_struct.path.segments.last().is_some_and(|seg| {
+            let name = seg.ident.to_string();
+            secret_types.contains(&name) || is_secret_like(&name)
+        }),
         Expr::Call(call) => {
             exposure_expr_is_secret_call(&call.func, secret_types, secret_returning)
         }
