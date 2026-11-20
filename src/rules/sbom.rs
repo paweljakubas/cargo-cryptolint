@@ -52,6 +52,12 @@ impl Rule for SbomMetadata {
         if package.get("repository").is_none() {
             missing.push("repository");
         }
+        if package.get("readme").is_none() {
+            missing.push("readme");
+        }
+        if package.get("description").is_none() {
+            missing.push("description");
+        }
 
         if missing.is_empty() {
             return;
@@ -67,7 +73,7 @@ impl Rule for SbomMetadata {
             "supply-chain/sbom-metadata",
             &message,
             "Incomplete package metadata makes SBOM generation, license compliance, and supply-chain audit tracing unreliable.",
-            "Add license (or license-file), repository, readme, and other metadata to the [package] section of Cargo.toml.",
+            "Add license (or license-file), repository, readme, description, and other metadata to the [package] section of Cargo.toml.",
             &["CWE-1104", "OWASP-SBOM", "CycloneDX"],
             Path::new("Cargo.toml"),
             1,
