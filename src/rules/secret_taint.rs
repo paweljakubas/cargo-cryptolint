@@ -235,6 +235,16 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                     self.add_local(element);
                 }
             }
+            Pat::TupleStruct(tuple) => {
+                for element in &tuple.elems {
+                    self.add_local(element);
+                }
+            }
+            Pat::Struct(pat_struct) => {
+                for field in &pat_struct.fields {
+                    self.add_local(&field.pat);
+                }
+            }
             Pat::Type(pat_type) => {
                 self.record_local_type_for_pat(&pat_type.pat, type_name(&pat_type.ty));
                 if self.is_secret_type(&pat_type.ty) {
@@ -243,6 +253,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             }
             Pat::Reference(reference) => self.add_local(&reference.pat),
             Pat::Paren(paren) => self.add_local(&paren.pat),
+            Pat::Or(pat_or) => {
+                for case in &pat_or.cases {
+                    self.add_local(case);
+                }
+            }
             _ => {}
         }
     }

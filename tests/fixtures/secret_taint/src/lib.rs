@@ -148,3 +148,8 @@ pub fn tuple_struct_constructed_secret() {
     let key = RawSecret([0u8; 16]);
     println!("{:?}", key);
 }
+
+pub fn destructured_tuple_struct_secret(key: SecretKey) {
+    let SecretKey(bytes) = key;
+    println!("{:?}", bytes);
+}
