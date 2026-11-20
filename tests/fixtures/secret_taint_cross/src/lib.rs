@@ -19,3 +19,13 @@ fn middle(key: SecretKey) {
 pub fn safe_pass(key: SecretKey) -> Vec<u8> {
     key.0.to_vec()
 }
+
+impl SecretKey {
+    pub fn leak(&self) {
+        println!("{:?}", self);
+    }
+}
+
+pub fn method_cross(key: &SecretKey) {
+    key.leak();
+}

@@ -339,7 +339,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                 &format!(".{method}()"),
                 "/* remove or replace with audited operation */",
             );
-        } else if arg_secret
+            return;
+        }
+
+        if arg_secret
             && matches!(
                 method.as_str(),
                 "write" | "write_all" | "send" | "expect" | "unwrap" | "serialize" | "to_string"
@@ -349,6 +352,21 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                 call.span(),
                 &format!(".{method}(...) with secret argument"),
                 "/* remove or replace with audited operation */",
+            );
+            return;
+        }
+
+        if self.exposing_functions.contains(&method) && (arg_secret || receiver_secret) {
+            if let Some(current) = self.current_function_name() {
+                if self.direct_sinks.contains(current) {
+                    return;
+                }
+            }
+
+            self.emit(
+                call.span(),
+                &format!("{method}(...) cross-function exposure"),
+                "/* do not pass secret material to this helper */",
             );
         }
     }
@@ -394,10 +412,6 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         if self.exposing_functions.contains(&name)
             && call.args.iter().any(|arg| self.is_secret_expr(arg))
         {
-            // Heuristic call-site minimization: only report the outermost call in a
-            // transitive exposure chain. If the current function already contains a
-            // direct sink, the cross-function finding is redundant with the direct
-            // sink finding reported inside this function.
             if let Some(current) = self.current_function_name() {
                 if self.direct_sinks.contains(current) {
                     return;
@@ -952,25 +966,38 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
         let method = node.method.to_string();
         let receiver_secret = self.is_secret_expr(&node.receiver);
         let arg_secret = node.args.iter().any(|arg| self.is_secret_expr(arg));
-        let is_exposure = receiver_secret
+
+        let receiver_sink = receiver_secret
             && matches!(
                 method.as_str(),
                 "to_string" | "to_owned" | "clone" | "serialize" | "send" | "into"
-            )
-            || arg_secret
-                && matches!(
-                    method.as_str(),
-                    "write"
-                        | "write_all"
-                        | "send"
-                        | "expect"
-                        | "unwrap"
-                        | "serialize"
-                        | "to_string"
-                );
-        if is_exposure {
+            );
+        let arg_sink = arg_secret
+            && matches!(
+                method.as_str(),
+                "write" | "write_all" | "send" | "expect" | "unwrap" | "serialize" | "to_string"
+            );
+        if receiver_sink || arg_sink {
             self.direct_exposure = true;
         }
+
+        if arg_secret || receiver_secret {
+            let mut secret_indices: Vec<usize> = node
+                .args
+                .iter()
+                .enumerate()
+                .filter(|(_, arg)| self.is_secret_expr(arg))
+                .map(|(idx, _)| idx)
+                .collect();
+            if receiver_secret && secret_indices.is_empty() {
+                // Receiver-driven secret flow (e.g. secret.method()).
+                secret_indices.push(0);
+            }
+            if !secret_indices.is_empty() {
+                self.calls.push((method.clone(), secret_indices));
+            }
+        }
+
         syn::visit::visit_expr_method_call(self, node);
     }
 }
