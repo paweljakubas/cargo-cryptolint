@@ -17,3 +17,4 @@
 "insecure-tls/weak-protocol" = "warn"
 "pqc/classical-algorithm" = "warn"
 "ffi-crypto/openssl-weak-symbol" = "warn"
+"rng-misuse/nonce-reuse" = "warn"

@@ -30,3 +30,6 @@
 "insecure-tls/weak-protocol" = "deny"
 "pqc/classical-algorithm" = "warn"
 "ffi-crypto/openssl-weak-symbol" = "warn"
+"rng-misuse/nonce-reuse" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"space-comm/static-iv" = "deny"

@@ -18,3 +18,5 @@
 # Future PQC migration rules (not yet implemented):
 # "pqc/classical-kem" = "warn"
 # "pqc/classical-signature" = "warn"
+"rng-misuse/nonce-reuse" = "warn"
+"secret-lifecycle/constant-time" = "warn"

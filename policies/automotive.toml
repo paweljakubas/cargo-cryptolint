@@ -22,6 +22,7 @@
 "primitive-misuse/rsa-pkcs1v15" = "deny"
 "primitive-misuse/md5-hmac" = "deny"
 "primitive-misuse/static-nonce" = "deny"
+"space-comm/static-iv" = "deny"
 "rng-misuse/thread-rng" = "warn"
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "rng-misuse/predictable-nonce" = "warn"

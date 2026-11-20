@@ -32,5 +32,7 @@
 "primitive-misuse/rsa-pkcs1v15" = "warn"
 "primitive-misuse/md5-hmac" = "deny"
 "primitive-misuse/static-nonce" = "deny"
+"space-comm/static-iv" = "deny"
 "primitive-misuse/deterministic-ecdsa" = "warn"
 "primitive-misuse/weak-kdf-params" = "info"
+"rng-misuse/nonce-reuse" = "deny"

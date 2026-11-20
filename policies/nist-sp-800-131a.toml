@@ -13,3 +13,6 @@
 "rng-misuse/missing-cryptorng-bound" = "warn"
 "secret-lifecycle/insecure-debug" = "warn"
 "secret-lifecycle/constant-time" = "warn"
+"rng-misuse/nonce-reuse" = "deny"
+"primitive-misuse/static-nonce" = "deny"
+"space-comm/static-iv" = "deny"
