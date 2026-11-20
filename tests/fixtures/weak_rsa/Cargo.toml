@@ -4,6 +4,8 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://example.com/weak_rsa"
+description = "weak-rsa fixture"
+readme = false
 
 # Standalone workspace so this fixture is not treated as part of the parent package.
 [workspace]

@@ -4,6 +4,8 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://example.com/predictable_nonce"
+description = "predictable-nonce fixture"
+readme = false
 
 [workspace]
 

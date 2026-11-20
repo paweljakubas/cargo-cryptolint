@@ -4,5 +4,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://example.com/cargo-cryptolint-tutorial-ch07"
+description = "Tutorial ch07-weak-primitives example"
+readme = false
 
 [workspace]

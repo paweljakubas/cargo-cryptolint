@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://example.com/"
+description = "Tutorial ch43-purple-team-playbooks example"
+readme = false
 
 [dependencies]
 md5 = "0.7"

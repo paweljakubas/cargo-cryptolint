@@ -4,5 +4,7 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://example.com/"
+description = "Tutorial ch45-adversarial-harnesses example"
+readme = false
 
 [dependencies]

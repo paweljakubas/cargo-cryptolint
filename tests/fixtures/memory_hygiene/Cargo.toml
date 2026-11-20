@@ -4,5 +4,7 @@ version = "0.0.0"
 edition = "2021"
 license = "MIT"
 repository = "https://example.com/memory_hygiene"
+description = "memory-hygiene fixture"
+readme = false
 
 [workspace]
