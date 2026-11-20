@@ -35,6 +35,12 @@ pub fn render(outcome: &ScanOutcome) -> String {
             outcome.suppressed.len()
         ));
     }
+    if !outcome.baselined.is_empty() {
+        output.push_str(&format!(
+            "{} finding(s) baselined.\n",
+            outcome.baselined.len()
+        ));
+    }
     if !outcome.resolved.is_empty() {
         output.push_str(&format!(
             "{} baseline fingerprint(s) no longer present.\n",
