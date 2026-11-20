@@ -83,3 +83,12 @@ pub fn leak_from_method(config: &Config) {
     let key = config.get_key();
     println!("{:?}", key);
 }
+
+pub fn typed_local_secret_field() {
+    // Should flag: secret field accessed through explicitly typed local.
+    let config: Config = Config {
+        key: SecretKey { bytes: [0; 32] },
+        name: String::from("ok"),
+    };
+    let _ = config.key.to_string();
+}

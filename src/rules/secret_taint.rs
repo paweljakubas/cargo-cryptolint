@@ -575,6 +575,10 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
             self.add_local(&node.pat);
         }
 
+        if let Pat::Type(pat_type) = &node.pat {
+            self.record_local_type(&pat_type.pat, &pat_type.ty);
+        }
+
         syn::visit::visit_local(self, node);
     }
 
