@@ -1737,10 +1737,18 @@ fn compute_exposing_functions(summaries: Vec<FnSummary>) -> (HashSet<String>, Ha
 fn record_local_type_map(pat: &Pat, type_name: String, local_types: &mut HashMap<String, String>) {
     match pat {
         Pat::Ident(ident) => {
-            local_types.insert(ident.ident.to_string(), type_name);
+            local_types.insert(ident.ident.to_string(), type_name.clone());
+            if let Some((_, subpat)) = &ident.subpat {
+                record_local_type_map(subpat, type_name, local_types);
+            }
         }
         Pat::Tuple(tuple) => {
             for element in &tuple.elems {
+                record_local_type_map(element, type_name.clone(), local_types);
+            }
+        }
+        Pat::Slice(slice) => {
+            for element in &slice.elems {
                 record_local_type_map(element, type_name.clone(), local_types);
             }
         }
@@ -1755,6 +1763,9 @@ fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
     match pat {
         Pat::Ident(ident) => {
             names.insert(ident.ident.to_string());
+            if let Some((_, subpat)) = &ident.subpat {
+                add_pat_names(subpat, names);
+            }
         }
         Pat::Tuple(tuple) => {
             for element in &tuple.elems {
@@ -1771,6 +1782,11 @@ fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
                 add_pat_names(&field.pat, names);
             }
         }
+        Pat::Slice(slice) => {
+            for element in &slice.elems {
+                add_pat_names(element, names);
+            }
+        }
         Pat::Type(pat_type) => add_pat_names(&pat_type.pat, names),
         Pat::Reference(reference) => add_pat_names(&reference.pat, names),
         Pat::Paren(paren) => add_pat_names(&paren.pat, names),
@@ -1784,6 +1800,11 @@ fn add_secret_field_bindings_to_locals(
     locals: &mut HashSet<String>,
 ) {
     match pat {
+        Pat::Ident(ident) => {
+            if let Some((_, subpat)) = &ident.subpat {
+                add_secret_field_bindings_to_locals(subpat, secret_fields_map, locals);
+            }
+        }
         Pat::Struct(pat_struct) => {
             let fields = pat_struct
                 .path
@@ -1809,6 +1830,11 @@ fn add_secret_field_bindings_to_locals(
         }
         Pat::TupleStruct(tuple) => {
             for elem in &tuple.elems {
+                add_secret_field_bindings_to_locals(elem, secret_fields_map, locals);
+            }
+        }
+        Pat::Slice(slice) => {
+            for elem in &slice.elems {
                 add_secret_field_bindings_to_locals(elem, secret_fields_map, locals);
             }
         }
@@ -2050,8 +2076,18 @@ fn exposure_is_secret_expr(
         Expr::Repeat(repeat) => {
             exposure_is_secret_expr(&repeat.expr, locals, secret_types, secret_returning)
         }
+        Expr::Index(index) => {
+            exposure_is_secret_expr(&index.expr, locals, secret_types, secret_returning)
+        }
+        Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
+            exposure_is_secret_expr(&unary.expr, locals, secret_types, secret_returning)
+        }
         Expr::Call(call) => {
             exposure_expr_is_secret_call(&call.func, secret_types, secret_returning)
+                || (is_wrapper_constructor_call(&call.func)
+                    && call.args.iter().any(|arg| {
+                        exposure_is_secret_expr(arg, locals, secret_types, secret_returning)
+                    }))
         }
         Expr::MethodCall(call) => {
             exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
