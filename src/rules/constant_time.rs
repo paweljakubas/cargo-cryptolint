@@ -33,6 +33,7 @@ impl Rule for ConstantTime {
             context,
             findings,
             secret_locals: HashSet::new(),
+            self_is_secret: false,
             occurrences: std::collections::HashMap::new(),
         };
         visitor.visit_file(context.ast);
@@ -43,18 +44,24 @@ struct ConstantTimeVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
     findings: &'a mut Vec<Finding>,
     secret_locals: HashSet<String>,
+    self_is_secret: bool,
     occurrences: std::collections::HashMap<(String, String), usize>,
 }
 
 impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
-    fn is_secret_type(&self, ty: &Type) -> bool {
-        let Type::Path(type_path) = ty else {
-            return false;
-        };
-        let Some(last) = type_path.path.segments.last() else {
-            return false;
-        };
-        is_secret_like(&last.ident.to_string())
+    fn is_secret_type(ty: &Type) -> bool {
+        match ty {
+            Type::Reference(reference) => Self::is_secret_type(&reference.elem),
+            Type::Paren(paren) => Self::is_secret_type(&paren.elem),
+            Type::Group(group) => Self::is_secret_type(&group.elem),
+            Type::Path(type_path) => {
+                let Some(last) = type_path.path.segments.last() else {
+                    return false;
+                };
+                is_secret_like(&last.ident.to_string())
+            }
+            _ => false,
+        }
     }
 
     fn is_secret_expr(&self, expr: &Expr) -> bool {
@@ -73,7 +80,8 @@ impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
         let Some(last) = path.segments.last() else {
             return false;
         };
-        self.secret_locals.contains(&last.ident.to_string())
+        let name = last.ident.to_string();
+        (name == "self" && self.self_is_secret) || self.secret_locals.contains(&name)
     }
 
     fn add_local(&mut self, pat: &Pat) {
@@ -86,7 +94,7 @@ impl<'a, 'ast> ConstantTimeVisitor<'a, 'ast> {
                     self.add_local(element);
                 }
             }
-            Pat::Type(pat_type) if self.is_secret_type(&pat_type.ty) => {
+            Pat::Type(pat_type) if Self::is_secret_type(&pat_type.ty) => {
                 self.add_local(&pat_type.pat);
             }
             Pat::Type(_) | _ => {}
@@ -165,7 +173,7 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
 
         for arg in &node.sig.inputs {
             if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
-                if self.is_secret_type(ty) {
+                if Self::is_secret_type(ty) {
                     self.add_local(pat);
                 }
             }
@@ -175,14 +183,38 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
         self.secret_locals = saved;
     }
 
+    fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
+        let saved_self = self.self_is_secret;
+        self.self_is_secret = Self::is_secret_type(&node.self_ty);
+        syn::visit::visit_item_impl(self, node);
+        self.self_is_secret = saved_self;
+    }
+
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
         let saved = self.secret_locals.clone();
         self.secret_locals.clear();
 
+        if self.self_is_secret {
+            self.secret_locals.insert("self".to_string());
+        }
+
         for arg in &node.sig.inputs {
-            if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
-                if self.is_secret_type(ty) {
-                    self.add_local(pat);
+            match arg {
+                FnArg::Receiver(receiver) => {
+                    let typed_secret_self = if let Type::Reference(reference) = receiver.ty.as_ref()
+                    {
+                        Self::is_secret_type(&reference.elem)
+                    } else {
+                        Self::is_secret_type(receiver.ty.as_ref())
+                    };
+                    if typed_secret_self || self.self_is_secret {
+                        self.secret_locals.insert("self".to_string());
+                    }
+                }
+                FnArg::Typed(PatType { pat, ty, .. }) => {
+                    if Self::is_secret_type(ty) {
+                        self.add_local(pat);
+                    }
                 }
             }
         }
@@ -193,7 +225,7 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
 
     fn visit_local(&mut self, node: &'ast Local) {
         let is_secret_ty =
-            matches!(&node.pat, Pat::Type(pat_type) if self.is_secret_type(&pat_type.ty));
+            matches!(&node.pat, Pat::Type(pat_type) if Self::is_secret_type(&pat_type.ty));
         let is_secret_init = node
             .init
             .as_ref()

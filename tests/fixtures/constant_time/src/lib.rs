@@ -46,3 +46,15 @@ pub fn clamp_secret(value: SecretKey) -> SecretKey {
     // Should flag: clamp on secret material.
     value.clamp(SecretKey([0u8; 32]), SecretKey([255u8; 32]))
 }
+
+pub fn compare_secret_refs(left: &SecretKey, right: &SecretKey) -> bool {
+    // Should flag: equality comparison on secret references.
+    left == right
+}
+
+impl SecretKey {
+    pub fn equals(&self, other: &Self) -> bool {
+        // Should flag: comparison using secret receiver.
+        self == other
+    }
+}
