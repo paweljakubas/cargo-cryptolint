@@ -304,6 +304,19 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         }
     }
 
+    fn add_cond_secret_field_bindings(&mut self, expr: &Expr) {
+        match expr {
+            Expr::Let(expr_let) => self.add_secret_field_bindings(&expr_let.pat),
+            Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_)) => {
+                self.add_cond_secret_field_bindings(&binary.left);
+                self.add_cond_secret_field_bindings(&binary.right);
+            }
+            Expr::Paren(paren) => self.add_cond_secret_field_bindings(&paren.expr),
+            Expr::Group(group) => self.add_cond_secret_field_bindings(&group.expr),
+            _ => {}
+        }
+    }
+
     fn pat_has_secret_type(&self, pat: &Pat) -> bool {
         match pat {
             Pat::Type(pat_type) => self.is_secret_type(&pat_type.ty),
@@ -749,6 +762,32 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         let saved_types = self.local_types.clone();
         self.add_secret_field_bindings(&node.pat);
         syn::visit::visit_expr_for_loop(self, node);
+        self.secret_locals = saved_locals;
+        self.local_types = saved_types;
+    }
+
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.visit_expr(&node.cond);
+
+        let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
+        self.add_cond_secret_field_bindings(&node.cond);
+        self.visit_block(&node.then_branch);
+        self.secret_locals = saved_locals;
+        self.local_types = saved_types;
+
+        if let Some((_, else_branch)) = &node.else_branch {
+            self.visit_expr(else_branch);
+        }
+    }
+
+    fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
+        self.visit_expr(&node.cond);
+
+        let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
+        self.add_cond_secret_field_bindings(&node.cond);
+        self.visit_block(&node.body);
         self.secret_locals = saved_locals;
         self.local_types = saved_types;
     }
@@ -1421,6 +1460,32 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
         self.locals = saved_locals;
         self.local_types = saved_types;
     }
+
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.visit_expr(&node.cond);
+
+        let saved_locals = self.locals.clone();
+        let saved_types = self.local_types.clone();
+        add_cond_secret_field_bindings_to_locals(&node.cond, self.secret_fields, &mut self.locals);
+        self.visit_block(&node.then_branch);
+        self.locals = saved_locals;
+        self.local_types = saved_types;
+
+        if let Some((_, else_branch)) = &node.else_branch {
+            self.visit_expr(else_branch);
+        }
+    }
+
+    fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
+        self.visit_expr(&node.cond);
+
+        let saved_locals = self.locals.clone();
+        let saved_types = self.local_types.clone();
+        add_cond_secret_field_bindings_to_locals(&node.cond, self.secret_fields, &mut self.locals);
+        self.visit_block(&node.body);
+        self.locals = saved_locals;
+        self.local_types = saved_types;
+    }
 }
 
 fn compute_exposing_functions(summaries: Vec<FnSummary>) -> (HashSet<String>, HashSet<String>) {
@@ -1547,6 +1612,29 @@ fn add_secret_field_bindings_to_locals(
             for case in &pat_or.cases {
                 add_secret_field_bindings_to_locals(case, secret_fields_map, locals);
             }
+        }
+        _ => {}
+    }
+}
+
+fn add_cond_secret_field_bindings_to_locals(
+    expr: &Expr,
+    secret_fields_map: &HashMap<String, HashSet<String>>,
+    locals: &mut HashSet<String>,
+) {
+    match expr {
+        Expr::Let(expr_let) => {
+            add_secret_field_bindings_to_locals(&expr_let.pat, secret_fields_map, locals)
+        }
+        Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_)) => {
+            add_cond_secret_field_bindings_to_locals(&binary.left, secret_fields_map, locals);
+            add_cond_secret_field_bindings_to_locals(&binary.right, secret_fields_map, locals);
+        }
+        Expr::Paren(paren) => {
+            add_cond_secret_field_bindings_to_locals(&paren.expr, secret_fields_map, locals)
+        }
+        Expr::Group(group) => {
+            add_cond_secret_field_bindings_to_locals(&group.expr, secret_fields_map, locals)
         }
         _ => {}
     }

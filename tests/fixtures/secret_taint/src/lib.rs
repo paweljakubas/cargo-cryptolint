@@ -157,3 +157,16 @@ pub fn destructured_tuple_struct_secret(key: SecretKey) {
 pub fn whole_holder_leak(config: Config) {
     println!("{:?}", config);
 }
+
+pub fn if_let_destructured_secret_field(config: Config) {
+    if let Config { key, .. } = config {
+        println!("{:?}", key);
+    }
+}
+
+pub fn while_let_destructured_secret_field(configs: Vec<Config>) {
+    let mut iter = configs.into_iter();
+    while let Some(Config { key, .. }) = iter.next() {
+        println!("{:?}", key);
+    }
+}
