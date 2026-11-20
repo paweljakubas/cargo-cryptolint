@@ -206,3 +206,16 @@ pub fn for_secret_scrutinee_binding(secrets: Vec<SecretKey>) {
         println!("{:?}", key);
     }
 }
+
+pub fn option_wrapped_secret_binding(opt: Option<SecretKey>) {
+    if let Some(key) = opt {
+        println!("{:?}", key);
+    }
+}
+
+pub fn result_wrapped_secret_binding(res: Result<SecretKey, ()>) {
+    match res {
+        Ok(key) => println!("{:?}", key),
+        Err(_) => {}
+    }
+}

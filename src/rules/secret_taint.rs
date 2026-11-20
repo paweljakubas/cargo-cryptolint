@@ -81,15 +81,42 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         match ty {
             Type::Reference(reference) => self.is_secret_type(&reference.elem),
             Type::Paren(paren) => self.is_secret_type(&paren.elem),
-            Type::Path(type_path) => {
-                let Some(last) = type_path.path.segments.last() else {
-                    return false;
-                };
-                let name = last.ident.to_string();
-                self.secret_types.contains(&name) || is_secret_like(&name)
-            }
+            Type::Group(group) => self.is_secret_type(&group.elem),
+            Type::Path(type_path) => self.type_path_is_secret(type_path),
             _ => false,
         }
+    }
+
+    fn type_path_is_secret(&self, type_path: &syn::TypePath) -> bool {
+        let Some(last) = type_path.path.segments.last() else {
+            return false;
+        };
+        let name = last.ident.to_string();
+        if self.secret_types.contains(&name) || is_secret_like(&name) {
+            return true;
+        }
+        if matches!(
+            name.as_str(),
+            "Option"
+                | "Result"
+                | "Box"
+                | "Arc"
+                | "Rc"
+                | "Cow"
+                | "Pin"
+                | "Mutex"
+                | "RwLock"
+                | "RefCell"
+                | "Vec"
+                | "Slice"
+        ) {
+            if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
+                return args.args.iter().any(|arg| {
+                    matches!(arg, syn::GenericArgument::Type(inner) if self.is_secret_type(inner))
+                });
+            }
+        }
+        false
     }
 
     fn is_secret_expr(&self, expr: &Expr) -> bool {
@@ -1914,12 +1941,37 @@ fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {
     match ty {
         Type::Reference(reference) => is_secret_type_path(&reference.elem, secret_types),
         Type::Paren(paren) => is_secret_type_path(&paren.elem, secret_types),
+        Type::Group(group) => is_secret_type_path(&group.elem, secret_types),
         Type::Path(type_path) => {
             let Some(last) = type_path.path.segments.last() else {
                 return false;
             };
             let name = last.ident.to_string();
-            secret_types.contains(&name) || is_secret_like(&name)
+            if secret_types.contains(&name) || is_secret_like(&name) {
+                return true;
+            }
+            if matches!(
+                name.as_str(),
+                "Option"
+                    | "Result"
+                    | "Box"
+                    | "Arc"
+                    | "Rc"
+                    | "Cow"
+                    | "Pin"
+                    | "Mutex"
+                    | "RwLock"
+                    | "RefCell"
+                    | "Vec"
+                    | "Slice"
+            ) {
+                if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
+                    return args.args.iter().any(|arg| {
+                        matches!(arg, syn::GenericArgument::Type(inner) if is_secret_type_path(inner, secret_types))
+                    });
+                }
+            }
+            false
         }
         _ => false,
     }
