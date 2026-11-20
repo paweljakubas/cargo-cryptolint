@@ -89,6 +89,21 @@ fn detects_secret_exposure_sinks() {
         "should flag secret field access via method-return type propagation: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(126)
+        }),
+        "should flag secret field bound via local destructuring: {findings:?}"
+    );
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(130)
+        }),
+        "should flag secret field bound via parameter destructuring: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

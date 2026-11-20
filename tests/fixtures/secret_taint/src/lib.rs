@@ -120,3 +120,12 @@ pub fn typed_from_method_call_secret_field(config: &Config) {
     let other = config.clone_config();
     let _ = other.key.to_string();
 }
+
+pub fn destructured_secret_field(config: Config) {
+    let Config { key, .. } = config;
+    println!("{:?}", key);
+}
+
+pub fn destructured_param(Config { key, .. }: Config) {
+    println!("{:?}", key);
+}
