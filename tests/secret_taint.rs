@@ -240,6 +240,14 @@ fn detects_secret_exposure_sinks() {
         "should flag secret returned in wrapper type: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(247)
+        }),
+        "should flag nested secret field bound via if-let on Result: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

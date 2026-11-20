@@ -234,3 +234,16 @@ pub fn leak_option_secret_from_call() {
     let key = returns_option_secret();
     println!("{:?}", key);
 }
+
+pub fn returns_result_config() -> Result<Config, ()> {
+    Ok(Config {
+        key: SecretKey { bytes: [0u8; 32] },
+        name: "ok".to_string(),
+    })
+}
+
+pub fn if_let_nested_secret_field_from_result() {
+    if let Ok(Config { key, .. }) = returns_result_config() {
+        println!("{:?}", key);
+    }
+}
