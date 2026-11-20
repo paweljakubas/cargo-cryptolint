@@ -47,55 +47,73 @@ pub fn render(outcome: &ScanOutcome) -> String {
         return output;
     }
 
-    output.push_str("\n## Findings\n");
+    output.push_str("\n## Findings\n\n");
+
+    let mut groups: Vec<(String, Vec<&crate::finding::Finding>)> = Vec::new();
     for finding in &outcome.findings {
-        output.push_str("\n---\n\n");
-        output.push_str(&format!(
-            "### `[{}]` {}\n\n",
-            severity_label(finding.severity),
-            finding.message
-        ));
-        output.push_str(&format!(
-            "- **Location:** `{}:{}:{}`\n",
-            finding.location.path.display(),
-            finding.location.line,
-            finding.location.column
-        ));
-        output.push_str(&format!(
-            "- **Rule:** `{}` (`{}`)\n",
-            finding.rule_id, finding.short_id
-        ));
-        if let Some(cwe) = &finding.cwe {
-            output.push_str(&format!("- **CWE:** {cwe}\n"));
+        if let Some((_, items)) = groups.iter_mut().find(|(rule, _)| rule == &finding.rule_id) {
+            items.push(finding);
+        } else {
+            groups.push((finding.rule_id.clone(), vec![finding]));
         }
-        output.push_str(&format!("- **Confidence:** {}\n", finding.confidence));
-        output.push_str(&format!("- **Attack:** {}\n", finding.attack));
-        output.push_str(&format!("- **Help:** {}\n", finding.help));
-        output.push_str(&format!("- **Fingerprint:** `{}`\n", finding.fingerprint));
-        if !finding.references.is_empty() {
-            output.push_str("- **References:** ");
-            output.push_str(&finding.references.join(", "));
-            output.push('\n');
-        }
-        if !finding.snippet.is_empty() {
-            output.push_str("\n**Snippet:**\n\n```rust\n");
-            output.push_str(&finding.snippet);
-            if !finding.snippet.ends_with('\n') {
+    }
+
+    for (rule_id, findings) in groups {
+        output.push_str(&format!(
+            "### `{rule_id}` ({} finding{})\n",
+            findings.len(),
+            if findings.len() == 1 { "" } else { "s" }
+        ));
+        for finding in findings {
+            output.push_str("\n---\n\n");
+            output.push_str(&format!(
+                "#### `[{}]` {}\n\n",
+                severity_label(finding.severity),
+                finding.message
+            ));
+            output.push_str(&format!(
+                "- **Location:** `{}:{}:{}`\n",
+                finding.location.path.display(),
+                finding.location.line,
+                finding.location.column
+            ));
+            output.push_str(&format!(
+                "- **Rule:** `{}` (`{}`)\n",
+                finding.rule_id, finding.short_id
+            ));
+            if let Some(cwe) = &finding.cwe {
+                output.push_str(&format!("- **CWE:** {cwe}\n"));
+            }
+            output.push_str(&format!("- **Confidence:** {}\n", finding.confidence));
+            output.push_str(&format!("- **Attack:** {}\n", finding.attack));
+            output.push_str(&format!("- **Help:** {}\n", finding.help));
+            output.push_str(&format!("- **Fingerprint:** `{}`\n", finding.fingerprint));
+            if !finding.references.is_empty() {
+                output.push_str("- **References:** ");
+                output.push_str(&finding.references.join(", "));
                 output.push('\n');
             }
-            output.push_str("```\n");
-        }
-        if let Some(fix) = &finding.ai_fix {
-            output.push_str("\n**AI fix:**\n\n```rust\n");
-            output.push_str(fix);
-            if !fix.ends_with('\n') {
-                output.push('\n');
+            if !finding.snippet.is_empty() {
+                output.push_str("\n**Snippet:**\n\n```rust\n");
+                output.push_str(&finding.snippet);
+                if !finding.snippet.ends_with('\n') {
+                    output.push('\n');
+                }
+                output.push_str("```\n");
             }
-            output.push_str("```\n");
+            if let Some(fix) = &finding.ai_fix {
+                output.push_str("\n**AI fix:**\n\n```rust\n");
+                output.push_str(fix);
+                if !fix.ends_with('\n') {
+                    output.push('\n');
+                }
+                output.push_str("```\n");
+            }
+            if let Some(explanation) = &finding.ai_explanation {
+                output.push_str(&format!("\n**AI explanation:** {}\n", explanation));
+            }
         }
-        if let Some(explanation) = &finding.ai_explanation {
-            output.push_str(&format!("\n**AI explanation:** {}\n", explanation));
-        }
+        output.push('\n');
     }
 
     if !outcome.resolved.is_empty() {
