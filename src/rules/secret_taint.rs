@@ -87,6 +87,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Type::Reference(reference) => self.is_secret_type(&reference.elem),
             Type::Paren(paren) => self.is_secret_type(&paren.elem),
             Type::Group(group) => self.is_secret_type(&group.elem),
+            Type::Tuple(tuple) => tuple.elems.iter().any(|elem| self.is_secret_type(elem)),
             Type::Path(type_path) => self.type_path_is_secret(type_path),
             _ => false,
         }
@@ -2044,6 +2045,10 @@ fn type_contains_secret_fields(
         }
         Type::Paren(paren) => type_contains_secret_fields(&paren.elem, secret_fields, secret_types),
         Type::Group(group) => type_contains_secret_fields(&group.elem, secret_fields, secret_types),
+        Type::Tuple(tuple) => tuple.elems.iter().any(|elem| {
+            type_contains_secret_fields(elem, secret_fields, secret_types)
+                || is_secret_type_path(elem, secret_types)
+        }),
         Type::Path(type_path) => {
             let Some(last) = type_path.path.segments.last() else {
                 return false;
@@ -2098,6 +2103,10 @@ fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {
         Type::Reference(reference) => is_secret_type_path(&reference.elem, secret_types),
         Type::Paren(paren) => is_secret_type_path(&paren.elem, secret_types),
         Type::Group(group) => is_secret_type_path(&group.elem, secret_types),
+        Type::Tuple(tuple) => tuple
+            .elems
+            .iter()
+            .any(|elem| is_secret_type_path(elem, secret_types)),
         Type::Path(type_path) => {
             let Some(last) = type_path.path.segments.last() else {
                 return false;

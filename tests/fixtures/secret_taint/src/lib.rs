@@ -279,3 +279,12 @@ pub fn array_index_contains_secret(key: SecretKey) {
 pub fn deref_secret_reference(key: &SecretKey) {
     println!("{:?}", *key);
 }
+
+pub fn returns_tuple_secret() -> (SecretKey, String) {
+    (SecretKey { bytes: [0u8; 32] }, "ok".to_string())
+}
+
+pub fn leak_tuple_secret_from_call() {
+    let (key, _) = returns_tuple_secret();
+    println!("{:?}", key);
+}
