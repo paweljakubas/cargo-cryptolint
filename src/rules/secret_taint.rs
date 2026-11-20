@@ -433,6 +433,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                             .secret_fields
                             .values()
                             .any(|fields| fields.contains(token))
+                        || self
+                            .local_types
+                            .get(token)
+                            .is_some_and(|ty| self.secret_fields.contains_key(ty))
                 });
         if mentions_secret {
             self.emit(
@@ -1235,6 +1239,10 @@ impl ExposureCollector<'_> {
                             .secret_fields
                             .values()
                             .any(|fields| fields.contains(token))
+                        || self
+                            .local_types
+                            .get(token)
+                            .is_some_and(|ty| self.secret_fields.contains_key(ty))
                 })
     }
 

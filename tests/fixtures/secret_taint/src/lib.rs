@@ -153,3 +153,7 @@ pub fn destructured_tuple_struct_secret(key: SecretKey) {
     let SecretKey(bytes) = key;
     println!("{:?}", bytes);
 }
+
+pub fn whole_holder_leak(config: Config) {
+    println!("{:?}", config);
+}
