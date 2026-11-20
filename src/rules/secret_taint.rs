@@ -306,7 +306,14 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 
     fn add_cond_secret_field_bindings(&mut self, expr: &Expr) {
         match expr {
-            Expr::Let(expr_let) => self.add_secret_field_bindings(&expr_let.pat),
+            Expr::Let(expr_let) => {
+                self.add_secret_field_bindings(&expr_let.pat);
+                if self.is_secret_expr(&expr_let.expr)
+                    || self.expr_has_secret_fields(&expr_let.expr)
+                {
+                    self.add_local(&expr_let.pat);
+                }
+            }
             Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_)) => {
                 self.add_cond_secret_field_bindings(&binary.left);
                 self.add_cond_secret_field_bindings(&binary.right);
@@ -1466,7 +1473,15 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
 
         let saved_locals = self.locals.clone();
         let saved_types = self.local_types.clone();
-        add_cond_secret_field_bindings_to_locals(&node.cond, self.secret_fields, &mut self.locals);
+        add_cond_secret_field_bindings_to_locals(
+            &node.cond,
+            self.secret_fields,
+            &mut self.locals,
+            self.return_types,
+            self.secret_types,
+            self.secret_returning,
+            &self.local_types,
+        );
         self.visit_block(&node.then_branch);
         self.locals = saved_locals;
         self.local_types = saved_types;
@@ -1481,7 +1496,15 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
 
         let saved_locals = self.locals.clone();
         let saved_types = self.local_types.clone();
-        add_cond_secret_field_bindings_to_locals(&node.cond, self.secret_fields, &mut self.locals);
+        add_cond_secret_field_bindings_to_locals(
+            &node.cond,
+            self.secret_fields,
+            &mut self.locals,
+            self.return_types,
+            self.secret_types,
+            self.secret_returning,
+            &self.local_types,
+        );
         self.visit_block(&node.body);
         self.locals = saved_locals;
         self.local_types = saved_types;
@@ -1621,22 +1644,195 @@ fn add_cond_secret_field_bindings_to_locals(
     expr: &Expr,
     secret_fields_map: &HashMap<String, HashSet<String>>,
     locals: &mut HashSet<String>,
+    return_types: &HashMap<String, String>,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+    local_types: &HashMap<String, String>,
 ) {
     match expr {
         Expr::Let(expr_let) => {
-            add_secret_field_bindings_to_locals(&expr_let.pat, secret_fields_map, locals)
+            add_secret_field_bindings_to_locals(&expr_let.pat, secret_fields_map, locals);
+            if exposure_expr_has_secret_fields(
+                &expr_let.expr,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ) {
+                add_pat_names(&expr_let.pat, locals);
+            }
         }
         Expr::Binary(binary) if matches!(binary.op, syn::BinOp::And(_)) => {
-            add_cond_secret_field_bindings_to_locals(&binary.left, secret_fields_map, locals);
-            add_cond_secret_field_bindings_to_locals(&binary.right, secret_fields_map, locals);
+            add_cond_secret_field_bindings_to_locals(
+                &binary.left,
+                secret_fields_map,
+                locals,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            );
+            add_cond_secret_field_bindings_to_locals(
+                &binary.right,
+                secret_fields_map,
+                locals,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            );
+        }
+        Expr::Paren(paren) => add_cond_secret_field_bindings_to_locals(
+            &paren.expr,
+            secret_fields_map,
+            locals,
+            return_types,
+            secret_types,
+            secret_returning,
+            local_types,
+        ),
+        Expr::Group(group) => add_cond_secret_field_bindings_to_locals(
+            &group.expr,
+            secret_fields_map,
+            locals,
+            return_types,
+            secret_types,
+            secret_returning,
+            local_types,
+        ),
+        _ => {}
+    }
+}
+
+fn exposure_expr_has_secret_fields(
+    expr: &Expr,
+    locals: &HashSet<String>,
+    secret_fields_map: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+    local_types: &HashMap<String, String>,
+) -> bool {
+    exposure_expr_known_type(
+        expr,
+        local_types,
+        return_types,
+        secret_types,
+        secret_fields_map,
+    )
+    .is_some_and(|ty| secret_fields_map.contains_key(&ty))
+        || exposure_expr_is_secret_call(expr, secret_types, secret_returning)
+        || exposure_is_secret_expr(expr, locals, secret_types, secret_returning)
+}
+
+fn exposure_expr_known_type(
+    expr: &Expr,
+    local_types: &HashMap<String, String>,
+    return_types: &HashMap<String, String>,
+    secret_types: &HashSet<String>,
+    secret_fields_map: &HashMap<String, HashSet<String>>,
+) -> Option<String> {
+    match expr {
+        Expr::Path(path) => path
+            .path
+            .segments
+            .last()
+            .and_then(|seg| local_types.get(&seg.ident.to_string()).cloned()),
+        Expr::Reference(reference) => exposure_expr_known_type(
+            &reference.expr,
+            local_types,
+            return_types,
+            secret_types,
+            secret_fields_map,
+        ),
+        Expr::Paren(paren) => exposure_expr_known_type(
+            &paren.expr,
+            local_types,
+            return_types,
+            secret_types,
+            secret_fields_map,
+        ),
+        Expr::Cast(cast) => exposure_expr_known_type(
+            &cast.expr,
+            local_types,
+            return_types,
+            secret_types,
+            secret_fields_map,
+        ),
+        Expr::Struct(expr_struct) => expr_struct
+            .path
+            .segments
+            .last()
+            .map(|seg| seg.ident.to_string()),
+        Expr::Call(call) => {
+            if let Expr::Path(func) = &*call.func {
+                func.path.segments.last().and_then(|seg| {
+                    let name = seg.ident.to_string();
+                    return_types.get(&name).cloned().or_else(|| {
+                        if secret_types.contains(&name)
+                            || secret_fields_map.contains_key(&name)
+                            || is_secret_like(&name)
+                        {
+                            Some(name)
+                        } else {
+                            None
+                        }
+                    })
+                })
+            } else {
+                None
+            }
+        }
+        Expr::MethodCall(call) => return_types.get(&call.method.to_string()).cloned(),
+        _ => None,
+    }
+}
+
+fn exposure_expr_is_secret_call(
+    func: &Expr,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+) -> bool {
+    let Expr::Path(path) = func else {
+        return false;
+    };
+    let Some(last) = path.path.segments.last() else {
+        return false;
+    };
+    let name = last.ident.to_string();
+    secret_returning.contains(&name) || secret_types.contains(&name) || is_secret_like(&name)
+}
+
+fn exposure_is_secret_expr(
+    expr: &Expr,
+    locals: &HashSet<String>,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+) -> bool {
+    match expr {
+        Expr::Path(path) => path.path.segments.last().is_some_and(|seg| {
+            let name = seg.ident.to_string();
+            locals.contains(&name) || secret_types.contains(&name) || is_secret_like(&name)
+        }),
+        Expr::Reference(reference) => {
+            exposure_is_secret_expr(&reference.expr, locals, secret_types, secret_returning)
+        }
+        Expr::Cast(cast) => {
+            exposure_is_secret_expr(&cast.expr, locals, secret_types, secret_returning)
         }
         Expr::Paren(paren) => {
-            add_cond_secret_field_bindings_to_locals(&paren.expr, secret_fields_map, locals)
+            exposure_is_secret_expr(&paren.expr, locals, secret_types, secret_returning)
         }
-        Expr::Group(group) => {
-            add_cond_secret_field_bindings_to_locals(&group.expr, secret_fields_map, locals)
+        Expr::Call(call) => {
+            exposure_expr_is_secret_call(&call.func, secret_types, secret_returning)
         }
-        _ => {}
+        Expr::MethodCall(call) => {
+            exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
+                || secret_returning.contains(&call.method.to_string())
+        }
+        _ => false,
     }
 }
 

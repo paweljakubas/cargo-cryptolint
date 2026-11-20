@@ -170,3 +170,9 @@ pub fn while_let_destructured_secret_field(configs: Vec<Config>) {
         println!("{:?}", key);
     }
 }
+
+pub fn if_let_secret_binding(key: SecretKey) {
+    if let secret = key {
+        println!("{:?}", secret);
+    }
+}
