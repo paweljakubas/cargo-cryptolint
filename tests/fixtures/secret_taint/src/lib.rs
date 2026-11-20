@@ -219,3 +219,18 @@ pub fn result_wrapped_secret_binding(res: Result<SecretKey, ()>) {
         Err(_) => {}
     }
 }
+
+pub fn option_wrapped_secret_constructed() {
+    let key = SecretKey { bytes: [0u8; 32] };
+    let wrapped = Some(key);
+    println!("{:?}", wrapped);
+}
+
+pub fn returns_option_secret() -> Option<SecretKey> {
+    Some(SecretKey { bytes: [0u8; 32] })
+}
+
+pub fn leak_option_secret_from_call() {
+    let key = returns_option_secret();
+    println!("{:?}", key);
+}

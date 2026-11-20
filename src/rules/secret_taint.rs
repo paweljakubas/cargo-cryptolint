@@ -32,7 +32,8 @@ impl Rule for TaintExposure {
         let secret_types = collect_secret_types(context.ast);
         let secret_fields = collect_secret_fields(context.ast, &secret_types);
         let return_types = collect_return_types(context.ast);
-        let secret_returning = secret_returning_names(&return_types, &secret_types);
+        let mut secret_returning = secret_returning_names(&return_types, &secret_types);
+        secret_returning.extend(secret_returning_from_sigs(context.ast, &secret_types));
         let (direct_sinks, exposing_functions) = collect_exposing_functions(
             context.ast,
             &secret_types,
@@ -133,7 +134,13 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                     || self.secret_fields.contains_key(&name)
                     || is_secret_like(&name)
             }),
-            Expr::Call(call) => self.is_secret_call(&call.func),
+            Expr::Call(call) => {
+                self.is_secret_call(&call.func)
+                    || (is_wrapper_constructor_call(&call.func)
+                        && call.args.iter().any(|arg| {
+                            self.is_secret_expr(arg) || self.expr_has_secret_fields(arg)
+                        }))
+            }
             Expr::MethodCall(call) => {
                 self.is_secret_expr(&call.receiver)
                     || self.secret_returning.contains(&call.method.to_string())
@@ -986,6 +993,36 @@ fn secret_returning_names(
         .collect()
 }
 
+fn secret_returning_from_sigs(file: &syn::File, secret_types: &HashSet<String>) -> HashSet<String> {
+    let mut names = HashSet::new();
+
+    for item in &file.items {
+        match item {
+            syn::Item::Fn(func) => {
+                if let ReturnType::Type(_, ty) = &func.sig.output {
+                    if is_secret_type_path(ty, secret_types) {
+                        names.insert(func.sig.ident.to_string());
+                    }
+                }
+            }
+            syn::Item::Impl(imp) => {
+                for impl_item in &imp.items {
+                    if let syn::ImplItem::Fn(func) = impl_item {
+                        if let ReturnType::Type(_, ty) = &func.sig.output {
+                            if is_secret_type_path(ty, secret_types) {
+                                names.insert(func.sig.ident.to_string());
+                            }
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+
+    names
+}
+
 fn collect_exposing_functions(
     file: &syn::File,
     secret_types: &HashSet<String>,
@@ -1208,7 +1245,13 @@ impl ExposureCollector<'_> {
                     || self.secret_fields.contains_key(&name)
                     || is_secret_like(&name)
             }),
-            Expr::Call(call) => self.is_secret_call(&call.func),
+            Expr::Call(call) => {
+                self.is_secret_call(&call.func)
+                    || (is_wrapper_constructor_call(&call.func)
+                        && call.args.iter().any(|arg| {
+                            self.is_secret_expr(arg) || self.expr_has_secret_fields(arg)
+                        }))
+            }
             Expr::MethodCall(call) => {
                 self.is_secret_expr(&call.receiver)
                     || self.secret_returning.contains(&call.method.to_string())
@@ -1935,6 +1978,16 @@ fn exposure_is_secret_expr(
         }
         _ => false,
     }
+}
+
+fn is_wrapper_constructor_call(func: &Expr) -> bool {
+    let Expr::Path(path) = func else {
+        return false;
+    };
+    path.path
+        .segments
+        .last()
+        .is_some_and(|seg| matches!(seg.ident.to_string().as_str(), "Some" | "Ok" | "Err"))
 }
 
 fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {

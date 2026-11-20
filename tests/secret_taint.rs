@@ -224,6 +224,22 @@ fn detects_secret_exposure_sinks() {
         "should flag secret bound from Result-wrapped parameter: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(226)
+        }),
+        "should flag secret wrapped in Option constructor: {findings:?}"
+    );
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(235)
+        }),
+        "should flag secret returned in wrapper type: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());
