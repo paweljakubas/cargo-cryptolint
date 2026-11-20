@@ -124,6 +124,20 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         }
     }
 
+    fn expr_known_type(&self, expr: &Expr) -> Option<String> {
+        match expr {
+            Expr::Path(path) => path
+                .path
+                .segments
+                .last()
+                .and_then(|seg| self.local_types.get(&seg.ident.to_string()).cloned()),
+            Expr::Reference(reference) => self.expr_known_type(&reference.expr),
+            Expr::Paren(paren) => self.expr_known_type(&paren.expr),
+            Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            _ => None,
+        }
+    }
+
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
         let base_name = match field.base.as_ref() {
             Expr::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
@@ -577,16 +591,24 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
 
         if let Pat::Type(pat_type) = &node.pat {
             self.record_local_type(&pat_type.pat, &pat_type.ty);
+        } else if let Some(init) = &node.init {
+            if let Some(ty) = self.expr_known_type(&init.expr) {
+                self.record_local_type_for_pat(&node.pat, ty);
+            }
         }
 
         syn::visit::visit_local(self, node);
     }
 
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        if self.is_secret_expr(&node.right) {
-            if let Expr::Path(path) = &*node.left {
-                if let Some(last) = path.path.segments.last() {
-                    self.secret_locals.insert(last.ident.to_string());
+        if let Expr::Path(path) = &*node.left {
+            if let Some(last) = path.path.segments.last() {
+                let name = last.ident.to_string();
+                if self.is_secret_expr(&node.right) {
+                    self.secret_locals.insert(name.clone());
+                }
+                if let Some(ty) = self.expr_known_type(&node.right) {
+                    self.local_types.insert(name, ty);
                 }
             }
         }
