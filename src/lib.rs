@@ -344,6 +344,9 @@ pub fn run(cli: Cli) -> Result<u8> {
                     outcome.parse_errors,
                     outcome.suppressed.len()
                 );
+                if !outcome.baselined.is_empty() {
+                    print!("; {} baselined", outcome.baselined.len());
+                }
                 if !outcome.resolved.is_empty() {
                     print!("; {} resolved since baseline", outcome.resolved.len());
                 }
