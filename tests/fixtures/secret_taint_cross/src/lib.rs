@@ -76,3 +76,7 @@ pub fn holder_from_struct_literal() {
     };
     leak_holder(h);
 }
+
+pub fn field_from_returned_call() {
+    println!("{:?}", make_holder().key);
+}

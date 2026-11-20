@@ -152,23 +152,22 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     }
 
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
-        let base_name = match field.base.as_ref() {
-            Expr::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
-            _ => None,
-        };
-
         let field_name = member_name(&field.member);
 
-        if let Some(base) = base_name.as_ref() {
-            if self.secret_locals.contains(base) && self.self_is_secret && base == "self" {
-                return true;
-            }
-
-            if let Some(ty) = self.local_types.get(base) {
-                if let Some(fields) = self.secret_fields.get(ty) {
-                    if let Some(name) = &field_name {
-                        return fields.contains(name);
+        if let Some(name) = &field_name {
+            if let Some(ty) = self.expr_known_type(&field.base) {
+                if let Some(fields) = self.secret_fields.get(&ty) {
+                    if fields.contains(name) {
+                        return true;
                     }
+                }
+            }
+        }
+
+        if let Expr::Path(path) = field.base.as_ref() {
+            if let Some(base) = path.path.segments.last().map(|s| s.ident.to_string()) {
+                if base == "self" && self.self_is_secret {
+                    return true;
                 }
             }
         }
@@ -1060,17 +1059,13 @@ impl ExposureCollector<'_> {
     }
 
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
-        let base_name = match field.base.as_ref() {
-            Expr::Path(path) => path.path.segments.last().map(|s| s.ident.to_string()),
-            _ => None,
-        };
         let field_name = member_name(&field.member);
 
-        if let Some(base) = base_name.as_ref() {
-            if let Some(ty) = self.local_types.get(base) {
-                if let Some(fields) = self.secret_fields.get(ty) {
-                    if let Some(name) = &field_name {
-                        return fields.contains(name);
+        if let Some(name) = &field_name {
+            if let Some(ty) = self.expr_known_type(&field.base) {
+                if let Some(fields) = self.secret_fields.get(&ty) {
+                    if fields.contains(name) {
+                        return true;
                     }
                 }
             }
