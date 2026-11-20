@@ -129,3 +129,15 @@ pub fn destructured_secret_field(config: Config) {
 pub fn destructured_param(Config { key, .. }: Config) {
     println!("{:?}", key);
 }
+
+pub fn match_destructured_secret_field(config: Config) {
+    match config {
+        Config { key, .. } => println!("{:?}", key),
+    }
+}
+
+pub fn for_destructured_secret_field(configs: Vec<Config>) {
+    for Config { key, .. } in configs {
+        println!("{:?}", key);
+    }
+}

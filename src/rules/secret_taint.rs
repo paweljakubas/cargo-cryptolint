@@ -703,6 +703,24 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         self.check_function_sink(node);
         syn::visit::visit_expr_call(self, node);
     }
+
+    fn visit_arm(&mut self, node: &'ast syn::Arm) {
+        let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
+        self.add_secret_field_bindings(&node.pat);
+        syn::visit::visit_arm(self, node);
+        self.secret_locals = saved_locals;
+        self.local_types = saved_types;
+    }
+
+    fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        let saved_locals = self.secret_locals.clone();
+        let saved_types = self.local_types.clone();
+        self.add_secret_field_bindings(&node.pat);
+        syn::visit::visit_expr_for_loop(self, node);
+        self.secret_locals = saved_locals;
+        self.local_types = saved_types;
+    }
 }
 
 fn collect_secret_types(file: &syn::File) -> HashSet<String> {
@@ -1337,6 +1355,24 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
         }
 
         syn::visit::visit_expr_method_call(self, node);
+    }
+
+    fn visit_arm(&mut self, node: &'ast syn::Arm) {
+        let saved_locals = self.locals.clone();
+        let saved_types = self.local_types.clone();
+        add_secret_field_bindings_to_locals(&node.pat, self.secret_fields, &mut self.locals);
+        syn::visit::visit_arm(self, node);
+        self.locals = saved_locals;
+        self.local_types = saved_types;
+    }
+
+    fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        let saved_locals = self.locals.clone();
+        let saved_types = self.local_types.clone();
+        add_secret_field_bindings_to_locals(&node.pat, self.secret_fields, &mut self.locals);
+        syn::visit::visit_expr_for_loop(self, node);
+        self.locals = saved_locals;
+        self.local_types = saved_types;
     }
 }
 
