@@ -48,3 +48,8 @@ impl Holder {
 pub fn holder_cross(holder: &Holder) {
     holder.leak_secret();
 }
+
+pub fn holder_leaks_via_alias(holder: &Holder) {
+    let h = holder;
+    h.leak_secret();
+}

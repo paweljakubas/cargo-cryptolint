@@ -163,12 +163,6 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         self.is_secret_expr(&field.base)
     }
 
-    fn record_local_type(&mut self, pat: &Pat, ty: &Type) {
-        if let Some(name) = type_last_segment(ty) {
-            self.record_local_type_for_pat(pat, name.to_string());
-        }
-    }
-
     fn record_local_type_for_pat(&mut self, pat: &Pat, type_name: String) {
         match pat {
             Pat::Ident(ident) => {
@@ -491,7 +485,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
 
         for arg in &node.sig.inputs {
             if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
-                self.record_local_type(pat, ty);
+                if let Some(name) = type_last_segment(ty) {
+                    self.record_local_type_for_pat(pat, name);
+                }
                 if self.is_secret_type(ty) {
                     self.add_local(pat);
                 }
@@ -555,7 +551,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
                     }
                 }
                 FnArg::Typed(PatType { pat, ty, .. }) => {
-                    self.record_local_type(pat, ty);
+                    if let Some(name) = type_last_segment(ty) {
+                        self.record_local_type_for_pat(pat, name);
+                    }
                     if self.is_secret_type(ty) {
                         self.add_local(pat);
                     }
@@ -590,7 +588,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         }
 
         if let Pat::Type(pat_type) = &node.pat {
-            self.record_local_type(&pat_type.pat, &pat_type.ty);
+            if let Some(name) = type_last_segment(&pat_type.ty) {
+                self.record_local_type_for_pat(&pat_type.pat, name);
+            }
         } else if let Some(init) = &node.init {
             if let Some(ty) = self.expr_known_type(&init.expr) {
                 self.record_local_type_for_pat(&node.pat, ty);
