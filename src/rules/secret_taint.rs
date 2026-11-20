@@ -235,36 +235,44 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         }
     }
 
-    fn add_secret_field_bindings(&mut self, pat: &Pat, secret_fields: &HashSet<String>) {
+    fn add_secret_field_bindings(&mut self, pat: &Pat) {
         match pat {
             Pat::Struct(pat_struct) => {
+                let fields = pat_struct
+                    .path
+                    .segments
+                    .last()
+                    .and_then(|seg| self.secret_fields.get(&seg.ident.to_string()).cloned());
                 for field in &pat_struct.fields {
                     if let Some(name) = member_name(&field.member) {
-                        if secret_fields.contains(&name) {
+                        if fields.as_ref().is_some_and(|fs| fs.contains(&name)) {
                             self.add_local(&field.pat);
                         } else {
-                            self.add_secret_field_bindings(&field.pat, secret_fields);
+                            self.add_secret_field_bindings(&field.pat);
                         }
                     } else {
-                        self.add_secret_field_bindings(&field.pat, secret_fields);
+                        self.add_secret_field_bindings(&field.pat);
                     }
-                }
-            }
-            Pat::TupleStruct(tuple) => {
-                for elem in &tuple.elems {
-                    self.add_secret_field_bindings(elem, secret_fields);
                 }
             }
             Pat::Tuple(tuple) => {
                 for elem in &tuple.elems {
-                    self.add_secret_field_bindings(elem, secret_fields);
+                    self.add_secret_field_bindings(elem);
                 }
             }
-            Pat::Reference(reference) => {
-                self.add_secret_field_bindings(&reference.pat, secret_fields)
+            Pat::TupleStruct(tuple) => {
+                for elem in &tuple.elems {
+                    self.add_secret_field_bindings(elem);
+                }
             }
-            Pat::Paren(paren) => self.add_secret_field_bindings(&paren.pat, secret_fields),
-            Pat::Type(pat_type) => self.add_secret_field_bindings(&pat_type.pat, secret_fields),
+            Pat::Reference(reference) => self.add_secret_field_bindings(&reference.pat),
+            Pat::Paren(paren) => self.add_secret_field_bindings(&paren.pat),
+            Pat::Type(pat_type) => self.add_secret_field_bindings(&pat_type.pat),
+            Pat::Or(pat_or) => {
+                for case in &pat_or.cases {
+                    self.add_secret_field_bindings(case);
+                }
+            }
             _ => {}
         }
     }
@@ -534,11 +542,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         for arg in &node.sig.inputs {
             if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
                 if let Some(name) = type_last_segment(ty) {
-                    self.record_local_type_for_pat(pat, name.clone());
-                    if let Some(fields) = self.secret_fields.get(&name).cloned() {
-                        self.add_secret_field_bindings(pat, &fields);
-                    }
+                    self.record_local_type_for_pat(pat, name);
                 }
+                self.add_secret_field_bindings(pat);
                 if self.is_secret_type(ty) {
                     self.add_local(pat);
                 }
@@ -603,11 +609,9 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
                 }
                 FnArg::Typed(PatType { pat, ty, .. }) => {
                     if let Some(name) = type_last_segment(ty) {
-                        self.record_local_type_for_pat(pat, name.clone());
-                        if let Some(fields) = self.secret_fields.get(&name).cloned() {
-                            self.add_secret_field_bindings(pat, &fields);
-                        }
+                        self.record_local_type_for_pat(pat, name);
                     }
+                    self.add_secret_field_bindings(pat);
                     if self.is_secret_type(ty) {
                         self.add_local(pat);
                     }
@@ -648,24 +652,17 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
         let pat_type = if let Pat::Type(pat_type) = &node.pat {
             type_last_segment(&pat_type.ty)
         } else {
-            init_type.clone()
+            init_type
         };
 
         if let Some(name) = pat_type {
             if let Pat::Type(pat_type) = &node.pat {
-                self.record_local_type_for_pat(&pat_type.pat, name.clone());
+                self.record_local_type_for_pat(&pat_type.pat, name);
             } else {
-                self.record_local_type_for_pat(&node.pat, name.clone());
-            }
-            if let Some(fields) = self.secret_fields.get(&name).cloned() {
-                let target_pat = if let Pat::Type(pat_type) = &node.pat {
-                    &pat_type.pat
-                } else {
-                    &node.pat
-                };
-                self.add_secret_field_bindings(target_pat, &fields);
+                self.record_local_type_for_pat(&node.pat, name);
             }
         }
+        self.add_secret_field_bindings(&node.pat);
 
         syn::visit::visit_local(self, node);
     }
@@ -999,12 +996,10 @@ fn summarize_function_inner(
             }
             syn::FnArg::Typed(pat_type) => {
                 if let Some(name) = type_last_segment(&pat_type.ty) {
-                    record_local_type_map(&pat_type.pat, name.clone(), &mut local_types);
-                    if let Some(fields) = secret_fields.get(&name) {
-                        add_secret_field_bindings_to_locals(&pat_type.pat, fields, &mut locals);
-                    }
+                    record_local_type_map(&pat_type.pat, name, &mut local_types);
                     has_typed_arg = true;
                 }
+                add_secret_field_bindings_to_locals(&pat_type.pat, secret_fields, &mut locals);
                 if is_secret_type_path(&pat_type.ty, secret_types) {
                     add_pat_names(&pat_type.pat, &mut locals);
                 }
@@ -1211,24 +1206,17 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
         let pat_type = if let Pat::Type(pat_type) = &node.pat {
             type_last_segment(&pat_type.ty)
         } else {
-            init_type.clone()
+            init_type
         };
 
         if let Some(name) = pat_type {
             if let Pat::Type(pat_type) = &node.pat {
-                record_local_type_map(&pat_type.pat, name.clone(), &mut self.local_types);
+                record_local_type_map(&pat_type.pat, name, &mut self.local_types);
             } else {
-                record_local_type_map(&node.pat, name.clone(), &mut self.local_types);
-            }
-            if let Some(fields) = self.secret_fields.get(&name) {
-                let target_pat = if let Pat::Type(pat_type) = &node.pat {
-                    &pat_type.pat
-                } else {
-                    &node.pat
-                };
-                add_secret_field_bindings_to_locals(target_pat, fields, &mut self.locals);
+                record_local_type_map(&node.pat, name, &mut self.local_types);
             }
         }
+        add_secret_field_bindings_to_locals(&node.pat, self.secret_fields, &mut self.locals);
 
         syn::visit::visit_local(self, node);
     }
@@ -1431,39 +1419,51 @@ fn add_pat_names(pat: &Pat, names: &mut HashSet<String>) {
 
 fn add_secret_field_bindings_to_locals(
     pat: &Pat,
-    secret_fields: &HashSet<String>,
+    secret_fields_map: &HashMap<String, HashSet<String>>,
     locals: &mut HashSet<String>,
 ) {
     match pat {
         Pat::Struct(pat_struct) => {
+            let fields = pat_struct
+                .path
+                .segments
+                .last()
+                .and_then(|seg| secret_fields_map.get(&seg.ident.to_string()));
             for field in &pat_struct.fields {
                 if let Some(name) = member_name(&field.member) {
-                    if secret_fields.contains(&name) {
+                    if fields.is_some_and(|fs| fs.contains(&name)) {
                         add_pat_names(&field.pat, locals);
                     } else {
-                        add_secret_field_bindings_to_locals(&field.pat, secret_fields, locals);
+                        add_secret_field_bindings_to_locals(&field.pat, secret_fields_map, locals);
                     }
                 } else {
-                    add_secret_field_bindings_to_locals(&field.pat, secret_fields, locals);
+                    add_secret_field_bindings_to_locals(&field.pat, secret_fields_map, locals);
                 }
-            }
-        }
-        Pat::TupleStruct(tuple) => {
-            for elem in &tuple.elems {
-                add_secret_field_bindings_to_locals(elem, secret_fields, locals);
             }
         }
         Pat::Tuple(tuple) => {
             for elem in &tuple.elems {
-                add_secret_field_bindings_to_locals(elem, secret_fields, locals);
+                add_secret_field_bindings_to_locals(elem, secret_fields_map, locals);
+            }
+        }
+        Pat::TupleStruct(tuple) => {
+            for elem in &tuple.elems {
+                add_secret_field_bindings_to_locals(elem, secret_fields_map, locals);
             }
         }
         Pat::Reference(reference) => {
-            add_secret_field_bindings_to_locals(&reference.pat, secret_fields, locals)
+            add_secret_field_bindings_to_locals(&reference.pat, secret_fields_map, locals)
         }
-        Pat::Paren(paren) => add_secret_field_bindings_to_locals(&paren.pat, secret_fields, locals),
+        Pat::Paren(paren) => {
+            add_secret_field_bindings_to_locals(&paren.pat, secret_fields_map, locals)
+        }
         Pat::Type(pat_type) => {
-            add_secret_field_bindings_to_locals(&pat_type.pat, secret_fields, locals)
+            add_secret_field_bindings_to_locals(&pat_type.pat, secret_fields_map, locals)
+        }
+        Pat::Or(pat_or) => {
+            for case in &pat_or.cases {
+                add_secret_field_bindings_to_locals(case, secret_fields_map, locals);
+            }
         }
         _ => {}
     }

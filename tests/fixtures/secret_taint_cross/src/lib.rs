@@ -80,3 +80,15 @@ pub fn holder_from_struct_literal() {
 pub fn field_from_returned_call() {
     println!("{:?}", make_holder().key);
 }
+
+fn leak_key(key: SecretKey) {
+    println!("{:?}", key);
+}
+
+fn take_destructured(Holder { key, .. }: Holder) {
+    leak_key(key);
+}
+
+pub fn destructured_param_cross_function() {
+    take_destructured(make_holder());
+}

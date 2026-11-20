@@ -20,5 +20,6 @@ fn detects_cross_function_secret_exposure() {
         ))
         .stdout(contains("h.leak_secret()"))
         .stdout(contains("leak_holder(...) cross-function exposure"))
-        .stdout(contains("println!(\"{:?}\", make_holder().key)"));
+        .stdout(contains("println!(\"{:?}\", make_holder().key)"))
+        .stdout(contains("take_destructured(...) cross-function exposure"));
 }
