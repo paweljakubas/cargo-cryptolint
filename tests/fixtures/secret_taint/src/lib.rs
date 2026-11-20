@@ -247,3 +247,16 @@ pub fn if_let_nested_secret_field_from_result() {
         println!("{:?}", key);
     }
 }
+
+pub fn returns_option_config() -> Option<Config> {
+    Some(Config {
+        key: SecretKey { bytes: [0u8; 32] },
+        name: "cfg".to_string(),
+    })
+}
+
+pub fn leak_config_field_from_option_result() {
+    if let Some(config) = returns_option_config() {
+        println!("{:?}", config.key);
+    }
+}

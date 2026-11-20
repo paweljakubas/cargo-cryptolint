@@ -33,7 +33,11 @@ impl Rule for TaintExposure {
         let secret_fields = collect_secret_fields(context.ast, &secret_types);
         let return_types = collect_return_types(context.ast);
         let mut secret_returning = secret_returning_names(&return_types, &secret_types);
-        secret_returning.extend(secret_returning_from_sigs(context.ast, &secret_types));
+        secret_returning.extend(secret_returning_from_sigs(
+            context.ast,
+            &secret_types,
+            &secret_fields,
+        ));
         let (direct_sinks, exposing_functions) = collect_exposing_functions(
             context.ast,
             &secret_types,
@@ -993,14 +997,20 @@ fn secret_returning_names(
         .collect()
 }
 
-fn secret_returning_from_sigs(file: &syn::File, secret_types: &HashSet<String>) -> HashSet<String> {
+fn secret_returning_from_sigs(
+    file: &syn::File,
+    secret_types: &HashSet<String>,
+    secret_fields: &HashMap<String, HashSet<String>>,
+) -> HashSet<String> {
     let mut names = HashSet::new();
 
     for item in &file.items {
         match item {
             syn::Item::Fn(func) => {
                 if let ReturnType::Type(_, ty) = &func.sig.output {
-                    if is_secret_type_path(ty, secret_types) {
+                    if is_secret_type_path(ty, secret_types)
+                        || type_contains_secret_fields(ty, secret_fields, secret_types)
+                    {
                         names.insert(func.sig.ident.to_string());
                     }
                 }
@@ -1009,7 +1019,9 @@ fn secret_returning_from_sigs(file: &syn::File, secret_types: &HashSet<String>) 
                 for impl_item in &imp.items {
                     if let syn::ImplItem::Fn(func) = impl_item {
                         if let ReturnType::Type(_, ty) = &func.sig.output {
-                            if is_secret_type_path(ty, secret_types) {
+                            if is_secret_type_path(ty, secret_types)
+                                || type_contains_secret_fields(ty, secret_fields, secret_types)
+                            {
                                 names.insert(func.sig.ident.to_string());
                             }
                         }
@@ -1975,6 +1987,56 @@ fn exposure_is_secret_expr(
         Expr::MethodCall(call) => {
             exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
                 || secret_returning.contains(&call.method.to_string())
+        }
+        _ => false,
+    }
+}
+
+fn type_contains_secret_fields(
+    ty: &Type,
+    secret_fields: &HashMap<String, HashSet<String>>,
+    secret_types: &HashSet<String>,
+) -> bool {
+    match ty {
+        Type::Reference(reference) => {
+            type_contains_secret_fields(&reference.elem, secret_fields, secret_types)
+        }
+        Type::Paren(paren) => type_contains_secret_fields(&paren.elem, secret_fields, secret_types),
+        Type::Group(group) => type_contains_secret_fields(&group.elem, secret_fields, secret_types),
+        Type::Path(type_path) => {
+            let Some(last) = type_path.path.segments.last() else {
+                return false;
+            };
+            let name = last.ident.to_string();
+            if secret_fields.contains_key(&name) {
+                return true;
+            }
+            if matches!(
+                name.as_str(),
+                "Option"
+                    | "Result"
+                    | "Box"
+                    | "Arc"
+                    | "Rc"
+                    | "Cow"
+                    | "Pin"
+                    | "Mutex"
+                    | "RwLock"
+                    | "RefCell"
+                    | "Vec"
+                    | "Slice"
+            ) {
+                if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
+                    return args.args.iter().any(|arg| match arg {
+                        syn::GenericArgument::Type(inner) => {
+                            type_contains_secret_fields(inner, secret_fields, secret_types)
+                                || is_secret_type_path(inner, secret_types)
+                        }
+                        _ => false,
+                    });
+                }
+            }
+            false
         }
         _ => false,
     }
