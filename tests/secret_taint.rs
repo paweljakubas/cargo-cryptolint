@@ -296,6 +296,14 @@ fn detects_secret_exposure_sinks() {
         "should flag secret destructured from tuple-returning call: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["location"]["line"].as_u64() == Some(295)
+        }),
+        "should flag secret destructured from array slice pattern: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

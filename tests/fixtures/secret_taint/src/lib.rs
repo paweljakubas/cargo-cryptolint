@@ -288,3 +288,9 @@ pub fn leak_tuple_secret_from_call() {
     let (key, _) = returns_tuple_secret();
     println!("{:?}", key);
 }
+
+pub fn slice_destructure_secret_array(key: SecretKey) {
+    let arr = [key];
+    let [k] = arr;
+    println!("{:?}", k);
+}

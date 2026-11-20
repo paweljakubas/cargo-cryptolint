@@ -251,10 +251,19 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     fn record_local_type_for_pat(&mut self, pat: &Pat, type_name: String) {
         match pat {
             Pat::Ident(ident) => {
-                self.local_types.insert(ident.ident.to_string(), type_name);
+                self.local_types
+                    .insert(ident.ident.to_string(), type_name.clone());
+                if let Some((_, subpat)) = &ident.subpat {
+                    self.record_local_type_for_pat(subpat, type_name);
+                }
             }
             Pat::Tuple(tuple) => {
                 for element in &tuple.elems {
+                    self.record_local_type_for_pat(element, type_name.clone());
+                }
+            }
+            Pat::Slice(slice) => {
+                for element in &slice.elems {
                     self.record_local_type_for_pat(element, type_name.clone());
                 }
             }
@@ -293,6 +302,9 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         match pat {
             Pat::Ident(ident) => {
                 self.secret_locals.insert(ident.ident.to_string());
+                if let Some((_, subpat)) = &ident.subpat {
+                    self.add_local(subpat);
+                }
             }
             Pat::Tuple(tuple) => {
                 for element in &tuple.elems {
@@ -307,6 +319,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Pat::Struct(pat_struct) => {
                 for field in &pat_struct.fields {
                     self.add_local(&field.pat);
+                }
+            }
+            Pat::Slice(slice) => {
+                for element in &slice.elems {
+                    self.add_local(element);
                 }
             }
             Pat::Type(pat_type) => {
@@ -328,6 +345,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
 
     fn add_secret_field_bindings(&mut self, pat: &Pat) {
         match pat {
+            Pat::Ident(ident) => {
+                if let Some((_, subpat)) = &ident.subpat {
+                    self.add_secret_field_bindings(subpat);
+                }
+            }
             Pat::Struct(pat_struct) => {
                 let fields = pat_struct
                     .path
@@ -353,6 +375,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             }
             Pat::TupleStruct(tuple) => {
                 for elem in &tuple.elems {
+                    self.add_secret_field_bindings(elem);
+                }
+            }
+            Pat::Slice(slice) => {
+                for elem in &slice.elems {
                     self.add_secret_field_bindings(elem);
                 }
             }
