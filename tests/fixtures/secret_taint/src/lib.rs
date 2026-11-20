@@ -92,3 +92,31 @@ pub fn typed_local_secret_field() {
     };
     let _ = config.key.to_string();
 }
+
+pub fn make_config() -> Config {
+    Config {
+        key: SecretKey { bytes: [0; 32] },
+        name: String::from("ok"),
+    }
+}
+
+pub fn typed_from_call_secret_field() {
+    // Should flag: return type propagation gives `config` a known type.
+    let config = make_config();
+    let _ = config.key.to_string();
+}
+
+impl Config {
+    pub fn clone_config(&self) -> Config {
+        Config {
+            key: self.key.clone(),
+            name: self.name.clone(),
+        }
+    }
+}
+
+pub fn typed_from_method_call_secret_field(config: &Config) {
+    // Should flag: method return type propagation gives `other` a known type.
+    let other = config.clone_config();
+    let _ = other.key.to_string();
+}

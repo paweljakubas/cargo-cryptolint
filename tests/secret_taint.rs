@@ -65,6 +65,30 @@ fn detects_secret_exposure_sinks() {
         "should flag secret returned from method flowing to sink: {findings:?}"
     );
 
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["snippet"]
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("config.key.to_string()")
+                && f["location"]["line"].as_u64() == Some(106)
+        }),
+        "should flag secret field access via call-return type propagation: {findings:?}"
+    );
+
+    assert!(
+        findings.iter().any(|f| {
+            f["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure")
+                && f["snippet"]
+                    .as_str()
+                    .unwrap_or("")
+                    .contains("other.key.to_string()")
+                && f["location"]["line"].as_u64() == Some(121)
+        }),
+        "should flag secret field access via method-return type propagation: {findings:?}"
+    );
+
     for finding in findings {
         if finding["rule_id"].as_str() == Some("secret-lifecycle/taint-exposure") {
             assert!(!finding["fixes"].as_array().unwrap().is_empty());

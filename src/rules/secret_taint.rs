@@ -31,11 +31,13 @@ impl Rule for TaintExposure {
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let secret_types = collect_secret_types(context.ast);
         let secret_fields = collect_secret_fields(context.ast, &secret_types);
-        let secret_returning = collect_secret_returning_functions(context.ast, &secret_types);
+        let return_types = collect_return_types(context.ast);
+        let secret_returning = secret_returning_names(&return_types, &secret_types);
         let (direct_sinks, exposing_functions) = collect_exposing_functions(
             context.ast,
             &secret_types,
             &secret_fields,
+            &return_types,
             &secret_returning,
         );
 
@@ -43,6 +45,7 @@ impl Rule for TaintExposure {
             context,
             findings,
             secret_types,
+            return_types: &return_types,
             secret_returning,
             exposing_functions,
             direct_sinks,
@@ -61,6 +64,7 @@ struct TaintVisitor<'a, 'ast> {
     context: &'a FileContext<'ast>,
     findings: &'a mut Vec<Finding>,
     secret_types: HashSet<String>,
+    return_types: &'a HashMap<String, String>,
     secret_returning: HashSet<String>,
     exposing_functions: HashSet<String>,
     direct_sinks: HashSet<String>,
@@ -134,6 +138,17 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Call(call) => {
+                if let Expr::Path(func) = &*call.func {
+                    func.path
+                        .segments
+                        .last()
+                        .and_then(|seg| self.return_types.get(&seg.ident.to_string()).cloned())
+                } else {
+                    None
+                }
+            }
+            Expr::MethodCall(call) => self.return_types.get(&call.method.to_string()).cloned(),
             _ => None,
         }
     }
@@ -731,34 +746,25 @@ fn collect_secret_typed_field_names(
     }
 }
 
-fn collect_secret_returning_functions(
-    file: &syn::File,
-    secret_types: &HashSet<String>,
-) -> HashSet<String> {
-    let mut functions = HashSet::new();
+fn collect_return_types(file: &syn::File) -> HashMap<String, String> {
+    let mut types = HashMap::new();
 
     for item in &file.items {
         match item {
             syn::Item::Fn(func) => {
-                let is_secret_return = match &func.sig.output {
-                    ReturnType::Default => false,
-                    ReturnType::Type(_, ty) => is_secret_type_path(ty, secret_types),
-                };
-
-                if is_secret_return {
-                    functions.insert(func.sig.ident.to_string());
+                if let ReturnType::Type(_, ty) = &func.sig.output {
+                    if let Some(name) = type_last_segment(ty) {
+                        types.insert(func.sig.ident.to_string(), name);
+                    }
                 }
             }
             syn::Item::Impl(imp) => {
                 for impl_item in &imp.items {
                     if let syn::ImplItem::Fn(func) = impl_item {
-                        let is_secret_return = match &func.sig.output {
-                            ReturnType::Default => false,
-                            ReturnType::Type(_, ty) => is_secret_type_path(ty, secret_types),
-                        };
-
-                        if is_secret_return {
-                            functions.insert(func.sig.ident.to_string());
+                        if let ReturnType::Type(_, ty) = &func.sig.output {
+                            if let Some(name) = type_last_segment(ty) {
+                                types.insert(func.sig.ident.to_string(), name);
+                            }
                         }
                     }
                 }
@@ -767,13 +773,25 @@ fn collect_secret_returning_functions(
         }
     }
 
-    functions
+    types
+}
+
+fn secret_returning_names(
+    return_types: &HashMap<String, String>,
+    secret_types: &HashSet<String>,
+) -> HashSet<String> {
+    return_types
+        .iter()
+        .filter(|(_, ty)| secret_types.contains(*ty) || is_secret_like(ty))
+        .map(|(name, _)| name.clone())
+        .collect()
 }
 
 fn collect_exposing_functions(
     file: &syn::File,
     secret_types: &HashSet<String>,
     secret_fields: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
     secret_returning: &HashSet<String>,
 ) -> (HashSet<String>, HashSet<String>) {
     let mut summaries: Vec<FnSummary> = Vec::new();
@@ -787,6 +805,7 @@ fn collect_exposing_functions(
                     false,
                     secret_types,
                     secret_fields,
+                    return_types,
                     secret_returning,
                 ) {
                     summaries.push(summary);
@@ -803,6 +822,7 @@ fn collect_exposing_functions(
                             self_is_secret,
                             secret_types,
                             secret_fields,
+                            return_types,
                             secret_returning,
                         )
                         .or_else(|| {
@@ -813,6 +833,7 @@ fn collect_exposing_functions(
                                 self_type.clone(),
                                 secret_types,
                                 secret_fields,
+                                return_types,
                                 secret_returning,
                             )
                         }) {
@@ -840,6 +861,7 @@ fn summarize_function(
     self_is_secret: bool,
     secret_types: &HashSet<String>,
     secret_fields: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
     secret_returning: &HashSet<String>,
 ) -> Option<FnSummary> {
     summarize_function_inner(
@@ -849,10 +871,12 @@ fn summarize_function(
         None,
         secret_types,
         secret_fields,
+        return_types,
         secret_returning,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn summarize_method_with_self_type(
     sig: &syn::Signature,
     block: &syn::Block,
@@ -860,6 +884,7 @@ fn summarize_method_with_self_type(
     self_type: Option<String>,
     secret_types: &HashSet<String>,
     secret_fields: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
     secret_returning: &HashSet<String>,
 ) -> Option<FnSummary> {
     summarize_function_inner(
@@ -869,10 +894,12 @@ fn summarize_method_with_self_type(
         self_type,
         secret_types,
         secret_fields,
+        return_types,
         secret_returning,
     )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn summarize_function_inner(
     sig: &syn::Signature,
     block: &syn::Block,
@@ -880,6 +907,7 @@ fn summarize_function_inner(
     self_type: Option<String>,
     secret_types: &HashSet<String>,
     secret_fields: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
     secret_returning: &HashSet<String>,
 ) -> Option<FnSummary> {
     let mut locals: HashSet<String> = HashSet::new();
@@ -934,6 +962,7 @@ fn summarize_function_inner(
     let mut collector = ExposureCollector {
         secret_types,
         secret_fields,
+        return_types,
         secret_returning,
         locals,
         local_types,
@@ -956,6 +985,7 @@ fn summarize_function_inner(
 struct ExposureCollector<'a> {
     secret_types: &'a HashSet<String>,
     secret_fields: &'a HashMap<String, HashSet<String>>,
+    return_types: &'a HashMap<String, String>,
     secret_returning: &'a HashSet<String>,
     locals: HashSet<String>,
     local_types: HashMap<String, String>,
@@ -990,6 +1020,17 @@ impl ExposureCollector<'_> {
             Expr::Reference(reference) => self.expr_known_type(&reference.expr),
             Expr::Paren(paren) => self.expr_known_type(&paren.expr),
             Expr::Cast(cast) => self.expr_known_type(&cast.expr),
+            Expr::Call(call) => {
+                if let Expr::Path(func) = &*call.func {
+                    func.path
+                        .segments
+                        .last()
+                        .and_then(|seg| self.return_types.get(&seg.ident.to_string()).cloned())
+                } else {
+                    None
+                }
+            }
+            Expr::MethodCall(call) => self.return_types.get(&call.method.to_string()).cloned(),
             _ => None,
         }
     }
