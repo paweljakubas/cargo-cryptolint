@@ -425,9 +425,7 @@ pub fn run(cli: Cli) -> Result<u8> {
         .ci
         .check(&active_counts, &new_counts, baseline.is_some())
     {
-        if !cli.quiet {
-            eprintln!("error: {reason}");
-        }
+        eprintln!("error: {reason}");
         if !cli.no_fail {
             return Ok(1);
         }
