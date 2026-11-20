@@ -18,5 +18,6 @@ fn detects_cross_function_secret_exposure() {
         .stdout(contains(
             "Secret material may be exposed through println! macro",
         ))
-        .stdout(contains("h.leak_secret()"));
+        .stdout(contains("h.leak_secret()"))
+        .stdout(contains("leak_holder(...) cross-function exposure"));
 }

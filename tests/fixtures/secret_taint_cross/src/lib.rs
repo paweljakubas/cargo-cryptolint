@@ -53,3 +53,18 @@ pub fn holder_leaks_via_alias(holder: &Holder) {
     let h = holder;
     h.leak_secret();
 }
+
+fn leak_holder(holder: Holder) {
+    println!("{:?}", holder.key);
+}
+
+fn make_holder() -> Holder {
+    Holder {
+        key: SecretKey([0; 32]),
+        name: String::new(),
+    }
+}
+
+pub fn holder_from_returned_call() {
+    leak_holder(make_holder());
+}

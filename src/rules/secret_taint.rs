@@ -109,20 +109,13 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     }
 
     fn expr_has_secret_fields(&self, expr: &Expr) -> bool {
-        match expr {
-            Expr::Path(path) => {
-                let Some(last) = path.path.segments.last() else {
-                    return false;
-                };
-                let name = last.ident.to_string();
-                self.local_types
-                    .get(&name)
-                    .and_then(|ty| self.secret_fields.get(ty))
-                    .is_some()
+        if let Some(ty) = self.expr_known_type(expr) {
+            if self.secret_fields.contains_key(&ty) {
+                return true;
             }
-            Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
-            Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
-            Expr::Cast(cast) => self.expr_has_secret_fields(&cast.expr),
+        }
+
+        match expr {
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
         }
@@ -1036,20 +1029,13 @@ impl ExposureCollector<'_> {
     }
 
     fn expr_has_secret_fields(&self, expr: &Expr) -> bool {
-        match expr {
-            Expr::Path(path) => {
-                let Some(last) = path.path.segments.last() else {
-                    return false;
-                };
-                let name = last.ident.to_string();
-                self.local_types
-                    .get(&name)
-                    .and_then(|ty| self.secret_fields.get(ty))
-                    .is_some()
+        if let Some(ty) = self.expr_known_type(expr) {
+            if self.secret_fields.contains_key(&ty) {
+                return true;
             }
-            Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
-            Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
-            Expr::Cast(cast) => self.expr_has_secret_fields(&cast.expr),
+        }
+
+        match expr {
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
         }
