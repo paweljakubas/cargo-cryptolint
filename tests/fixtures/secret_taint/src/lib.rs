@@ -294,3 +294,13 @@ pub fn slice_destructure_secret_array(key: SecretKey) {
     let [k] = arr;
     println!("{:?}", k);
 }
+
+pub fn returns_option_tuple_secret() -> Option<(SecretKey, String)> {
+    Some((SecretKey { bytes: [0u8; 32] }, "ok".to_string()))
+}
+
+pub fn leak_option_tuple_secret_from_call() {
+    if let Some((key, _)) = returns_option_tuple_secret() {
+        println!("{:?}", key);
+    }
+}
