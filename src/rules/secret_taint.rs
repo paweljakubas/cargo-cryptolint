@@ -654,17 +654,32 @@ fn collect_secret_returning_functions(
     let mut functions = HashSet::new();
 
     for item in &file.items {
-        let syn::Item::Fn(func) = item else {
-            continue;
-        };
+        match item {
+            syn::Item::Fn(func) => {
+                let is_secret_return = match &func.sig.output {
+                    ReturnType::Default => false,
+                    ReturnType::Type(_, ty) => is_secret_type_path(ty, secret_types),
+                };
 
-        let is_secret_return = match &func.sig.output {
-            ReturnType::Default => false,
-            ReturnType::Type(_, ty) => is_secret_type_path(ty, secret_types),
-        };
+                if is_secret_return {
+                    functions.insert(func.sig.ident.to_string());
+                }
+            }
+            syn::Item::Impl(imp) => {
+                for impl_item in &imp.items {
+                    if let syn::ImplItem::Fn(func) = impl_item {
+                        let is_secret_return = match &func.sig.output {
+                            ReturnType::Default => false,
+                            ReturnType::Type(_, ty) => is_secret_type_path(ty, secret_types),
+                        };
 
-        if is_secret_return {
-            functions.insert(func.sig.ident.to_string());
+                        if is_secret_return {
+                            functions.insert(func.sig.ident.to_string());
+                        }
+                    }
+                }
+            }
+            _ => {}
         }
     }
 

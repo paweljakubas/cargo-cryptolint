@@ -72,4 +72,14 @@ impl Config {
         // Should NOT flag: non-secret field through &self.
         let _ = self.name.to_string();
     }
+
+    pub fn get_key(&self) -> SecretKey {
+        self.key.clone()
+    }
+}
+
+pub fn leak_from_method(config: &Config) {
+    // Should flag: secret returned from method flows to sink.
+    let key = config.get_key();
+    println!("{:?}", key);
 }
