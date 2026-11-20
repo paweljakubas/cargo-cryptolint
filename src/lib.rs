@@ -265,6 +265,7 @@ pub fn run(cli: Cli) -> Result<u8> {
         let fingerprints: Vec<String> = outcome
             .findings
             .iter()
+            .chain(outcome.baselined.iter())
             .map(|finding| finding.fingerprint.clone())
             .collect();
         baseline::write_fingerprints(path, &fingerprints)?;
