@@ -51,3 +51,13 @@ pub fn field_insensitive_safe(config: Config) {
     // Should NOT flag: `name` is a public, non-secret field.
     let _ = config.name.to_string();
 }
+
+pub fn field_sensitive_leak_ref(config: &Config) {
+    // Should flag: secret field exposed through a borrowed config.
+    let _ = config.key.to_string();
+}
+
+pub fn field_insensitive_safe_ref(config: &Config) {
+    // Should NOT flag: non-secret field on borrowed config.
+    let _ = config.name.to_string();
+}

@@ -1025,16 +1025,17 @@ fn derives_zeroize(item: &syn::Item) -> bool {
 }
 
 fn type_name(ty: &Type) -> String {
-    type_last_segment(ty)
-        .map(|s| s.to_string())
-        .unwrap_or_default()
+    type_last_segment(ty).unwrap_or_default()
 }
 
 fn type_last_segment(ty: &Type) -> Option<String> {
-    let Type::Path(type_path) = ty else {
-        return None;
-    };
-    type_path.path.segments.last().map(|s| s.ident.to_string())
+    match ty {
+        Type::Reference(reference) => type_last_segment(&reference.elem),
+        Type::Paren(paren) => type_last_segment(&paren.elem),
+        Type::Group(group) => type_last_segment(&group.elem),
+        Type::Path(type_path) => type_path.path.segments.last().map(|s| s.ident.to_string()),
+        _ => None,
+    }
 }
 
 fn member_name(member: &Member) -> Option<String> {
