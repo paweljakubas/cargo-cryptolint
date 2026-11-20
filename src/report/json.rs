@@ -44,6 +44,7 @@ struct Summary {
     info: usize,
     allowed: usize,
     suppressed: usize,
+    baselined: usize,
     resolved: usize,
 }
 
@@ -85,6 +86,7 @@ pub fn render(outcome: &ScanOutcome) -> String {
         info: count(&findings, crate::finding::Severity::Info),
         allowed: allowed.len(),
         suppressed: suppressed.len(),
+        baselined: outcome.baselined.len(),
         resolved: resolved.len(),
     };
 
