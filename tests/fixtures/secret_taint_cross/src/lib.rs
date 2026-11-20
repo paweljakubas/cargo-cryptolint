@@ -29,3 +29,22 @@ impl SecretKey {
 pub fn method_cross(key: &SecretKey) {
     key.leak();
 }
+
+pub struct Holder {
+    pub key: SecretKey,
+    pub name: String,
+}
+
+impl Holder {
+    pub fn leak_secret(&self) {
+        println!("{:?}", self.key);
+    }
+
+    pub fn safe_name(&self) {
+        println!("{}", self.name);
+    }
+}
+
+pub fn holder_cross(holder: &Holder) {
+    holder.leak_secret();
+}
