@@ -232,6 +232,27 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
                 self.expr_has_secret_fields(&unary.expr)
             }
+            Expr::If(expr_if) => {
+                self.block_has_secret_fields(&expr_if.then_branch)
+                    || expr_if
+                        .else_branch
+                        .as_ref()
+                        .is_some_and(|(_, b)| self.expr_has_secret_fields(b))
+            }
+            Expr::Match(expr_match) => expr_match
+                .arms
+                .iter()
+                .any(|arm| self.expr_has_secret_fields(&arm.body)),
+            Expr::Block(expr_block) => self.block_has_secret_fields(&expr_block.block),
+            Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
+            Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
+            _ => false,
+        }
+    }
+
+    fn block_has_secret_fields(&self, block: &syn::Block) -> bool {
+        match block.stmts.last() {
+            Some(syn::Stmt::Expr(expr, None)) => self.expr_has_secret_fields(expr),
             _ => false,
         }
     }
@@ -1464,6 +1485,27 @@ impl ExposureCollector<'_> {
             Expr::Unary(unary) if matches!(unary.op, syn::UnOp::Deref(_)) => {
                 self.expr_has_secret_fields(&unary.expr)
             }
+            Expr::If(expr_if) => {
+                self.block_has_secret_fields(&expr_if.then_branch)
+                    || expr_if
+                        .else_branch
+                        .as_ref()
+                        .is_some_and(|(_, b)| self.expr_has_secret_fields(b))
+            }
+            Expr::Match(expr_match) => expr_match
+                .arms
+                .iter()
+                .any(|arm| self.expr_has_secret_fields(&arm.body)),
+            Expr::Block(expr_block) => self.block_has_secret_fields(&expr_block.block),
+            Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
+            Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
+            _ => false,
+        }
+    }
+
+    fn block_has_secret_fields(&self, block: &syn::Block) -> bool {
+        match block.stmts.last() {
+            Some(syn::Stmt::Expr(expr, None)) => self.expr_has_secret_fields(expr),
             _ => false,
         }
     }
