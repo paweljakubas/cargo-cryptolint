@@ -2132,6 +2132,33 @@ fn exposure_expr_has_secret_fields(
                 secret_returning,
                 local_types,
             ),
+            Expr::Cast(cast) => exposure_expr_has_secret_fields(
+                &cast.expr,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
+            Expr::Try(expr_try) => exposure_expr_has_secret_fields(
+                &expr_try.expr,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
+            Expr::Await(expr_await) => exposure_expr_has_secret_fields(
+                &expr_await.base,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
             _ => false,
         }
 }
