@@ -158,8 +158,29 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                         }))
             }
             Expr::MethodCall(call) => {
-                self.is_secret_expr(&call.receiver)
-                    || self.secret_returning.contains(&call.method.to_string())
+                let method = call.method.to_string();
+                self.secret_returning.contains(&method)
+                    || self.is_secret_expr(&call.receiver)
+                    || (matches!(
+                        method.as_str(),
+                        "unwrap"
+                            | "expect"
+                            | "unwrap_or"
+                            | "unwrap_or_else"
+                            | "unwrap_or_default"
+                            | "as_ref"
+                            | "as_deref"
+                            | "as_mut"
+                            | "borrow"
+                            | "borrow_mut"
+                            | "deref"
+                            | "deref_mut"
+                            | "clone"
+                            | "to_owned"
+                            | "into_inner"
+                            | "get_mut"
+                            | "take"
+                    ) && self.expr_has_secret_fields(&call.receiver))
             }
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
@@ -1319,8 +1340,29 @@ impl ExposureCollector<'_> {
                         }))
             }
             Expr::MethodCall(call) => {
-                self.is_secret_expr(&call.receiver)
-                    || self.secret_returning.contains(&call.method.to_string())
+                let method = call.method.to_string();
+                self.secret_returning.contains(&method)
+                    || self.is_secret_expr(&call.receiver)
+                    || (matches!(
+                        method.as_str(),
+                        "unwrap"
+                            | "expect"
+                            | "unwrap_or"
+                            | "unwrap_or_else"
+                            | "unwrap_or_default"
+                            | "as_ref"
+                            | "as_deref"
+                            | "as_mut"
+                            | "borrow"
+                            | "borrow_mut"
+                            | "deref"
+                            | "deref_mut"
+                            | "clone"
+                            | "to_owned"
+                            | "into_inner"
+                            | "get_mut"
+                            | "take"
+                    ) && self.expr_has_secret_fields(&call.receiver))
             }
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
@@ -2090,8 +2132,29 @@ fn exposure_is_secret_expr(
                     }))
         }
         Expr::MethodCall(call) => {
-            exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
-                || secret_returning.contains(&call.method.to_string())
+            let method = call.method.to_string();
+            secret_returning.contains(&method)
+                || exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning)
+                || (matches!(
+                    method.as_str(),
+                    "unwrap"
+                        | "expect"
+                        | "unwrap_or"
+                        | "unwrap_or_else"
+                        | "unwrap_or_default"
+                        | "as_ref"
+                        | "as_deref"
+                        | "as_mut"
+                        | "borrow"
+                        | "borrow_mut"
+                        | "deref"
+                        | "deref_mut"
+                        | "clone"
+                        | "to_owned"
+                        | "into_inner"
+                        | "get_mut"
+                        | "take"
+                ) && exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning))
         }
         Expr::Field(field) => {
             exposure_is_secret_expr(&field.base, locals, secret_types, secret_returning)

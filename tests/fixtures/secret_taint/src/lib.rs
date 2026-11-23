@@ -308,3 +308,8 @@ pub fn leak_option_tuple_secret_from_call() {
 pub fn leak_tuple_secret_field_access() {
     println!("{:?}", returns_tuple_secret().0);
 }
+
+pub fn leak_secret_from_unwrap() {
+    let key = returns_option_secret().unwrap();
+    println!("{:?}", key);
+}
