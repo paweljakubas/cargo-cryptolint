@@ -181,6 +181,13 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                             | "get_mut"
                             | "take"
                             | "into"
+                            | "as_slice"
+                            | "as_bytes"
+                            | "to_vec"
+                            | "iter"
+                            | "first"
+                            | "last"
+                            | "get"
                     ) && (self.is_secret_expr(&call.receiver)
                         || self.expr_has_secret_fields(&call.receiver)))
             }
@@ -1365,6 +1372,13 @@ impl ExposureCollector<'_> {
                             | "get_mut"
                             | "take"
                             | "into"
+                            | "as_slice"
+                            | "as_bytes"
+                            | "to_vec"
+                            | "iter"
+                            | "first"
+                            | "last"
+                            | "get"
                     ) && (self.is_secret_expr(&call.receiver)
                         || self.expr_has_secret_fields(&call.receiver)))
             }
@@ -2159,6 +2173,13 @@ fn exposure_is_secret_expr(
                         | "get_mut"
                         | "take"
                         | "into"
+                        | "as_slice"
+                        | "as_bytes"
+                        | "to_vec"
+                        | "iter"
+                        | "first"
+                        | "last"
+                        | "get"
                 ) && exposure_is_secret_expr(
                     &call.receiver,
                     locals,
