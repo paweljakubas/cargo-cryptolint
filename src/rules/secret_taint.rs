@@ -2066,6 +2066,68 @@ fn exposure_expr_has_secret_fields(
     .is_some_and(|ty| secret_fields_map.contains_key(&ty))
         || exposure_expr_is_secret_call(expr, secret_types, secret_returning)
         || exposure_is_secret_expr(expr, locals, secret_types, secret_returning)
+        || match expr {
+            Expr::If(expr_if) => {
+                exposure_block_has_secret_fields_expr(
+                    &expr_if.then_branch,
+                    locals,
+                    secret_fields_map,
+                    return_types,
+                    secret_types,
+                    secret_returning,
+                    local_types,
+                ) || expr_if.else_branch.as_ref().is_some_and(|(_, b)| {
+                    exposure_expr_has_secret_fields(
+                        b,
+                        locals,
+                        secret_fields_map,
+                        return_types,
+                        secret_types,
+                        secret_returning,
+                        local_types,
+                    )
+                })
+            }
+            Expr::Match(expr_match) => expr_match.arms.iter().any(|arm| {
+                exposure_expr_has_secret_fields(
+                    &arm.body,
+                    locals,
+                    secret_fields_map,
+                    return_types,
+                    secret_types,
+                    secret_returning,
+                    local_types,
+                )
+            }),
+            Expr::Block(expr_block) => exposure_block_has_secret_fields_expr(
+                &expr_block.block,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
+            Expr::Paren(paren) => exposure_expr_has_secret_fields(
+                &paren.expr,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
+            Expr::Reference(reference) => exposure_expr_has_secret_fields(
+                &reference.expr,
+                locals,
+                secret_fields_map,
+                return_types,
+                secret_types,
+                secret_returning,
+                local_types,
+            ),
+            _ => false,
+        }
 }
 
 fn exposure_expr_known_type(
@@ -2289,6 +2351,29 @@ fn exposure_block_returns_secret_expr(
         Some(syn::Stmt::Expr(expr, None)) => {
             exposure_is_secret_expr(expr, locals, secret_types, secret_returning)
         }
+        _ => false,
+    }
+}
+
+fn exposure_block_has_secret_fields_expr(
+    block: &syn::Block,
+    locals: &HashSet<String>,
+    secret_fields_map: &HashMap<String, HashSet<String>>,
+    return_types: &HashMap<String, String>,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+    local_types: &HashMap<String, String>,
+) -> bool {
+    match block.stmts.last() {
+        Some(syn::Stmt::Expr(expr, None)) => exposure_expr_has_secret_fields(
+            expr,
+            locals,
+            secret_fields_map,
+            return_types,
+            secret_types,
+            secret_returning,
+            local_types,
+        ),
         _ => false,
     }
 }
