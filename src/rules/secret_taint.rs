@@ -180,7 +180,9 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                             | "into_inner"
                             | "get_mut"
                             | "take"
-                    ) && self.expr_has_secret_fields(&call.receiver))
+                            | "into"
+                    ) && (self.is_secret_expr(&call.receiver)
+                        || self.expr_has_secret_fields(&call.receiver)))
             }
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
@@ -1362,7 +1364,9 @@ impl ExposureCollector<'_> {
                             | "into_inner"
                             | "get_mut"
                             | "take"
-                    ) && self.expr_has_secret_fields(&call.receiver))
+                            | "into"
+                    ) && (self.is_secret_expr(&call.receiver)
+                        || self.expr_has_secret_fields(&call.receiver)))
             }
             Expr::Field(field) => self.is_secret_field(field),
             _ => false,
@@ -2154,6 +2158,7 @@ fn exposure_is_secret_expr(
                         | "into_inner"
                         | "get_mut"
                         | "take"
+                        | "into"
                 ) && exposure_is_secret_expr(
                     &call.receiver,
                     locals,
