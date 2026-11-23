@@ -1,9 +1,20 @@
 use crate::finding::{Finding, Severity};
 
-pub fn render(findings: &[Finding], allowed: &[Finding], suppressed: &[Finding]) -> String {
+pub fn render(
+    findings: &[Finding],
+    allowed: &[Finding],
+    suppressed: &[Finding],
+    baselined: &[Finding],
+    resolved: &[String],
+) -> String {
     let mut output = String::new();
 
-    if findings.is_empty() && allowed.is_empty() && suppressed.is_empty() {
+    if findings.is_empty()
+        && allowed.is_empty()
+        && suppressed.is_empty()
+        && baselined.is_empty()
+        && resolved.is_empty()
+    {
         output.push_str("no findings\n");
         return output;
     }
@@ -28,6 +39,22 @@ pub fn render(findings: &[Finding], allowed: &[Finding], suppressed: &[Finding])
         }
     }
 
+    if !baselined.is_empty() {
+        output.push_str("\nBaselined findings\n");
+        output.push_str("==================\n");
+        for finding in baselined {
+            render_finding(finding, &mut output, false, false);
+        }
+    }
+
+    if !resolved.is_empty() {
+        output.push_str("\nResolved baseline findings\n");
+        output.push_str("==========================\n");
+        for fingerprint in resolved {
+            output.push_str(&format!("resolved: {fingerprint}\n"));
+        }
+    }
+
     let deny = count(findings, Severity::Deny);
     let warn = count(findings, Severity::Warn);
     let info = count(findings, Severity::Info);
@@ -48,6 +75,12 @@ pub fn render(findings: &[Finding], allowed: &[Finding], suppressed: &[Finding])
             "; {} suppressed by inline annotation",
             suppressed.len()
         ));
+    }
+    if !baselined.is_empty() {
+        output.push_str(&format!("; {} baselined", baselined.len()));
+    }
+    if !resolved.is_empty() {
+        output.push_str(&format!("; {} resolved", resolved.len()));
     }
 
     output.push('\n');

@@ -336,7 +336,13 @@ pub fn run(cli: Cli) -> Result<u8> {
             OutputFormat::Human => {
                 print!(
                     "{}",
-                    report::human::render(&outcome.findings, &outcome.allowed, &outcome.suppressed)
+                    report::human::render(
+                        &outcome.findings,
+                        &outcome.allowed,
+                        &outcome.suppressed,
+                        &outcome.baselined,
+                        &outcome.resolved,
+                    )
                 );
                 print!(
                     "scanned {} files, parsed {}, {} errors; {} suppressed",
