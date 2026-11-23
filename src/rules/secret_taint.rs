@@ -246,6 +246,9 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             Expr::Block(expr_block) => self.block_has_secret_fields(&expr_block.block),
             Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
             Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
+            Expr::Cast(cast) => self.expr_has_secret_fields(&cast.expr),
+            Expr::Try(expr_try) => self.expr_has_secret_fields(&expr_try.expr),
+            Expr::Await(expr_await) => self.expr_has_secret_fields(&expr_await.base),
             _ => false,
         }
     }
@@ -1499,6 +1502,9 @@ impl ExposureCollector<'_> {
             Expr::Block(expr_block) => self.block_has_secret_fields(&expr_block.block),
             Expr::Paren(paren) => self.expr_has_secret_fields(&paren.expr),
             Expr::Reference(reference) => self.expr_has_secret_fields(&reference.expr),
+            Expr::Cast(cast) => self.expr_has_secret_fields(&cast.expr),
+            Expr::Try(expr_try) => self.expr_has_secret_fields(&expr_try.expr),
+            Expr::Await(expr_await) => self.expr_has_secret_fields(&expr_await.base),
             _ => false,
         }
     }
