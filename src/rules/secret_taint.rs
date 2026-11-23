@@ -192,6 +192,29 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                         || self.expr_has_secret_fields(&call.receiver)))
             }
             Expr::Field(field) => self.is_secret_field(field),
+            Expr::If(expr_if) => {
+                self.block_returns_secret(&expr_if.then_branch)
+                    || expr_if
+                        .else_branch
+                        .as_ref()
+                        .is_some_and(|(_, b)| self.expr_returns_secret(b))
+            }
+            Expr::Match(expr_match) => expr_match
+                .arms
+                .iter()
+                .any(|arm| self.expr_returns_secret(&arm.body)),
+            Expr::Block(expr_block) => self.block_returns_secret(&expr_block.block),
+            _ => false,
+        }
+    }
+
+    fn expr_returns_secret(&self, expr: &Expr) -> bool {
+        self.is_secret_expr(expr) || self.expr_has_secret_fields(expr)
+    }
+
+    fn block_returns_secret(&self, block: &syn::Block) -> bool {
+        match block.stmts.last() {
+            Some(syn::Stmt::Expr(expr, None)) => self.expr_returns_secret(expr),
             _ => false,
         }
     }

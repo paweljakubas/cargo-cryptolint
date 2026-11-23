@@ -313,3 +313,22 @@ pub fn leak_secret_from_unwrap() {
     let key = returns_option_secret().unwrap();
     println!("{:?}", key);
 }
+
+pub fn leak_secret_from_if() {
+    let cond = true;
+    let key = if cond {
+        SecretKey { bytes: [1u8; 32] }
+    } else {
+        SecretKey { bytes: [2u8; 32] }
+    };
+    println!("{:?}", key);
+}
+
+pub fn leak_secret_from_match() {
+    let maybe = returns_option_secret();
+    let key = match maybe {
+        Some(k) => k,
+        None => SecretKey { bytes: [2u8; 32] },
+    };
+    println!("{:?}", key);
+}
