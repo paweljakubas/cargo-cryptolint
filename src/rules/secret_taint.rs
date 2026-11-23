@@ -2213,6 +2213,40 @@ fn exposure_is_secret_expr(
         Expr::Field(field) => {
             exposure_is_secret_expr(&field.base, locals, secret_types, secret_returning)
         }
+        Expr::If(expr_if) => {
+            exposure_block_returns_secret_expr(
+                &expr_if.then_branch,
+                locals,
+                secret_types,
+                secret_returning,
+            ) || expr_if.else_branch.as_ref().is_some_and(|(_, b)| {
+                exposure_is_secret_expr(b, locals, secret_types, secret_returning)
+            })
+        }
+        Expr::Match(expr_match) => expr_match
+            .arms
+            .iter()
+            .any(|arm| exposure_is_secret_expr(&arm.body, locals, secret_types, secret_returning)),
+        Expr::Block(expr_block) => exposure_block_returns_secret_expr(
+            &expr_block.block,
+            locals,
+            secret_types,
+            secret_returning,
+        ),
+        _ => false,
+    }
+}
+
+fn exposure_block_returns_secret_expr(
+    block: &syn::Block,
+    locals: &HashSet<String>,
+    secret_types: &HashSet<String>,
+    secret_returning: &HashSet<String>,
+) -> bool {
+    match block.stmts.last() {
+        Some(syn::Stmt::Expr(expr, None)) => {
+            exposure_is_secret_expr(expr, locals, secret_types, secret_returning)
+        }
         _ => false,
     }
 }
