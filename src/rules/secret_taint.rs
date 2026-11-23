@@ -2154,7 +2154,12 @@ fn exposure_is_secret_expr(
                         | "into_inner"
                         | "get_mut"
                         | "take"
-                ) && exposure_is_secret_expr(&call.receiver, locals, secret_types, secret_returning))
+                ) && exposure_is_secret_expr(
+                    &call.receiver,
+                    locals,
+                    secret_types,
+                    secret_returning,
+                ))
         }
         Expr::Field(field) => {
             exposure_is_secret_expr(&field.base, locals, secret_types, secret_returning)
