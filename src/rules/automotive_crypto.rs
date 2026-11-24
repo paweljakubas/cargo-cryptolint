@@ -240,7 +240,9 @@ impl<'ast> Visit<'ast> for AutoVisitor<'_, 'ast> {
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        if matches!(self.check, Check::HardcodedEcuKey) && is_ecu_key_name(&node.ident.to_string())
+        if matches!(self.check, Check::HardcodedEcuKey)
+            && is_ecu_key_name(&node.ident.to_string())
+            && !is_rule_marker(&node.ty, &node.expr)
         {
             self.emit(node.span());
         }
@@ -248,7 +250,9 @@ impl<'ast> Visit<'ast> for AutoVisitor<'_, 'ast> {
     }
 
     fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if matches!(self.check, Check::HardcodedEcuKey) && is_ecu_key_name(&node.ident.to_string())
+        if matches!(self.check, Check::HardcodedEcuKey)
+            && is_ecu_key_name(&node.ident.to_string())
+            && !is_rule_marker(&node.ty, &node.expr)
         {
             self.emit(node.span());
         }
@@ -301,8 +305,6 @@ fn is_plain_can_path(path_text: &str, ident: &str) -> bool {
     let lowered_path = path_text.to_lowercase();
     let lowered_ident = ident.to_lowercase();
     [
-        "PlainCanFrame",
-        "plain_can_frame",
         "send_plain",
         "without_mac",
         "unauthenticated_can",
@@ -325,6 +327,9 @@ fn is_ecu_key_name(name: &str) -> bool {
 
 fn is_ota_update_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
+    if lowered.starts_with("is_") {
+        return false;
+    }
     lowered.contains("ota_update")
         || lowered.contains("update_ecu")
         || lowered.contains("flash_ecu")
@@ -345,4 +350,22 @@ fn is_signature_verification_method(name: &str) -> bool {
         || lowered.contains("signature")
         || lowered.contains("authenticate")
         || lowered == "sign"
+}
+
+fn is_rule_marker(ty: &syn::Type, expr: &syn::Expr) -> bool {
+    let type_name = type_last_ident(ty);
+    if let syn::Expr::Path(path) = expr {
+        let expr_name = path.path.segments.last().map(|s| s.ident.to_string());
+        if type_name.is_some() && type_name == expr_name {
+            return true;
+        }
+    }
+    false
+}
+
+fn type_last_ident(ty: &syn::Type) -> Option<String> {
+    if let syn::Type::Path(type_path) = ty {
+        return type_path.path.segments.last().map(|s| s.ident.to_string());
+    }
+    None
 }

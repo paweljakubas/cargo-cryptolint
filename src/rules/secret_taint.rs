@@ -610,7 +610,7 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
             return;
         }
 
-        let tokens = mac.tokens.to_string();
+        let tokens = tokens_without_string_literals(&mac.tokens);
         let mentions_secret = self.secret_locals.iter().any(|name| tokens.contains(name))
             || tokens
                 .split(|c: char| !c.is_alphanumeric() && c != '_')
@@ -1002,6 +1002,23 @@ fn collect_secret_types(file: &syn::File) -> HashSet<String> {
     }
 
     types
+}
+
+fn tokens_without_string_literals(tokens: &proc_macro2::TokenStream) -> String {
+    let mut out = String::new();
+    for tt in tokens.clone() {
+        match tt {
+            proc_macro2::TokenTree::Literal(_) => {}
+            proc_macro2::TokenTree::Group(g) => {
+                out.push_str(&tokens_without_string_literals(&g.stream()));
+            }
+            other => {
+                out.push(' ');
+                out.push_str(&other.to_string());
+            }
+        }
+    }
+    out
 }
 
 fn collect_secret_fields(

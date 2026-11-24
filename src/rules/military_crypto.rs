@@ -325,6 +325,9 @@ impl<'ast> Visit<'ast> for EscrowChecker {
 
 fn is_field_load_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
+    if lowered.starts_with("is_") {
+        return false;
+    }
     lowered.contains("field_load")
         || lowered.contains("load_field")
         || lowered.contains("deploy_field")

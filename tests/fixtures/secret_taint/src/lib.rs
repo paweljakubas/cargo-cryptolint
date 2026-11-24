@@ -332,3 +332,7 @@ pub fn leak_secret_from_match() {
     };
     println!("{:?}", key);
 }
+
+pub fn no_false_positive_on_secret_word_in_literal() {
+    println!("This diagnostic message mentions secret-like types but leaks nothing");
+}

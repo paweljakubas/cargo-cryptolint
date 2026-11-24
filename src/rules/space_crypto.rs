@@ -462,6 +462,9 @@ fn is_signature_verification_method(name: &str) -> bool {
 
 fn is_firmware_update_fn(name: &str) -> bool {
     let lowered = name.to_lowercase();
+    if lowered.starts_with("is_") {
+        return false;
+    }
     lowered.contains("firmware_update")
         || lowered.contains("update_firmware")
         || lowered.contains("apply_update")
