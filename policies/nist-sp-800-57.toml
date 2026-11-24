@@ -1,0 +1,39 @@
+# NIST SP 800-57 policy profile
+#
+# Key management recommendations from NIST SP 800-57 Part 1 Rev. 5, combined
+# with SP 800-131A algorithm transitions. This profile denies weak or legacy
+# primitives and warns on patterns that undermine key-management hygiene.
+#
+# References:
+# - NIST SP 800-57 Part 1 Rev. 5, "Recommendation for Key Management"
+# - NIST SP 800-131A Rev. 2, "Transitioning the Use of Cryptographic
+#   Algorithms and Key Lengths"
+
+[recommendations]
+authority = "nist-sp-800-131a"
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = { severity = "deny", min_bits = 2048 }
+"weak-curve/unsafe-curve" = "deny"
+"primitive-misuse/aes-cbc" = "warn"
+"primitive-misuse/custom-rng" = "warn"
+"primitive-misuse/small-rsa-exponent" = "warn"
+"primitive-misuse/non-approved-ec-curve" = "warn"
+"primitive-misuse/rsa-pkcs1v15" = "warn"
+"primitive-misuse/static-nonce" = "deny"
+"rng-misuse/predictable-nonce" = "deny"
+"rng-misuse/nonce-reuse" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"
+"secret-lifecycle/insecure-clone" = "warn"
+"secret-lifecycle/insecure-display" = "warn"
+"secret-lifecycle/missing-zeroize" = "warn"
+"secret-lifecycle/taint-exposure" = "warn"
+"secret-lifecycle/hardcoded-secret" = "warn"
+"insecure-tls/weak-protocol" = "warn"
+"space-comm/static-iv" = "deny"
