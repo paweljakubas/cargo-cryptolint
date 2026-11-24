@@ -34,10 +34,10 @@ production.
 | **Secret lifecycle** | Warns when secret types derive `Debug`, `Display`, `Clone`, `Copy`, `Serialize`, or miss `Zeroize`. |
 | **Memory hygiene** | Detects static secrets, `clear()` fallacies, `Box::leak`, unsafe secret boundaries, raw pointers. |
 | **Randomness & nonces** | Catches `thread_rng()` for crypto keys, predictable nonces, missing `CryptoRng` bounds. |
-| **Primitive misuse** | Flags AES-ECB, RSA-PKCS1v15, static nonces, deterministic ECDSA. |
+| **Primitive misuse** | Flags AES-ECB, AES-CBC, RSA-PKCS1v15, small RSA exponents, custom/non-approved RNGs, non-approved EC curves, static nonces, deterministic ECDSA. |
 | **Taint & constant-time** | Tracks secret-typed values to logs/network and flags secret-dependent branches. |
 | **Supply-chain** | Scans `Cargo.lock` for vulnerable, deprecated, and unmaintained crypto crates; checks SBOM metadata. |
-| **Crypto catalog** | Built-in authorities: NIST, CNSA 2.0, BSI, ANSSI, PCI-DSS, Mozilla-Modern, ASD, SOGIS, ENISA; domain policy profiles for aerospace/SDLS, automotive, and military. |
+| **Crypto catalog** | Built-in authorities: NIST SP 800-131A/SP 800-57, CNSA 2.0, BSI, ANSSI, PCI-DSS, Mozilla-Modern, ASD, SOGIS, ENISA; domain policy profiles for aerospace/SDLS, automotive, and military. |
 | **Domain rules** | SDLS-aware aerospace rules, ISO/SAE 21434 automotive rules for ECU updates, CAN traffic, and ECU keys, and CNSA/NIST military rules for field loads, measured boot, and key escrow. |
 | **Inventory** | Enumerates hashes, ciphers, signatures, KDFs, RNGs with a PQC readiness score. |
 | **Audit evidence** | `--audit-package` bundles findings, inventory, rule coverage, and summary for reviewers. |
@@ -98,8 +98,8 @@ cargo-cryptolint --format json --no-fail > report.json
 # SARIF for GitHub Advanced Security
 cargo-cryptolint --format sarif > findings.sarif
 
-# Use a policy profile (nist-sp-800-131a, bsi, cnsa-2.0, pqc-ready, fips-140-3, aerospace, automotive, military, ...)
-cargo-cryptolint --policy automotive --no-fail
+# Use a policy profile (nist-sp-800-131a, nist-sp-800-57, bsi, cnsa-2.0, pqc-ready, fips-140-3, aerospace, automotive, military, ...)
+cargo-cryptolint --policy nist-sp-800-57 --no-fail
 
 # Inventory of cryptographic primitives
 cargo-cryptolint --inventory --no-fail
