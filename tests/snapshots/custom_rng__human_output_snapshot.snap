@@ -1,0 +1,63 @@
+---
+source: tests/custom_rng.rs
+expression: fixture_output()
+---
+warning[primitive-misuse/custom-rng]: Non-standard or custom RNGs may produce predictable or correlated randomness
+  --> src/lib.rs:4:15
+   |
+   4 |     let rng = prng::Xorshift::new(0x1234_5678);
+     |               ^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Weak or deterministic RNGs can leak keys, nonces, and IVs, allowing an attacker to recover plaintext or forge tokens.
+     = help: Use a cryptographically secure RNG such as rand::thread_rng (ChaCha12), rand_chacha::ChaCha20Rng, or the OS CSPRNG.
+     = refs: CWE-338, CWE-335
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/custom-rng
+     = fingerprint: blake3:63309fd31778aa3f6c8ceed34cde8450
+
+warning[primitive-misuse/custom-rng]: Non-standard or custom RNGs may produce predictable or correlated randomness
+  --> src/lib.rs:12:6
+   |
+  12 | impl CustomRng {
+     |      ^^^^^^^^^
+     |
+     = attack: Weak or deterministic RNGs can leak keys, nonces, and IVs, allowing an attacker to recover plaintext or forge tokens.
+     = help: Use a cryptographically secure RNG such as rand::thread_rng (ChaCha12), rand_chacha::ChaCha20Rng, or the OS CSPRNG.
+     = refs: CWE-338, CWE-335
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/custom-rng
+     = fingerprint: blake3:387dd8dd119bb6d615a102e638c62e48
+
+warning[primitive-misuse/custom-rng]: Non-standard or custom RNGs may produce predictable or correlated randomness
+  --> src/lib.rs:20:19
+   |
+  20 |     let mut rng = tests::MockRng::default();
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Weak or deterministic RNGs can leak keys, nonces, and IVs, allowing an attacker to recover plaintext or forge tokens.
+     = help: Use a cryptographically secure RNG such as rand::thread_rng (ChaCha12), rand_chacha::ChaCha20Rng, or the OS CSPRNG.
+     = refs: CWE-338, CWE-335
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/custom-rng
+     = fingerprint: blake3:ebeccf601dd385736e1c2e39b265ffd0
+
+3 finding(s): 0 deny, 3 warn, 0 info
+scanned 1 files, parsed 1, 0 errors; 0 suppressed

@@ -9,6 +9,7 @@ use crate::span::{location_and_snippet, span_text};
 
 pub static AES_ECB: AesEcb = AesEcb;
 pub static AES_CBC: AesCbc = AesCbc;
+pub static CUSTOM_RNG: CustomRng = CustomRng;
 pub static RSA_PKCS1V15: RsaPkcs1v15 = RsaPkcs1v15;
 pub static MD5_HMAC: Md5Hmac = Md5Hmac;
 pub static STATIC_NONCE: StaticNonce = StaticNonce;
@@ -17,6 +18,7 @@ pub static WEAK_KDF_PARAMS: WeakKdfParams = WeakKdfParams;
 
 pub struct AesEcb;
 pub struct AesCbc;
+pub struct CustomRng;
 pub struct RsaPkcs1v15;
 pub struct Md5Hmac;
 pub struct StaticNonce;
@@ -65,6 +67,29 @@ impl Rule for AesCbc {
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = MisuseVisitor::new(context, findings, Check::AesCbc);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for CustomRng {
+    fn id(&self) -> &str {
+        "primitive-misuse/custom-rng"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::CustomRng);
         visitor.visit_file(context.ast);
     }
 }
@@ -188,6 +213,7 @@ impl Rule for WeakKdfParams {
 enum Check {
     AesEcb,
     AesCbc,
+    CustomRng,
     RsaPkcs1v15,
     Md5Hmac,
     StaticNonce,
@@ -200,6 +226,7 @@ impl Check {
         match self {
             Check::AesEcb => "primitive-misuse/aes-ecb",
             Check::AesCbc => "primitive-misuse/aes-cbc",
+            Check::CustomRng => "primitive-misuse/custom-rng",
             Check::RsaPkcs1v15 => "primitive-misuse/rsa-pkcs1v15",
             Check::Md5Hmac => "primitive-misuse/md5-hmac",
             Check::StaticNonce => "primitive-misuse/static-nonce",
@@ -212,6 +239,7 @@ impl Check {
         match self {
             Check::AesEcb => Severity::Deny,
             Check::AesCbc => Severity::Warn,
+            Check::CustomRng => Severity::Warn,
             Check::RsaPkcs1v15 => Severity::Warn,
             Check::Md5Hmac => Severity::Deny,
             Check::StaticNonce => Severity::Warn,
@@ -224,6 +252,7 @@ impl Check {
         match self {
             Check::AesEcb => Confidence::High,
             Check::AesCbc => Confidence::High,
+            Check::CustomRng => Confidence::Medium,
             Check::RsaPkcs1v15 => Confidence::High,
             Check::Md5Hmac => Confidence::High,
             Check::StaticNonce => Confidence::Medium,
@@ -239,6 +268,9 @@ impl Check {
             }
             Check::AesCbc => {
                 "AES-CBC provides confidentiality but no authentication and requires an unpredictable IV"
+            }
+            Check::CustomRng => {
+                "Non-standard or custom RNGs may produce predictable or correlated randomness"
             }
             Check::RsaPkcs1v15 => {
                 "RSA PKCS#1 v1.5 padding is vulnerable to Bleichenbacher attacks; use OAEP/PSS"
@@ -266,6 +298,9 @@ impl Check {
             Check::AesCbc => {
                 "CBC mode without authentication is malleable; a predictable IV leaks information about plaintext and padding-oracle attacks can decrypt ciphertext."
             }
+            Check::CustomRng => {
+                "Weak or deterministic RNGs can leak keys, nonces, and IVs, allowing an attacker to recover plaintext or forge tokens."
+            }
             Check::RsaPkcs1v15 => {
                 "Bleichenbacher attacks can decrypt or forge messages by exploiting PKCS#1 v1.5 padding oracles."
             }
@@ -290,6 +325,9 @@ impl Check {
             Check::AesCbc => {
                 "Prefer an AEAD such as AES-GCM or ChaCha20Poly1305; if CBC is required, pair it with HMAC and use a CSPRNG-generated IV."
             }
+            Check::CustomRng => {
+                "Use a cryptographically secure RNG such as rand::thread_rng (ChaCha12), rand_chacha::ChaCha20Rng, or the OS CSPRNG."
+            }
             Check::RsaPkcs1v15 => "Use RSA-OAEP for encryption and RSA-PSS for signatures.",
             Check::Md5Hmac => "Use HMAC-SHA-256 or HMAC-SHA-384 instead of HMAC-MD5.",
             Check::StaticNonce => {
@@ -308,6 +346,7 @@ impl Check {
         match self {
             Check::AesEcb => &["CWE-327", "NIST-SP-800-38A"],
             Check::AesCbc => &["CWE-327", "NIST-SP-800-38A"],
+            Check::CustomRng => &["CWE-338", "CWE-335"],
             Check::RsaPkcs1v15 => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
             Check::Md5Hmac => &["CWE-328", "CWE-327", "RFC-6151"],
             Check::StaticNonce => &["CWE-329", "CWE-330"],
@@ -388,6 +427,11 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
                     let name = s.ident.to_string();
                     name.contains("Cbc") && (name.contains("Aes") || name.contains("aes"))
                 }) {
+                    self.emit(node.span());
+                }
+            }
+            Check::CustomRng => {
+                if node.segments.iter().any(|s| is_custom_rng_path(&s.ident)) {
                     self.emit(node.span());
                 }
             }
@@ -539,4 +583,33 @@ fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
         }),
         _ => false,
     }
+}
+
+fn is_custom_rng_path(ident: &syn::Ident) -> bool {
+    let name = ident.to_string();
+    let lower = name.to_lowercase();
+    matches!(
+        name.as_str(),
+        "Xorshift"
+            | "xorshift"
+            | "XorShift"
+            | "Mersenne"
+            | "mersenne"
+            | "Mt19937"
+            | "mt19937"
+            | "Lcg"
+            | "lcg"
+            | "Pcg"
+            | "pcg"
+            | "CustomRng"
+            | "FakeRng"
+            | "MockRng"
+            | "TestRng"
+            | "DeterministicRng"
+            | "InsecureRng"
+    ) || lower.contains("xorshift")
+        || lower.contains("mersenne")
+        || lower.contains("mt19937")
+        || lower == "lcgrand"
+        || lower.starts_with("pcg")
 }
