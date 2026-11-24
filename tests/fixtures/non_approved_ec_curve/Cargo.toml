@@ -1,0 +1,12 @@
+[package]
+name = "non-approved-ec-curve-fixture"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://example.com/non_approved_ec_curve"
+description = "non-approved-ec-curve fixture"
+readme = false
+
+[workspace]
+
+[dependencies]

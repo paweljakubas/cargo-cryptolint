@@ -1,0 +1,106 @@
+---
+source: tests/non_approved_ec_curve.rs
+expression: fixture_output()
+---
+note[crypto-catalog/primitive]: secp256k1 is transitional under nist-sp-800-131a
+  --> src/lib.rs:4:13
+   |
+   4 |     let _ = k256::Secp256k1::default();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Using a primitive that is transitional under nist-sp-800-131a may violate compliance or introduce cryptographic weakness.
+     = help: Use ECDSA P-256/P-384 or ML-DSA instead. secp256k1 is not a NIST/BSI curve; use only for protocol compatibility.
+     = cwe: CWE-327
+     = exploit scenario: Using an unapproved primitive lets an attacker target known weaknesses in that algorithm family.
+     = mitre: T1588.002, T1573.001
+     = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Target the unapproved primitive with an attack specific to that algorithm family while the organization assumes catalog compliance.
+     = cvss: 6.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Compare declared primitives against the organizational crypto catalog quarterly.
+     = sdlc: Maintain a crypto catalog; require architecture review for deviations.
+     = confidence: high
+     = short id: CR021
+     = fingerprint: blake3:a6a94c18c8ca9d69b3860796e9924f0d
+
+warning[pqc/classical-algorithm]: Classical (pre-quantum) algorithm Secp256k1 may need a PQC migration plan
+  --> src/lib.rs:4:13
+   |
+   4 |     let _ = k256::Secp256k1::default();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve DH. NIST recommends migrating to PQC algorithms (ML-KEM, ML-DSA, SLH-DSA) for long-term data.
+     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters.
+     = refs: NIST PQC standardization, CWE-1240
+     = cwe: CWE-1240
+     = exploit scenario: A future quantum adversary can retroactively break signatures and key agreement used today.
+     = mitre: T1592, T1552.004
+     = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Record today's classical signatures or key exchanges so they can be decrypted or forged once a cryptographically relevant quantum computer is available.
+     = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Track PQC migration status per service and report quantum-vulnerable assets.
+     = sdlc: Add a PQC migration roadmap and pilot ML-KEM and ML-DSA replacements.
+     = confidence: high
+     = short id: CR017
+     = fingerprint: blake3:ae4ea1c3d6df36a11eb369e13dba28e7
+
+warning[primitive-misuse/non-approved-ec-curve]: Use of a non-approved elliptic curve may not provide the expected security assurances
+  --> src/lib.rs:4:13
+   |
+   4 |     let _ = k256::Secp256k1::default();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Non-approved curves may have unknown weaknesses, invalid group orders, or no standard implementation validation, enabling invalid-curve or discrete-log attacks.
+     = help: Use curves approved by the relevant authority, such as NIST P-256/P-384/P-521, Curve25519/Ed25519, or Brainpool curves.
+     = refs: CWE-327, CWE-1240
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/non-approved-ec-curve
+     = fingerprint: blake3:e64d53f2f2c1383f8f120ec400fb4681
+
+warning[primitive-misuse/non-approved-ec-curve]: Use of a non-approved elliptic curve may not provide the expected security assurances
+  --> src/lib.rs:8:13
+   |
+   8 |     let _ = my_crypto::CustomCurve::new();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Non-approved curves may have unknown weaknesses, invalid group orders, or no standard implementation validation, enabling invalid-curve or discrete-log attacks.
+     = help: Use curves approved by the relevant authority, such as NIST P-256/P-384/P-521, Curve25519/Ed25519, or Brainpool curves.
+     = refs: CWE-327, CWE-1240
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/non-approved-ec-curve
+     = fingerprint: blake3:9b129cfec011d0a988d6337a76fdb649
+
+warning[pqc/classical-algorithm]: Classical (pre-quantum) algorithm NistP256 may need a PQC migration plan
+  --> src/lib.rs:12:13
+   |
+  12 |     let _ = p256::NistP256::default();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve DH. NIST recommends migrating to PQC algorithms (ML-KEM, ML-DSA, SLH-DSA) for long-term data.
+     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters.
+     = refs: NIST PQC standardization, CWE-1240
+     = cwe: CWE-1240
+     = exploit scenario: A future quantum adversary can retroactively break signatures and key agreement used today.
+     = mitre: T1592, T1552.004
+     = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Record today's classical signatures or key exchanges so they can be decrypted or forged once a cryptographically relevant quantum computer is available.
+     = cvss: 7.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Track PQC migration status per service and report quantum-vulnerable assets.
+     = sdlc: Add a PQC migration roadmap and pilot ML-KEM and ML-DSA replacements.
+     = confidence: high
+     = short id: CR017
+     = fingerprint: blake3:01b980ba7501d59f337f44a1130bcfc1
+
+5 finding(s): 0 deny, 4 warn, 1 info
+scanned 1 files, parsed 1, 0 errors; 0 suppressed

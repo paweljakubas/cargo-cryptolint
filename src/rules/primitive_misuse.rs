@@ -11,6 +11,7 @@ pub static AES_ECB: AesEcb = AesEcb;
 pub static AES_CBC: AesCbc = AesCbc;
 pub static CUSTOM_RNG: CustomRng = CustomRng;
 pub static SMALL_RSA_EXPONENT: SmallRsaExponent = SmallRsaExponent;
+pub static NON_APPROVED_EC_CURVE: NonApprovedEcCurve = NonApprovedEcCurve;
 pub static RSA_PKCS1V15: RsaPkcs1v15 = RsaPkcs1v15;
 pub static MD5_HMAC: Md5Hmac = Md5Hmac;
 pub static STATIC_NONCE: StaticNonce = StaticNonce;
@@ -21,6 +22,7 @@ pub struct AesEcb;
 pub struct AesCbc;
 pub struct CustomRng;
 pub struct SmallRsaExponent;
+pub struct NonApprovedEcCurve;
 pub struct RsaPkcs1v15;
 pub struct Md5Hmac;
 pub struct StaticNonce;
@@ -115,6 +117,29 @@ impl Rule for SmallRsaExponent {
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = MisuseVisitor::new(context, findings, Check::SmallRsaExponent);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for NonApprovedEcCurve {
+    fn id(&self) -> &str {
+        "primitive-misuse/non-approved-ec-curve"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::NonApprovedEcCurve);
         visitor.visit_file(context.ast);
     }
 }
@@ -240,6 +265,7 @@ enum Check {
     AesCbc,
     CustomRng,
     SmallRsaExponent,
+    NonApprovedEcCurve,
     RsaPkcs1v15,
     Md5Hmac,
     StaticNonce,
@@ -254,6 +280,7 @@ impl Check {
             Check::AesCbc => "primitive-misuse/aes-cbc",
             Check::CustomRng => "primitive-misuse/custom-rng",
             Check::SmallRsaExponent => "primitive-misuse/small-rsa-exponent",
+            Check::NonApprovedEcCurve => "primitive-misuse/non-approved-ec-curve",
             Check::RsaPkcs1v15 => "primitive-misuse/rsa-pkcs1v15",
             Check::Md5Hmac => "primitive-misuse/md5-hmac",
             Check::StaticNonce => "primitive-misuse/static-nonce",
@@ -268,6 +295,7 @@ impl Check {
             Check::AesCbc => Severity::Warn,
             Check::CustomRng => Severity::Warn,
             Check::SmallRsaExponent => Severity::Warn,
+            Check::NonApprovedEcCurve => Severity::Warn,
             Check::RsaPkcs1v15 => Severity::Warn,
             Check::Md5Hmac => Severity::Deny,
             Check::StaticNonce => Severity::Warn,
@@ -282,6 +310,7 @@ impl Check {
             Check::AesCbc => Confidence::High,
             Check::CustomRng => Confidence::Medium,
             Check::SmallRsaExponent => Confidence::Medium,
+            Check::NonApprovedEcCurve => Confidence::Medium,
             Check::RsaPkcs1v15 => Confidence::High,
             Check::Md5Hmac => Confidence::High,
             Check::StaticNonce => Confidence::Medium,
@@ -303,6 +332,9 @@ impl Check {
             }
             Check::SmallRsaExponent => {
                 "RSA public exponent smaller than 65537 can enable low-exponent attacks"
+            }
+            Check::NonApprovedEcCurve => {
+                "Use of a non-approved elliptic curve may not provide the expected security assurances"
             }
             Check::RsaPkcs1v15 => {
                 "RSA PKCS#1 v1.5 padding is vulnerable to Bleichenbacher attacks; use OAEP/PSS"
@@ -336,6 +368,9 @@ impl Check {
             Check::SmallRsaExponent => {
                 "Small RSA exponents (e.g., e = 3) enable algebraic attacks such as Hastad's broadcast attack and Franklin-Reiter related-message attacks when padding is misused."
             }
+            Check::NonApprovedEcCurve => {
+                "Non-approved curves may have unknown weaknesses, invalid group orders, or no standard implementation validation, enabling invalid-curve or discrete-log attacks."
+            }
             Check::RsaPkcs1v15 => {
                 "Bleichenbacher attacks can decrypt or forge messages by exploiting PKCS#1 v1.5 padding oracles."
             }
@@ -366,6 +401,9 @@ impl Check {
             Check::SmallRsaExponent => {
                 "Use RSA public exponent e = 65537 (F4) or another exponent >= 65537 as recommended by FIPS 186-5."
             }
+            Check::NonApprovedEcCurve => {
+                "Use curves approved by the relevant authority, such as NIST P-256/P-384/P-521, Curve25519/Ed25519, or Brainpool curves."
+            }
             Check::RsaPkcs1v15 => "Use RSA-OAEP for encryption and RSA-PSS for signatures.",
             Check::Md5Hmac => "Use HMAC-SHA-256 or HMAC-SHA-384 instead of HMAC-MD5.",
             Check::StaticNonce => {
@@ -386,6 +424,7 @@ impl Check {
             Check::AesCbc => &["CWE-327", "NIST-SP-800-38A"],
             Check::CustomRng => &["CWE-338", "CWE-335"],
             Check::SmallRsaExponent => &["CWE-780", "CWE-326", "FIPS-186-5"],
+            Check::NonApprovedEcCurve => &["CWE-327", "CWE-1240"],
             Check::RsaPkcs1v15 => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
             Check::Md5Hmac => &["CWE-328", "CWE-327", "RFC-6151"],
             Check::StaticNonce => &["CWE-329", "CWE-330"],
@@ -471,6 +510,15 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
             }
             Check::CustomRng => {
                 if node.segments.iter().any(|s| is_custom_rng_path(&s.ident)) {
+                    self.emit(node.span());
+                }
+            }
+            Check::NonApprovedEcCurve => {
+                if node
+                    .segments
+                    .iter()
+                    .any(|s| is_non_approved_ec_curve(&s.ident))
+                {
                     self.emit(node.span());
                 }
             }
@@ -671,6 +719,27 @@ fn is_custom_rng_path(ident: &syn::Ident) -> bool {
         || lower.contains("mt19937")
         || lower == "lcgrand"
         || lower.starts_with("pcg")
+}
+
+fn is_non_approved_ec_curve(ident: &syn::Ident) -> bool {
+    let name = ident.to_string();
+    let lower = name.to_lowercase();
+    matches!(
+        name.as_str(),
+        "Secp256k1"
+            | "secp256k1"
+            | "K256"
+            | "k256"
+            | "BitcoinCurve"
+            | "CustomCurve"
+            | "M221"
+            | "E222"
+            | "Curve1174"
+            | "Ed448Goldilocks"
+    ) || lower.contains("secp256k1")
+        || lower == "k256"
+        || lower.contains("bitcoincurve")
+        || lower.contains("customcurve")
 }
 
 fn has_small_rsa_exponent_arg(

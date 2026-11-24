@@ -1199,6 +1199,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &primitive_misuse::AES_CBC,
         &primitive_misuse::CUSTOM_RNG,
         &primitive_misuse::SMALL_RSA_EXPONENT,
+        &primitive_misuse::NON_APPROVED_EC_CURVE,
         &primitive_misuse::RSA_PKCS1V15,
         &primitive_misuse::MD5_HMAC,
         &primitive_misuse::STATIC_NONCE,
