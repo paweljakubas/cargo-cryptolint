@@ -110,6 +110,26 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Hash,
+        name: "SHA-224",
+        markers: &["Sha224", "sha224"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-512/224",
+        markers: &["Sha512_224", "sha512_224"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-512/256",
+        markers: &["Sha512_256", "sha512_256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "SHA-3-224",
+        markers: &["Sha3_224", "sha3_224"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
         name: "SHA-3-256",
         markers: &["Sha3_256", "sha3_256"],
     },
@@ -161,6 +181,16 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Aead,
+        name: "AES-192-GCM",
+        markers: &["Aes192Gcm", "aes_192_gcm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-192-CCM",
+        markers: &["Aes192Ccm", "aes_192_ccm"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
         name: "AES-128-CCM",
         markers: &["Aes128Ccm", "aes_128_ccm"],
     },
@@ -171,6 +201,21 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Aead,
+        name: "AES-GCM-SIV",
+        markers: &["AesGcmSiv", "aes_gcm_siv", "Aes128GcmSiv", "Aes256GcmSiv"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-KW",
+        markers: &["AesKw", "aes_kw", "Aes128Kw", "Aes192Kw", "Aes256Kw"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
+        name: "AES-TKW",
+        markers: &["AesTkw", "aes_tkw"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Aead,
         name: "ChaCha20Poly1305",
         markers: &["ChaCha20Poly1305", "chacha20poly1305"],
     },
@@ -178,7 +223,12 @@ const CATALOG: &[CatalogEntry] = &[
     CatalogEntry {
         family: PrimitiveFamily::Cipher,
         name: "DES",
-        markers: &["Des", "des", "TripleDes", "triple_des", "Tdes", "tdes"],
+        markers: &["Des", "des"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "3TDEA",
+        markers: &["TripleDes", "triple_des", "Tdes", "tdes", "Tdea", "tdea"],
     },
     CatalogEntry {
         family: PrimitiveFamily::Cipher,
@@ -192,6 +242,11 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Cipher,
+        name: "AES-192-CBC",
+        markers: &["Aes192Cbc", "aes_192_cbc"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
         name: "AES-256-CBC",
         markers: &["Aes256Cbc", "aes_256_cbc"],
     },
@@ -202,6 +257,11 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Cipher,
+        name: "AES-192-CTR",
+        markers: &["Aes192Ctr", "aes_192_ctr"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
         name: "AES-256-CTR",
         markers: &["Aes256Ctr", "aes_256_ctr"],
     },
@@ -209,6 +269,11 @@ const CATALOG: &[CatalogEntry] = &[
         family: PrimitiveFamily::Cipher,
         name: "AES-128-ECB",
         markers: &["Aes128Ecb", "aes_128_ecb"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Cipher,
+        name: "AES-192-ECB",
+        markers: &["Aes192Ecb", "aes_192_ecb"],
     },
     CatalogEntry {
         family: PrimitiveFamily::Cipher,
@@ -240,6 +305,21 @@ const CATALOG: &[CatalogEntry] = &[
         family: PrimitiveFamily::Signature,
         name: "ECDSA P-384",
         markers: &["P384", "p384", "NistP384", "nist_p384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "ECDSA P-521",
+        markers: &["P521", "p521", "NistP521", "nist_p521"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "RSA",
+        markers: &["Rsa", "rsa"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "DSA",
+        markers: &["Dsa", "dsa"],
     },
     CatalogEntry {
         family: PrimitiveFamily::Signature,
@@ -276,6 +356,16 @@ const CATALOG: &[CatalogEntry] = &[
         family: PrimitiveFamily::KemKex,
         name: "ECDH P-384",
         markers: &["EcDhP384", "ecdh_p384", "P384", "p384"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "ECDH P-521",
+        markers: &["EcDhP521", "ecdh_p521", "P521", "p521"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "DH",
+        markers: &["DiffieHellman", "diffie_hellman", "Dh", "dh"],
     },
     CatalogEntry {
         family: PrimitiveFamily::KemKex,
@@ -319,6 +409,31 @@ const CATALOG: &[CatalogEntry] = &[
         family: PrimitiveFamily::Mac,
         name: "HMAC",
         markers: &["Hmac", "hmac"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "KMAC128",
+        markers: &["Kmac128", "kmac128"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "KMAC256",
+        markers: &["Kmac256", "kmac256"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "CMAC",
+        markers: &["Cmac", "cmac"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "GMAC",
+        markers: &["Gmac", "gmac"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Mac,
+        name: "Poly1305",
+        markers: &["Poly1305", "poly1305"],
     },
 ];
 
