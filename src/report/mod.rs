@@ -24,4 +24,4 @@ pub mod sarif;
 pub mod sigma;
 pub mod verify_fixes;
 
-pub const SCHEMA_VERSION: &str = "0.14.0";
+pub const SCHEMA_VERSION: &str = "0.15.0";
