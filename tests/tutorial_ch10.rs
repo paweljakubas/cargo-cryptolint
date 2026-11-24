@@ -3,10 +3,10 @@ mod common;
 use common::cryptolint;
 use serde_json::Value;
 
-const MANIFEST: &str = "examples/tutorial/ch10-taint/Cargo.toml";
+const MANIFEST: &str = "examples/tutorial/ch10-textbook-rules/Cargo.toml";
 
 #[test]
-fn ch10_taint_rules() {
+fn ch10_textbook_rules() {
     let output = cryptolint()
         .args(["--manifest-path", MANIFEST, "--format", "json", "--no-fail"])
         .output()
@@ -23,19 +23,21 @@ fn ch10_taint_rules() {
             .count()
     };
 
+    assert_eq!(count("primitive-misuse/aes-cbc"), 1, "AES-CBC misuse");
+    assert_eq!(count("primitive-misuse/custom-rng"), 1, "custom RNG");
     assert_eq!(
-        count("secret-lifecycle/taint-exposure"),
+        count("primitive-misuse/small-rsa-exponent"),
         1,
-        "secret value reaches formatting macro"
+        "small RSA exponent"
     );
     assert_eq!(
-        count("secret-lifecycle/constant-time"),
+        count("primitive-misuse/non-approved-ec-curve"),
         1,
-        "non-constant-time secret comparison"
+        "non-approved EC curve"
     );
 
     let summary = report["summary"].as_object().expect("summary object");
-    assert_eq!(summary["deny"].as_u64(), Some(0));
-    assert_eq!(summary["warn"].as_u64(), Some(2));
-    assert_eq!(summary["info"].as_u64(), Some(0));
+    assert_eq!(summary["deny"].as_u64(), Some(1));
+    assert_eq!(summary["warn"].as_u64(), Some(6));
+    assert_eq!(summary["info"].as_u64(), Some(1));
 }

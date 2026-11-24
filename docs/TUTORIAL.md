@@ -13,6 +13,7 @@ A step-by-step guide to using `cargo-cryptolint` on real Rust projects.
 7. [Purple-team cryptography](tutorial/part7.md)
 8. [Space & aerospace cryptography](tutorial/part8.md)
 9. [Automotive & military cryptography](tutorial/part9.md)
+10. [Cryptographic textbook guidance in practice](tutorial/part10.md)
 
 The examples live in `examples/tutorial/<chapter>/`, with additional crates in
 `examples/` and fixtures under `tests/fixtures/`. You can run every command.
