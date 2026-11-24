@@ -348,6 +348,37 @@ const BLAKE_FAMILY: &[CatalogRec] = &[
     ),
 ];
 
+const SHA_EXTRA: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Hash,
+        "SHA-224",
+        Approval::Approved,
+        None,
+        "SHA-224 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-512/224",
+        Approval::Approved,
+        None,
+        "SHA-512/224 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-512/256",
+        Approval::Approved,
+        None,
+        "SHA-512/256 is a NIST-approved hash function.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-3-224",
+        Approval::Approved,
+        None,
+        "SHA-3-224 is a NIST-approved hash function.",
+    ),
+];
+
 const CIPHER_COMMON: &[CatalogRec] = &[
     (
         PrimitiveFamily::Cipher,
@@ -355,6 +386,13 @@ const CIPHER_COMMON: &[CatalogRec] = &[
         Approval::Forbidden,
         Some("AES-256-GCM"),
         "DES has an effective 56-bit key and is deprecated.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "3TDEA",
+        Approval::Legacy,
+        Some("AES-256-GCM"),
+        "3TDEA has an effective 112-bit security level and is being phased out.",
     ),
     (
         PrimitiveFamily::Cipher,
@@ -413,6 +451,13 @@ const CBC_CTR_ECB: &[CatalogRec] = &[
     ),
     (
         PrimitiveFamily::Cipher,
+        "AES-192-CBC",
+        Approval::Legacy,
+        Some("AES-256-GCM"),
+        "AES-CBC provides confidentiality but no authentication; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
         "AES-256-CBC",
         Approval::Legacy,
         Some("AES-256-GCM"),
@@ -421,6 +466,13 @@ const CBC_CTR_ECB: &[CatalogRec] = &[
     (
         PrimitiveFamily::Cipher,
         "AES-128-CTR",
+        Approval::Transitional,
+        Some("AES-256-GCM"),
+        "AES-CTR requires careful nonce handling; prefer an AEAD.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
+        "AES-192-CTR",
         Approval::Transitional,
         Some("AES-256-GCM"),
         "AES-CTR requires careful nonce handling; prefer an AEAD.",
@@ -441,10 +493,55 @@ const CBC_CTR_ECB: &[CatalogRec] = &[
     ),
     (
         PrimitiveFamily::Cipher,
+        "AES-192-ECB",
+        Approval::Forbidden,
+        Some("AES-256-GCM"),
+        "AES-ECB leaks plaintext patterns and should never be used.",
+    ),
+    (
+        PrimitiveFamily::Cipher,
         "AES-256-ECB",
         Approval::Forbidden,
         Some("AES-256-GCM"),
         "AES-ECB leaks plaintext patterns and should never be used.",
+    ),
+];
+
+const AES_192_MODES: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Aead,
+        "AES-192-GCM",
+        Approval::Approved,
+        None,
+        "AES-192-GCM is an approved AEAD.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-192-CCM",
+        Approval::Approved,
+        None,
+        "AES-192-CCM is an approved AEAD for constrained environments.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-GCM-SIV",
+        Approval::Approved,
+        None,
+        "AES-GCM-SIV is a nonce-misuse-resistant AEAD.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-KW",
+        Approval::Approved,
+        None,
+        "AES-KW is a NIST-approved key-wrapping mode.",
+    ),
+    (
+        PrimitiveFamily::Aead,
+        "AES-TKW",
+        Approval::Approved,
+        None,
+        "AES-TKW is a NIST-approved tweakable key-wrapping mode.",
     ),
 ];
 
@@ -486,6 +583,30 @@ const SIGNATURE_COMMON: &[CatalogRec] = &[
     ),
 ];
 
+const SIGNATURE_EXTRA: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Signature,
+        "ECDSA P-521",
+        Approval::Approved,
+        None,
+        "ECDSA on P-521 is approved.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "RSA",
+        Approval::Approved,
+        None,
+        "RSA is approved when used with at least 2048-bit keys and OAEP/PSS padding.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "DSA",
+        Approval::Transitional,
+        Some("ECDSA or Ed25519"),
+        "DSA is approved only with NIST-recommended parameter sizes; prefer ECDSA or Ed25519.",
+    ),
+];
+
 const KEM_KEX_COMMON: &[CatalogRec] = &[
     (
         PrimitiveFamily::KemKex,
@@ -514,6 +635,23 @@ const KEM_KEX_COMMON: &[CatalogRec] = &[
         Approval::Approved,
         None,
         "ECDH on P-384 is approved.",
+    ),
+];
+
+const KEM_KEX_EXTRA: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::KemKex,
+        "ECDH P-521",
+        Approval::Approved,
+        None,
+        "ECDH on P-521 is approved.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "DH",
+        Approval::Transitional,
+        Some("ECDH or X25519"),
+        "Finite-field DH is approved only with NIST-recommended safe-prime groups; prefer ECDH or X25519.",
     ),
 ];
 
@@ -573,6 +711,44 @@ const MAC_COMMON: &[CatalogRec] = &[(
     "HMAC is approved for message authentication.",
 )];
 
+const MAC_EXTRA: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Mac,
+        "KMAC128",
+        Approval::Approved,
+        None,
+        "KMAC128 is a NIST-approved Keccak-based MAC.",
+    ),
+    (
+        PrimitiveFamily::Mac,
+        "KMAC256",
+        Approval::Approved,
+        None,
+        "KMAC256 is a NIST-approved Keccak-based MAC.",
+    ),
+    (
+        PrimitiveFamily::Mac,
+        "CMAC",
+        Approval::Approved,
+        None,
+        "CMAC is a NIST-approved block-cipher-based MAC.",
+    ),
+    (
+        PrimitiveFamily::Mac,
+        "GMAC",
+        Approval::Approved,
+        None,
+        "GMAC is a NIST-approved MAC based on GCM.",
+    ),
+    (
+        PrimitiveFamily::Mac,
+        "Poly1305",
+        Approval::Approved,
+        None,
+        "Poly1305 is widely approved when used with ChaCha20.",
+    ),
+];
+
 const PQC: &[CatalogRec] = &[
     (
         PrimitiveFamily::Signature,
@@ -603,14 +779,19 @@ fn nist_sp_800_131a() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(CBC_CTR_ECB);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("nist-sp-800-131a", &recs)
@@ -621,14 +802,19 @@ fn bsi() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(CBC_CTR_ECB);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("bsi", &recs)
@@ -636,6 +822,25 @@ fn bsi() -> Catalog {
 
 fn cnsa_2_0() -> Catalog {
     let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
+    recs.extend_from_slice(CBC_CTR_ECB);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(SECP256K1_BLS);
+    // CNSA 2.0 overrides: only AES-256-GCM, SHA-384/512, ML-DSA, ML-KEM, ECDSA/ECDH P-384 transitional.
     recs.extend_from_slice(&[
         (
             PrimitiveFamily::Hash,
@@ -650,6 +855,13 @@ fn cnsa_2_0() -> Catalog {
             Approval::Forbidden,
             Some("SHA-384"),
             "SHA-1 is not permitted under CNSA 2.0.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-224",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
         ),
         (
             PrimitiveFamily::Hash,
@@ -671,6 +883,27 @@ fn cnsa_2_0() -> Catalog {
             Approval::Approved,
             None,
             "SHA-512 is a CNSA 2.0 approved hash.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-512/224",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-512/256",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Hash,
+            "SHA-3-224",
+            Approval::Forbidden,
+            Some("SHA-384"),
+            "CNSA 2.0 specifies SHA-384 or SHA-512.",
         ),
         (
             PrimitiveFamily::Hash,
@@ -728,15 +961,19 @@ fn cnsa_2_0() -> Catalog {
             Some("SHA-384"),
             "CNSA 2.0 specifies SHA-384 or SHA-512.",
         ),
-    ]);
-    recs.extend_from_slice(CIPHER_COMMON);
-    recs.extend_from_slice(&[
         (
             PrimitiveFamily::Aead,
             "AES-128-GCM",
             Approval::Transitional,
             Some("AES-256-GCM"),
             "CNSA 2.0 requires AES-256.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-192-GCM",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
         ),
         (
             PrimitiveFamily::Aead,
@@ -754,10 +991,38 @@ fn cnsa_2_0() -> Catalog {
         ),
         (
             PrimitiveFamily::Aead,
+            "AES-192-CCM",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
             "AES-256-CCM",
             Approval::Forbidden,
             Some("AES-256-GCM"),
             "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-GCM-SIV",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 specifies AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-KW",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 specifies AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Aead,
+            "AES-TKW",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 specifies AES-256-GCM.",
         ),
         (
             PrimitiveFamily::Aead,
@@ -766,11 +1031,16 @@ fn cnsa_2_0() -> Catalog {
             Some("AES-256-GCM"),
             "CNSA 2.0 specifies AES-256-GCM.",
         ),
-    ]);
-    recs.extend_from_slice(&[
         (
             PrimitiveFamily::Cipher,
             "AES-128-CBC",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
+            "AES-192-CBC",
             Approval::Forbidden,
             Some("AES-256-GCM"),
             "CNSA 2.0 requires AES-256-GCM.",
@@ -791,6 +1061,13 @@ fn cnsa_2_0() -> Catalog {
         ),
         (
             PrimitiveFamily::Cipher,
+            "AES-192-CTR",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
             "AES-256-CTR",
             Approval::Forbidden,
             Some("AES-256-GCM"),
@@ -805,13 +1082,18 @@ fn cnsa_2_0() -> Catalog {
         ),
         (
             PrimitiveFamily::Cipher,
+            "AES-192-ECB",
+            Approval::Forbidden,
+            Some("AES-256-GCM"),
+            "CNSA 2.0 requires AES-256-GCM.",
+        ),
+        (
+            PrimitiveFamily::Cipher,
             "AES-256-ECB",
             Approval::Forbidden,
             Some("AES-256-GCM"),
             "CNSA 2.0 requires AES-256-GCM.",
         ),
-    ]);
-    recs.extend_from_slice(&[
         (
             PrimitiveFamily::Signature,
             "Ed25519",
@@ -849,6 +1131,27 @@ fn cnsa_2_0() -> Catalog {
         ),
         (
             PrimitiveFamily::Signature,
+            "ECDSA P-521",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "RSA",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
+            "DSA",
+            Approval::Forbidden,
+            Some("ML-DSA"),
+            "CNSA 2.0 requires ML-DSA for signatures.",
+        ),
+        (
+            PrimitiveFamily::Signature,
             "secp256k1",
             Approval::Forbidden,
             Some("ML-DSA"),
@@ -861,15 +1164,6 @@ fn cnsa_2_0() -> Catalog {
             Some("ML-DSA"),
             "CNSA 2.0 requires ML-DSA for signatures.",
         ),
-        (
-            PrimitiveFamily::Signature,
-            "ML-DSA",
-            Approval::Approved,
-            None,
-            "ML-DSA is the CNSA 2.0 approved post-quantum signature algorithm.",
-        ),
-    ]);
-    recs.extend_from_slice(&[
         (
             PrimitiveFamily::KemKex,
             "X25519",
@@ -900,15 +1194,47 @@ fn cnsa_2_0() -> Catalog {
         ),
         (
             PrimitiveFamily::KemKex,
-            "ML-KEM",
-            Approval::Approved,
-            None,
-            "ML-KEM is the CNSA 2.0 approved post-quantum KEM.",
+            "ECDH P-521",
+            Approval::Forbidden,
+            Some("ML-KEM"),
+            "CNSA 2.0 requires ML-KEM for key establishment.",
+        ),
+        (
+            PrimitiveFamily::KemKex,
+            "DH",
+            Approval::Forbidden,
+            Some("ML-KEM"),
+            "CNSA 2.0 requires ML-KEM for key establishment.",
+        ),
+        (
+            PrimitiveFamily::Mac,
+            "KMAC128",
+            Approval::Forbidden,
+            Some("KMAC256"),
+            "CNSA 2.0 prefers KMAC256 or HMAC-SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Mac,
+            "CMAC",
+            Approval::Forbidden,
+            Some("KMAC256"),
+            "CNSA 2.0 prefers KMAC256 or HMAC-SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Mac,
+            "GMAC",
+            Approval::Forbidden,
+            Some("KMAC256"),
+            "CNSA 2.0 prefers KMAC256 or HMAC-SHA-512.",
+        ),
+        (
+            PrimitiveFamily::Mac,
+            "Poly1305",
+            Approval::Forbidden,
+            Some("KMAC256"),
+            "CNSA 2.0 prefers KMAC256 or HMAC-SHA-512.",
         ),
     ]);
-    recs.extend_from_slice(KDF_COMMON);
-    recs.extend_from_slice(RNG_COMMON);
-    recs.extend_from_slice(MAC_COMMON);
     build_catalog("cnsa-2.0", &recs)
 }
 
@@ -917,14 +1243,19 @@ fn anssi() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(CBC_CTR_ECB);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("anssi", &recs)
@@ -935,14 +1266,19 @@ fn sogis() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(CBC_CTR_ECB);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("sogis", &recs)
@@ -953,8 +1289,10 @@ fn pci_dss_v4() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(&[
         (
             PrimitiveFamily::Cipher,
@@ -1000,10 +1338,13 @@ fn pci_dss_v4() -> Catalog {
         ),
     ]);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("pci-dss-v4", &recs)
@@ -1014,14 +1355,19 @@ fn enisa_2024() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(CBC_CTR_ECB);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(&[
         (
@@ -1047,8 +1393,10 @@ fn mozilla_modern() -> Catalog {
     recs.extend_from_slice(HASH_COMMON);
     recs.extend_from_slice(SHA3_SHAKE);
     recs.extend_from_slice(BLAKE_FAMILY);
+    recs.extend_from_slice(SHA_EXTRA);
     recs.extend_from_slice(CIPHER_COMMON);
     recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(AES_192_MODES);
     recs.extend_from_slice(&[
         (
             PrimitiveFamily::Cipher,
@@ -1094,10 +1442,13 @@ fn mozilla_modern() -> Catalog {
         ),
     ]);
     recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
     recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
     recs.extend_from_slice(KDF_COMMON);
     recs.extend_from_slice(RNG_COMMON);
     recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
     recs.extend_from_slice(PQC);
     recs.extend_from_slice(SECP256K1_BLS);
     build_catalog("mozilla-modern", &recs)
