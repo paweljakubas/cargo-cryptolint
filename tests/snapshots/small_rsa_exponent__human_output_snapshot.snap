@@ -1,0 +1,44 @@
+---
+source: tests/small_rsa_exponent.rs
+expression: fixture_output()
+---
+warning[primitive-misuse/small-rsa-exponent]: RSA public exponent smaller than 65537 can enable low-exponent attacks
+  --> src/lib.rs:4:13
+   |
+   4 |     let _ = rsa::RsaPrivateKey::new_with_exp(2048, &num_bigint::BigUint::from(3u32));
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Small RSA exponents (e.g., e = 3) enable algebraic attacks such as Hastad's broadcast attack and Franklin-Reiter related-message attacks when padding is misused.
+     = help: Use RSA public exponent e = 65537 (F4) or another exponent >= 65537 as recommended by FIPS 186-5.
+     = refs: CWE-780, CWE-326, FIPS-186-5
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/small-rsa-exponent
+     = fingerprint: blake3:ea45529e67e4029ad2a7b1e00a95265e
+
+warning[primitive-misuse/small-rsa-exponent]: RSA public exponent smaller than 65537 can enable low-exponent attacks
+  --> src/lib.rs:8:13
+   |
+   8 |     let _ = openssl::rsa::Rsa::generate_with_e(2048, 3).unwrap();
+     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Small RSA exponents (e.g., e = 3) enable algebraic attacks such as Hastad's broadcast attack and Franklin-Reiter related-message attacks when padding is misused.
+     = help: Use RSA public exponent e = 65537 (F4) or another exponent >= 65537 as recommended by FIPS 186-5.
+     = refs: CWE-780, CWE-326, FIPS-186-5
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: medium
+     = short id: primitive-misuse/small-rsa-exponent
+     = fingerprint: blake3:4629d1b07aad4453fc855ebda7654500
+
+2 finding(s): 0 deny, 2 warn, 0 info
+scanned 1 files, parsed 1, 0 errors; 0 suppressed

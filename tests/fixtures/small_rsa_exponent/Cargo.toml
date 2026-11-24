@@ -1,0 +1,12 @@
+[package]
+name = "small-rsa-exponent-fixture"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://example.com/small_rsa_exponent"
+description = "small-rsa-exponent fixture"
+readme = false
+
+[workspace]
+
+[dependencies]

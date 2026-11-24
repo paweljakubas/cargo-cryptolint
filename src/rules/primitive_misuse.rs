@@ -10,6 +10,7 @@ use crate::span::{location_and_snippet, span_text};
 pub static AES_ECB: AesEcb = AesEcb;
 pub static AES_CBC: AesCbc = AesCbc;
 pub static CUSTOM_RNG: CustomRng = CustomRng;
+pub static SMALL_RSA_EXPONENT: SmallRsaExponent = SmallRsaExponent;
 pub static RSA_PKCS1V15: RsaPkcs1v15 = RsaPkcs1v15;
 pub static MD5_HMAC: Md5Hmac = Md5Hmac;
 pub static STATIC_NONCE: StaticNonce = StaticNonce;
@@ -19,6 +20,7 @@ pub static WEAK_KDF_PARAMS: WeakKdfParams = WeakKdfParams;
 pub struct AesEcb;
 pub struct AesCbc;
 pub struct CustomRng;
+pub struct SmallRsaExponent;
 pub struct RsaPkcs1v15;
 pub struct Md5Hmac;
 pub struct StaticNonce;
@@ -90,6 +92,29 @@ impl Rule for CustomRng {
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = MisuseVisitor::new(context, findings, Check::CustomRng);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for SmallRsaExponent {
+    fn id(&self) -> &str {
+        "primitive-misuse/small-rsa-exponent"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::Medium
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::ExprCall])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::SmallRsaExponent);
         visitor.visit_file(context.ast);
     }
 }
@@ -214,6 +239,7 @@ enum Check {
     AesEcb,
     AesCbc,
     CustomRng,
+    SmallRsaExponent,
     RsaPkcs1v15,
     Md5Hmac,
     StaticNonce,
@@ -227,6 +253,7 @@ impl Check {
             Check::AesEcb => "primitive-misuse/aes-ecb",
             Check::AesCbc => "primitive-misuse/aes-cbc",
             Check::CustomRng => "primitive-misuse/custom-rng",
+            Check::SmallRsaExponent => "primitive-misuse/small-rsa-exponent",
             Check::RsaPkcs1v15 => "primitive-misuse/rsa-pkcs1v15",
             Check::Md5Hmac => "primitive-misuse/md5-hmac",
             Check::StaticNonce => "primitive-misuse/static-nonce",
@@ -240,6 +267,7 @@ impl Check {
             Check::AesEcb => Severity::Deny,
             Check::AesCbc => Severity::Warn,
             Check::CustomRng => Severity::Warn,
+            Check::SmallRsaExponent => Severity::Warn,
             Check::RsaPkcs1v15 => Severity::Warn,
             Check::Md5Hmac => Severity::Deny,
             Check::StaticNonce => Severity::Warn,
@@ -253,6 +281,7 @@ impl Check {
             Check::AesEcb => Confidence::High,
             Check::AesCbc => Confidence::High,
             Check::CustomRng => Confidence::Medium,
+            Check::SmallRsaExponent => Confidence::Medium,
             Check::RsaPkcs1v15 => Confidence::High,
             Check::Md5Hmac => Confidence::High,
             Check::StaticNonce => Confidence::Medium,
@@ -271,6 +300,9 @@ impl Check {
             }
             Check::CustomRng => {
                 "Non-standard or custom RNGs may produce predictable or correlated randomness"
+            }
+            Check::SmallRsaExponent => {
+                "RSA public exponent smaller than 65537 can enable low-exponent attacks"
             }
             Check::RsaPkcs1v15 => {
                 "RSA PKCS#1 v1.5 padding is vulnerable to Bleichenbacher attacks; use OAEP/PSS"
@@ -301,6 +333,9 @@ impl Check {
             Check::CustomRng => {
                 "Weak or deterministic RNGs can leak keys, nonces, and IVs, allowing an attacker to recover plaintext or forge tokens."
             }
+            Check::SmallRsaExponent => {
+                "Small RSA exponents (e.g., e = 3) enable algebraic attacks such as Hastad's broadcast attack and Franklin-Reiter related-message attacks when padding is misused."
+            }
             Check::RsaPkcs1v15 => {
                 "Bleichenbacher attacks can decrypt or forge messages by exploiting PKCS#1 v1.5 padding oracles."
             }
@@ -328,6 +363,9 @@ impl Check {
             Check::CustomRng => {
                 "Use a cryptographically secure RNG such as rand::thread_rng (ChaCha12), rand_chacha::ChaCha20Rng, or the OS CSPRNG."
             }
+            Check::SmallRsaExponent => {
+                "Use RSA public exponent e = 65537 (F4) or another exponent >= 65537 as recommended by FIPS 186-5."
+            }
             Check::RsaPkcs1v15 => "Use RSA-OAEP for encryption and RSA-PSS for signatures.",
             Check::Md5Hmac => "Use HMAC-SHA-256 or HMAC-SHA-384 instead of HMAC-MD5.",
             Check::StaticNonce => {
@@ -347,6 +385,7 @@ impl Check {
             Check::AesEcb => &["CWE-327", "NIST-SP-800-38A"],
             Check::AesCbc => &["CWE-327", "NIST-SP-800-38A"],
             Check::CustomRng => &["CWE-338", "CWE-335"],
+            Check::SmallRsaExponent => &["CWE-780", "CWE-326", "FIPS-186-5"],
             Check::RsaPkcs1v15 => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
             Check::Md5Hmac => &["CWE-328", "CWE-327", "RFC-6151"],
             Check::StaticNonce => &["CWE-329", "CWE-330"],
@@ -472,30 +511,50 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if matches!(self.check, Check::WeakKdfParams) {
-            if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
-                if path
-                    .segments
-                    .last()
-                    .map(|s| s.ident == "new")
-                    .unwrap_or(false)
-                {
-                    let text = path
+        match self.check {
+            Check::WeakKdfParams => {
+                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
+                    if path
                         .segments
-                        .iter()
-                        .map(|s| s.ident.to_string())
-                        .collect::<Vec<_>>()
-                        .join("::");
-                    if (text.contains("Argon2")
-                        || text.contains("argon2")
-                        || text.contains("Scrypt")
-                        || text.contains("scrypt"))
-                        && text.contains("Params")
+                        .last()
+                        .map(|s| s.ident == "new")
+                        .unwrap_or(false)
+                    {
+                        let text = path
+                            .segments
+                            .iter()
+                            .map(|s| s.ident.to_string())
+                            .collect::<Vec<_>>()
+                            .join("::");
+                        if (text.contains("Argon2")
+                            || text.contains("argon2")
+                            || text.contains("Scrypt")
+                            || text.contains("scrypt"))
+                            && text.contains("Params")
+                        {
+                            self.emit(node.span());
+                        }
+                    }
+                }
+            }
+            Check::SmallRsaExponent => {
+                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
+                    if path
+                        .segments
+                        .last()
+                        .map(|s| {
+                            s.ident == "new_with_exp"
+                                || s.ident == "generate_with_e"
+                                || s.ident == "from_exponent"
+                        })
+                        .unwrap_or(false)
+                        && has_small_rsa_exponent_arg(&node.args)
                     {
                         self.emit(node.span());
                     }
                 }
             }
+            _ => {}
         }
         syn::visit::visit_expr_call(self, node);
     }
@@ -612,4 +671,26 @@ fn is_custom_rng_path(ident: &syn::Ident) -> bool {
         || lower.contains("mt19937")
         || lower == "lcgrand"
         || lower.starts_with("pcg")
+}
+
+fn has_small_rsa_exponent_arg(
+    args: &syn::punctuated::Punctuated<syn::Expr, syn::Token![,]>,
+) -> bool {
+    args.last().is_some_and(expr_contains_small_rsa_exponent)
+}
+
+fn expr_contains_small_rsa_exponent(expr: &syn::Expr) -> bool {
+    match expr {
+        syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Int(lit),
+            ..
+        }) => lit.base10_parse::<u64>().is_ok_and(|v| v < 65_537),
+        syn::Expr::Reference(reference) => expr_contains_small_rsa_exponent(&reference.expr),
+        syn::Expr::Call(call) => call.args.iter().any(expr_contains_small_rsa_exponent),
+        syn::Expr::MethodCall(call) => call.args.iter().any(expr_contains_small_rsa_exponent),
+        syn::Expr::Paren(paren) => expr_contains_small_rsa_exponent(&paren.expr),
+        syn::Expr::Group(group) => expr_contains_small_rsa_exponent(&group.expr),
+        syn::Expr::Cast(cast) => expr_contains_small_rsa_exponent(&cast.expr),
+        _ => false,
+    }
 }
