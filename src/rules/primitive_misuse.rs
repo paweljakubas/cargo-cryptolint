@@ -8,6 +8,7 @@ use crate::rules::{NodeInterest, Rule};
 use crate::span::{location_and_snippet, span_text};
 
 pub static AES_ECB: AesEcb = AesEcb;
+pub static AES_CBC: AesCbc = AesCbc;
 pub static RSA_PKCS1V15: RsaPkcs1v15 = RsaPkcs1v15;
 pub static MD5_HMAC: Md5Hmac = Md5Hmac;
 pub static STATIC_NONCE: StaticNonce = StaticNonce;
@@ -15,6 +16,7 @@ pub static DETERMINISTIC_ECDSA: DeterministicEcdsa = DeterministicEcdsa;
 pub static WEAK_KDF_PARAMS: WeakKdfParams = WeakKdfParams;
 
 pub struct AesEcb;
+pub struct AesCbc;
 pub struct RsaPkcs1v15;
 pub struct Md5Hmac;
 pub struct StaticNonce;
@@ -40,6 +42,29 @@ impl Rule for AesEcb {
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
         let mut visitor = MisuseVisitor::new(context, findings, Check::AesEcb);
+        visitor.visit_file(context.ast);
+    }
+}
+
+impl Rule for AesCbc {
+    fn id(&self) -> &str {
+        "primitive-misuse/aes-cbc"
+    }
+
+    fn default_severity(&self) -> Severity {
+        Severity::Warn
+    }
+
+    fn confidence(&self) -> Confidence {
+        Confidence::High
+    }
+
+    fn interests(&self) -> std::borrow::Cow<'static, [NodeInterest]> {
+        std::borrow::Cow::Borrowed(&[NodeInterest::Path])
+    }
+
+    fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        let mut visitor = MisuseVisitor::new(context, findings, Check::AesCbc);
         visitor.visit_file(context.ast);
     }
 }
@@ -162,6 +187,7 @@ impl Rule for WeakKdfParams {
 #[derive(Clone, Copy)]
 enum Check {
     AesEcb,
+    AesCbc,
     RsaPkcs1v15,
     Md5Hmac,
     StaticNonce,
@@ -173,6 +199,7 @@ impl Check {
     fn rule_id(self) -> &'static str {
         match self {
             Check::AesEcb => "primitive-misuse/aes-ecb",
+            Check::AesCbc => "primitive-misuse/aes-cbc",
             Check::RsaPkcs1v15 => "primitive-misuse/rsa-pkcs1v15",
             Check::Md5Hmac => "primitive-misuse/md5-hmac",
             Check::StaticNonce => "primitive-misuse/static-nonce",
@@ -184,6 +211,7 @@ impl Check {
     fn default_severity(self) -> Severity {
         match self {
             Check::AesEcb => Severity::Deny,
+            Check::AesCbc => Severity::Warn,
             Check::RsaPkcs1v15 => Severity::Warn,
             Check::Md5Hmac => Severity::Deny,
             Check::StaticNonce => Severity::Warn,
@@ -195,6 +223,7 @@ impl Check {
     fn confidence(self) -> Confidence {
         match self {
             Check::AesEcb => Confidence::High,
+            Check::AesCbc => Confidence::High,
             Check::RsaPkcs1v15 => Confidence::High,
             Check::Md5Hmac => Confidence::High,
             Check::StaticNonce => Confidence::Medium,
@@ -207,6 +236,9 @@ impl Check {
         match self {
             Check::AesEcb => {
                 "AES-ECB does not provide semantic security and leaks plaintext patterns"
+            }
+            Check::AesCbc => {
+                "AES-CBC provides confidentiality but no authentication and requires an unpredictable IV"
             }
             Check::RsaPkcs1v15 => {
                 "RSA PKCS#1 v1.5 padding is vulnerable to Bleichenbacher attacks; use OAEP/PSS"
@@ -231,6 +263,9 @@ impl Check {
             Check::AesEcb => {
                 "ECB encrypts identical blocks to identical ciphertext, revealing structure and enabling replay/block manipulation."
             }
+            Check::AesCbc => {
+                "CBC mode without authentication is malleable; a predictable IV leaks information about plaintext and padding-oracle attacks can decrypt ciphertext."
+            }
             Check::RsaPkcs1v15 => {
                 "Bleichenbacher attacks can decrypt or forge messages by exploiting PKCS#1 v1.5 padding oracles."
             }
@@ -252,6 +287,9 @@ impl Check {
     fn help(self) -> &'static str {
         match self {
             Check::AesEcb => "Use an authenticated mode such as AES-GCM or ChaCha20Poly1305.",
+            Check::AesCbc => {
+                "Prefer an AEAD such as AES-GCM or ChaCha20Poly1305; if CBC is required, pair it with HMAC and use a CSPRNG-generated IV."
+            }
             Check::RsaPkcs1v15 => "Use RSA-OAEP for encryption and RSA-PSS for signatures.",
             Check::Md5Hmac => "Use HMAC-SHA-256 or HMAC-SHA-384 instead of HMAC-MD5.",
             Check::StaticNonce => {
@@ -269,6 +307,7 @@ impl Check {
     fn references(self) -> &'static [&'static str] {
         match self {
             Check::AesEcb => &["CWE-327", "NIST-SP-800-38A"],
+            Check::AesCbc => &["CWE-327", "NIST-SP-800-38A"],
             Check::RsaPkcs1v15 => &["CWE-780", "CWE-327", "Bleichenbacher-1998"],
             Check::Md5Hmac => &["CWE-328", "CWE-327", "RFC-6151"],
             Check::StaticNonce => &["CWE-329", "CWE-330"],
@@ -340,6 +379,14 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
                         s.ident.to_string().as_str(),
                         "Aes128Ecb" | "Aes256Ecb" | "aes_128_ecb" | "aes_256_ecb"
                     )
+                }) {
+                    self.emit(node.span());
+                }
+            }
+            Check::AesCbc => {
+                if node.segments.iter().any(|s| {
+                    let name = s.ident.to_string();
+                    name.contains("Cbc") && (name.contains("Aes") || name.contains("aes"))
                 }) {
                     self.emit(node.span());
                 }

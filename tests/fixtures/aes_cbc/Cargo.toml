@@ -1,0 +1,12 @@
+[package]
+name = "aes-cbc-fixture"
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+repository = "https://example.com/aes_cbc"
+description = "aes-cbc fixture"
+readme = false
+
+[workspace]
+
+[dependencies]

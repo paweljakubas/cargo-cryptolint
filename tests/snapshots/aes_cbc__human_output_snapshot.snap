@@ -1,0 +1,128 @@
+---
+source: tests/aes_cbc.rs
+expression: human_output(FIXTURE)
+---
+warning[crypto-catalog/primitive]: AES-128-CBC is legacy under nist-sp-800-131a
+  --> src/lib.rs:5:19
+   |
+   5 |     let _cipher = aes::Aes128Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Using a primitive that is legacy under nist-sp-800-131a may violate compliance or introduce cryptographic weakness.
+     = help: Use AES-256-GCM instead. AES-CBC provides confidentiality but no authentication; prefer an AEAD.
+     = cwe: CWE-327
+     = exploit scenario: Using an unapproved primitive lets an attacker target known weaknesses in that algorithm family.
+     = mitre: T1588.002, T1573.001
+     = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Target the unapproved primitive with an attack specific to that algorithm family while the organization assumes catalog compliance.
+     = cvss: 6.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Compare declared primitives against the organizational crypto catalog quarterly.
+     = sdlc: Maintain a crypto catalog; require architecture review for deviations.
+     = confidence: high
+     = short id: CR021
+     = fingerprint: blake3:90f9e9d62a408c253640eb8064c7f8dd
+
+warning[primitive-misuse/aes-cbc]: AES-CBC provides confidentiality but no authentication and requires an unpredictable IV
+  --> src/lib.rs:5:19
+   |
+   5 |     let _cipher = aes::Aes128Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: CBC mode without authentication is malleable; a predictable IV leaks information about plaintext and padding-oracle attacks can decrypt ciphertext.
+     = help: Prefer an AEAD such as AES-GCM or ChaCha20Poly1305; if CBC is required, pair it with HMAC and use a CSPRNG-generated IV.
+     = refs: CWE-327, NIST-SP-800-38A
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: high
+     = short id: primitive-misuse/aes-cbc
+     = fingerprint: blake3:e3dc702cc10108e27d1e79750312ae91
+
+error[space-comm/sdls-weak-aead]: Space data links require authenticated encryption (AES-GCM) or AES-CTR with a separate MAC
+  --> src/lib.rs:5:19
+   |
+   5 |     let _cipher = aes::Aes128Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Unauthenticated CTR/CBC ciphertext can be tampered with or replayed to inject commands or corrupt telemetry.
+     = help: Use AES-GCM (preferred per CCSDS SDLS) or combine AES-CTR with HMAC-SHA-256, CMAC-AES, or GMAC.
+     = refs: CCSDS 355.0-B-2, CCSDS 350.0-G-3, CWE-327, SPARTA-SV-AC-3
+     = cwe: CWE-327
+     = exploit scenario: Unauthenticated CTR/CBC ciphertext can be tampered with or replayed over the space link.
+     = mitre: T1592
+     = sparta: ST0003, ST0009, SV-AC-3
+     = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Capture a space-link frame, flip bits in unauthenticated CTR/CBC ciphertext, and retransmit it to test command injection.
+     = cvss: 8.1 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Mandate AES-GCM or AES-CTR+HMAC/CMAC/GMAC for space links and block unauthenticated CTR/CBC imports.
+     = sdlc: Adopt AES-GCM for space links or pair AES-CTR with an approved MAC; capture the decision in the crypto catalog.
+     = confidence: high
+     = short id: CR050
+     = fingerprint: blake3:4c6106c23a19c6f5bf9b3cb875fb7bfc
+
+warning[crypto-catalog/primitive]: AES-256-CBC is legacy under nist-sp-800-131a
+  --> src/lib.rs:10:19
+   |
+  10 |     let _cipher = aes::Aes256Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Using a primitive that is legacy under nist-sp-800-131a may violate compliance or introduce cryptographic weakness.
+     = help: Use AES-256-GCM instead. AES-CBC provides confidentiality but no authentication; prefer an AEAD.
+     = cwe: CWE-327
+     = exploit scenario: Using an unapproved primitive lets an attacker target known weaknesses in that algorithm family.
+     = mitre: T1588.002, T1573.001
+     = d3fend: D3-SU, D3-MAN
+     = red-team procedure: Target the unapproved primitive with an attack specific to that algorithm family while the organization assumes catalog compliance.
+     = cvss: 6.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Compare declared primitives against the organizational crypto catalog quarterly.
+     = sdlc: Maintain a crypto catalog; require architecture review for deviations.
+     = confidence: high
+     = short id: CR021
+     = fingerprint: blake3:f22f1a049ba3c73c331733b8a8851e39
+
+warning[primitive-misuse/aes-cbc]: AES-CBC provides confidentiality but no authentication and requires an unpredictable IV
+  --> src/lib.rs:10:19
+   |
+  10 |     let _cipher = aes::Aes256Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: CBC mode without authentication is malleable; a predictable IV leaks information about plaintext and padding-oracle attacks can decrypt ciphertext.
+     = help: Prefer an AEAD such as AES-GCM or ChaCha20Poly1305; if CBC is required, pair it with HMAC and use a CSPRNG-generated IV.
+     = refs: CWE-327, NIST-SP-800-38A
+     = exploit scenario: An attacker who can reach the affected code path may exploit the cryptographic weakness to undermine confidentiality, integrity, or authentication.
+     = mitre: T1592
+     = red-team procedure: Leverage the identified cryptographic weakness to undermine confidentiality, integrity, or authentication on the affected code path.
+     = cvss: 5.5 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N
+     = blue-team: Add a detection rule for this anti-pattern and review occurrences in the next security sprint.
+     = sdlc: Document the approved alternative and add a regression test for this anti-pattern.
+     = confidence: high
+     = short id: primitive-misuse/aes-cbc
+     = fingerprint: blake3:2a9c199df7f362af991b584a4cdd0f0d
+
+error[space-comm/sdls-weak-aead]: Space data links require authenticated encryption (AES-GCM) or AES-CTR with a separate MAC
+  --> src/lib.rs:10:19
+   |
+  10 |     let _cipher = aes::Aes256Cbc::new_from_slices(key, iv);
+     |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+     |
+     = attack: Unauthenticated CTR/CBC ciphertext can be tampered with or replayed to inject commands or corrupt telemetry.
+     = help: Use AES-GCM (preferred per CCSDS SDLS) or combine AES-CTR with HMAC-SHA-256, CMAC-AES, or GMAC.
+     = refs: CCSDS 355.0-B-2, CCSDS 350.0-G-3, CWE-327, SPARTA-SV-AC-3
+     = cwe: CWE-327
+     = exploit scenario: Unauthenticated CTR/CBC ciphertext can be tampered with or replayed over the space link.
+     = mitre: T1592
+     = sparta: ST0003, ST0009, SV-AC-3
+     = d3fend: D3-MENCR, D3-CP
+     = red-team procedure: Capture a space-link frame, flip bits in unauthenticated CTR/CBC ciphertext, and retransmit it to test command injection.
+     = cvss: 8.1 CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N
+     = blue-team: Mandate AES-GCM or AES-CTR+HMAC/CMAC/GMAC for space links and block unauthenticated CTR/CBC imports.
+     = sdlc: Adopt AES-GCM for space links or pair AES-CTR with an approved MAC; capture the decision in the crypto catalog.
+     = confidence: high
+     = short id: CR050
+     = fingerprint: blake3:06c32e827df31e94c7c2e06cccd37ea6
+
+6 finding(s): 2 deny, 4 warn, 0 info
+scanned 1 files, parsed 1, 0 errors; 0 suppressed

@@ -1196,6 +1196,7 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &memory_hygiene::SECRET_LEAKED,
         &memory_hygiene::UNSAFE_SECRET_BOUNDARY,
         &primitive_misuse::AES_ECB,
+        &primitive_misuse::AES_CBC,
         &primitive_misuse::RSA_PKCS1V15,
         &primitive_misuse::MD5_HMAC,
         &primitive_misuse::STATIC_NONCE,
