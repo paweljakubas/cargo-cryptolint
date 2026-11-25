@@ -52,10 +52,10 @@ impl<'ast> Visit<'ast> for NonceReuseVisitor<'_, 'ast> {
         collector.visit_item_fn(node);
 
         for (name, spans) in collector.nonces {
-            if spans.len() > 1 {
-                if let Some(span) = spans.first() {
-                    self.emit(&name, *span, spans.len());
-                }
+            if spans.len() > 1
+                && let Some(span) = spans.first()
+            {
+                self.emit(&name, *span, spans.len());
             }
         }
 

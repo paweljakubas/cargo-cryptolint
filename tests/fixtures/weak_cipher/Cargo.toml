@@ -1,7 +1,7 @@
 [package]
 name = "weak-cipher-fixture"
 version = "0.0.0"
-edition = "2021"
+edition = "2024"
 license = "MIT"
 repository = "https://example.com/weak_cipher"
 description = "weak-cipher fixture"

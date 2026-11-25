@@ -17,7 +17,9 @@ pub fn leak_to_network(secret: &SecretToken) {
 }
 
 pub fn leak_to_env(secret: &SecretToken) {
-    std::env::set_var("SECRET_TOKEN", &secret.0);
+    unsafe {
+        std::env::set_var("SECRET_TOKEN", &secret.0);
+    }
 }
 
 pub fn leak_via_panic(secret: &SecretToken) {

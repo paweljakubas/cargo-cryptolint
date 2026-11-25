@@ -3,7 +3,7 @@ use rand::Rng;
 
 fn bench_thread_rng(c: &mut Criterion) {
     c.bench_function("thread_rng", |b| {
-        b.iter(|| black_box(rand::thread_rng().gen::<u64>()))
+        b.iter(|| black_box(rand::thread_rng().r#gen::<u64>()))
     });
 }
 

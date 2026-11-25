@@ -279,10 +279,10 @@ fn has_ci_config(project_path: &Path) -> bool {
     ];
     for candidate in candidates {
         if candidate.is_dir() {
-            if let Ok(mut entries) = fs::read_dir(&candidate) {
-                if entries.next().is_some() {
-                    return true;
-                }
+            if let Ok(mut entries) = fs::read_dir(&candidate)
+                && entries.next().is_some()
+            {
+                return true;
             }
         } else if candidate.is_file() {
             return true;
@@ -294,13 +294,13 @@ fn has_ci_config(project_path: &Path) -> bool {
 fn ci_runs_cryptolint(project_path: &Path) -> bool {
     let mut files: Vec<PathBuf> = Vec::new();
     let workflows = project_path.join(".github/workflows");
-    if workflows.is_dir() {
-        if let Ok(entries) = fs::read_dir(&workflows) {
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.extension().is_some_and(|e| e == "yml" || e == "yaml") {
-                    files.push(path);
-                }
+    if workflows.is_dir()
+        && let Ok(entries) = fs::read_dir(&workflows)
+    {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.extension().is_some_and(|e| e == "yml" || e == "yaml") {
+                files.push(path);
             }
         }
     }
@@ -311,10 +311,10 @@ fn ci_runs_cryptolint(project_path: &Path) -> bool {
         }
     }
     for file in files {
-        if let Ok(content) = fs::read_to_string(&file) {
-            if content.to_lowercase().contains("cryptolint") {
-                return true;
-            }
+        if let Ok(content) = fs::read_to_string(&file)
+            && content.to_lowercase().contains("cryptolint")
+        {
+            return true;
         }
     }
     false
@@ -332,10 +332,10 @@ fn count_pattern_in_rs_files(project_path: &Path, pattern: &str) -> usize {
             continue;
         };
         for path in entries {
-            if path.extension().is_some_and(|e| e == "rs") {
-                if let Ok(content) = fs::read_to_string(&path) {
-                    count += content.matches(pattern).count();
-                }
+            if path.extension().is_some_and(|e| e == "rs")
+                && let Ok(content) = fs::read_to_string(&path)
+            {
+                count += content.matches(pattern).count();
             }
         }
     }

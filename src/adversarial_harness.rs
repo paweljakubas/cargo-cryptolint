@@ -68,13 +68,13 @@ pub fn run(dir: &Path, quiet: bool) -> Result<()> {
             .current_dir(dir)
             .output()
             .ok();
-        if let Some(output) = output {
-            if !quiet {
-                println!(
-                    "  cargo-fuzz: {}",
-                    String::from_utf8_lossy(&output.stdout).trim()
-                );
-            }
+        if let Some(output) = output
+            && !quiet
+        {
+            println!(
+                "  cargo-fuzz: {}",
+                String::from_utf8_lossy(&output.stdout).trim()
+            );
         }
     } else if !quiet {
         println!("  cargo-fuzz: skipped (cargo-fuzz not found)");
@@ -108,13 +108,13 @@ pub fn run(dir: &Path, quiet: bool) -> Result<()> {
                 .current_dir(dir)
                 .output()
                 .ok();
-            if let Some(output) = output {
-                if !quiet {
-                    println!(
-                        "  ent randomness check:\n{}",
-                        String::from_utf8_lossy(&output.stdout)
-                    );
-                }
+            if let Some(output) = output
+                && !quiet
+            {
+                println!(
+                    "  ent randomness check:\n{}",
+                    String::from_utf8_lossy(&output.stdout)
+                );
             }
         }
     } else if !quiet {

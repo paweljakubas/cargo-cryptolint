@@ -172,10 +172,10 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
         self.secret_locals.clear();
 
         for arg in &node.sig.inputs {
-            if let FnArg::Typed(PatType { pat, ty, .. }) = arg {
-                if Self::is_secret_type(ty) {
-                    self.add_local(pat);
-                }
+            if let FnArg::Typed(PatType { pat, ty, .. }) = arg
+                && Self::is_secret_type(ty)
+            {
+                self.add_local(pat);
             }
         }
 
@@ -239,12 +239,11 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
     }
 
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        if self.is_secret_expr(&node.right) {
-            if let Expr::Path(path) = &*node.left {
-                if let Some(last) = path.path.segments.last() {
-                    self.secret_locals.insert(last.ident.to_string());
-                }
-            }
+        if self.is_secret_expr(&node.right)
+            && let Expr::Path(path) = &*node.left
+            && let Some(last) = path.path.segments.last()
+        {
+            self.secret_locals.insert(last.ident.to_string());
         }
         syn::visit::visit_expr_assign(self, node);
     }

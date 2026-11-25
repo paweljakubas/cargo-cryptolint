@@ -65,17 +65,17 @@ pub fn enrich(findings: &mut [Finding], cache_path: Option<&Path>, refresh: bool
     }
 
     // Optionally enrich EPSS from the network for any CVE that lacks a score.
-    if !cve_set.is_empty() {
-        if let Ok(scores) = fetch_epss_scores(&cve_set) {
-            for finding in findings.iter_mut().filter(|f| !f.kev_cves.is_empty()) {
-                if finding.epss_score.is_none() {
-                    let max = finding
-                        .kev_cves
-                        .iter()
-                        .filter_map(|cve| scores.get(cve))
-                        .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-                    finding.epss_score = max.copied();
-                }
+    if !cve_set.is_empty()
+        && let Ok(scores) = fetch_epss_scores(&cve_set)
+    {
+        for finding in findings.iter_mut().filter(|f| !f.kev_cves.is_empty()) {
+            if finding.epss_score.is_none() {
+                let max = finding
+                    .kev_cves
+                    .iter()
+                    .filter_map(|cve| scores.get(cve))
+                    .max_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+                finding.epss_score = max.copied();
             }
         }
     }
@@ -86,38 +86,33 @@ fn load_catalog(cache_path: Option<&Path>, refresh: bool, _quiet: bool) -> KevCa
         .map(PathBuf::from)
         .unwrap_or_else(default_cache_path);
 
-    if !refresh && cache.exists() {
-        if let Ok(metadata) = cache.metadata() {
-            if let Ok(modified) = metadata.modified() {
-                if let Ok(age) = SystemTime::now().duration_since(modified) {
-                    if age < Duration::from_secs(CACHE_STALE_SECONDS) {
-                        if let Ok(text) = std::fs::read_to_string(&cache) {
-                            if let Ok(catalog) = parse_catalog(&text) {
-                                return catalog;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    if !refresh
+        && cache.exists()
+        && let Ok(metadata) = cache.metadata()
+        && let Ok(modified) = metadata.modified()
+        && let Ok(age) = SystemTime::now().duration_since(modified)
+        && age < Duration::from_secs(CACHE_STALE_SECONDS)
+        && let Ok(text) = std::fs::read_to_string(&cache)
+        && let Ok(catalog) = parse_catalog(&text)
+    {
+        return catalog;
     }
 
-    if let Ok(text) = fetch_kev() {
-        if let Ok(catalog) = parse_catalog(&text) {
-            if let Some(parent) = cache.parent() {
-                let _ = std::fs::create_dir_all(parent);
-            }
-            let _ = std::fs::write(&cache, &text);
-            return catalog;
+    if let Ok(text) = fetch_kev()
+        && let Ok(catalog) = parse_catalog(&text)
+    {
+        if let Some(parent) = cache.parent() {
+            let _ = std::fs::create_dir_all(parent);
         }
+        let _ = std::fs::write(&cache, &text);
+        return catalog;
     }
 
-    if cache.exists() {
-        if let Ok(text) = std::fs::read_to_string(&cache) {
-            if let Ok(catalog) = parse_catalog(&text) {
-                return catalog;
-            }
-        }
+    if cache.exists()
+        && let Ok(text) = std::fs::read_to_string(&cache)
+        && let Ok(catalog) = parse_catalog(&text)
+    {
+        return catalog;
     }
 
     parse_catalog(FALLBACK_JSON).unwrap_or_default()
@@ -192,10 +187,10 @@ fn finding_keywords(finding: &Finding) -> HashSet<String> {
 
     // Extract crate/product name from messages such as
     // "Vulnerable crypto dependency: rsa 0.9.0 (...)".
-    if let Some(rest) = finding.message.split(':').nth(1) {
-        if let Some(word) = rest.split_whitespace().next() {
-            keywords.insert(word.to_lowercase());
-        }
+    if let Some(rest) = finding.message.split(':').nth(1)
+        && let Some(word) = rest.split_whitespace().next()
+    {
+        keywords.insert(word.to_lowercase());
     }
     keywords
 }

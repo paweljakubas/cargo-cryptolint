@@ -141,10 +141,10 @@ impl OpenSslFfiVisitor<'_, '_> {
     }
 
     fn check_call(&mut self, call: &syn::ExprCall) {
-        if let syn::Expr::Path(func) = &*call.func {
-            if let Some(message) = self.is_ffi_call(&func.path) {
-                self.emit(call.span(), message);
-            }
+        if let syn::Expr::Path(func) = &*call.func
+            && let Some(message) = self.is_ffi_call(&func.path)
+        {
+            self.emit(call.span(), message);
         }
     }
 

@@ -583,33 +583,32 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
         match self.check {
             Check::WeakKdfParams => {
-                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
-                    if path
+                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func
+                    && path
                         .segments
                         .last()
                         .map(|s| s.ident == "new")
                         .unwrap_or(false)
+                {
+                    let text = path
+                        .segments
+                        .iter()
+                        .map(|s| s.ident.to_string())
+                        .collect::<Vec<_>>()
+                        .join("::");
+                    if (text.contains("Argon2")
+                        || text.contains("argon2")
+                        || text.contains("Scrypt")
+                        || text.contains("scrypt"))
+                        && text.contains("Params")
                     {
-                        let text = path
-                            .segments
-                            .iter()
-                            .map(|s| s.ident.to_string())
-                            .collect::<Vec<_>>()
-                            .join("::");
-                        if (text.contains("Argon2")
-                            || text.contains("argon2")
-                            || text.contains("Scrypt")
-                            || text.contains("scrypt"))
-                            && text.contains("Params")
-                        {
-                            self.emit(node.span());
-                        }
+                        self.emit(node.span());
                     }
                 }
             }
             Check::SmallRsaExponent => {
-                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func {
-                    if path
+                if let syn::Expr::Path(syn::ExprPath { path, .. }) = &*node.func
+                    && path
                         .segments
                         .last()
                         .map(|s| {
@@ -618,10 +617,9 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
                                 || s.ident == "from_exponent"
                         })
                         .unwrap_or(false)
-                        && has_small_rsa_exponent_arg(&node.args)
-                    {
-                        self.emit(node.span());
-                    }
+                    && has_small_rsa_exponent_arg(&node.args)
+                {
+                    self.emit(node.span());
                 }
             }
             _ => {}
@@ -649,10 +647,10 @@ fn is_md5_hmac_path(path: &syn::Path) -> bool {
         }
         if let syn::PathArguments::AngleBracketed(args) = &segment.arguments {
             for arg in &args.args {
-                if let syn::GenericArgument::Type(ty) = arg {
-                    if type_mentions_md5(ty) {
-                        return true;
-                    }
+                if let syn::GenericArgument::Type(ty) = arg
+                    && type_mentions_md5(ty)
+                {
+                    return true;
                 }
             }
         }

@@ -52,7 +52,7 @@ You will see JSON such as:
   "manifest_path": "examples/ci-tutorial/Cargo.toml",
   "generated_at": "2026-11-13T...",
   "git_commit": "9d1fd82...",
-  "rustc_version": "rustc 1.85.0 ...",
+  "rustc_version": "rustc 1.100.0 ...",
   "ci_run_url": null
 }
 ```

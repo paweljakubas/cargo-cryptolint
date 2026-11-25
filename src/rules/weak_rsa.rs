@@ -265,17 +265,16 @@ impl RsaVisitor<'_, '_> {
         );
 
         let mut fixes = Vec::new();
-        if let Some(literal_span) = literal_span {
-            if let Some((fix_location, _)) =
+        if let Some(literal_span) = literal_span
+            && let Some((fix_location, _)) =
                 location_and_snippet(self.context.source, literal_span, self.context.path)
-            {
-                let replacement = min.to_string();
-                fixes.push(crate::finding::Fix {
-                    description: format!("Increase RSA key size to {min} bits"),
-                    location: fix_location,
-                    replacement,
-                });
-            }
+        {
+            let replacement = min.to_string();
+            fixes.push(crate::finding::Fix {
+                description: format!("Increase RSA key size to {min} bits"),
+                location: fix_location,
+                replacement,
+            });
         }
 
         self.findings.push(Finding {

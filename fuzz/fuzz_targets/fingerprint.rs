@@ -1,6 +1,6 @@
 #![no_main]
 
-use cargo_cryptolint::fingerprint::{fingerprint, normalize_snippet};
+use cryptolint::fingerprint::{fingerprint, normalize_snippet};
 use libfuzzer_sys::fuzz_target;
 use std::path::Path;
 

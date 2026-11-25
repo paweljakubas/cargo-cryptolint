@@ -485,7 +485,7 @@ Open `examples/tutorial/ch11-supply-chain/Cargo.toml`:
 [package]
 name = "cargo-cryptolint-tutorial-ch11"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 license = "MIT OR Apache-2.0"
 ```
 
@@ -520,7 +520,7 @@ On a real project with dependencies, you may also see:
 [package]
 name = "cargo-cryptolint-tutorial"
 version = "0.14.0"
-edition = "2021"
+edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/your-org/your-repo"
 ```

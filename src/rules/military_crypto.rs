@@ -245,25 +245,22 @@ impl<'ast> Visit<'ast> for MilVisitor<'_, 'ast> {
     }
 
     fn visit_field(&mut self, node: &'ast syn::Field) {
-        if matches!(self.check, Check::UnmeasuredBoot) {
-            if let Some(ident) = &node.ident {
-                if is_unmeasured_boot_name(&ident.to_string()) {
-                    self.emit(ident.span());
-                }
-            }
+        if matches!(self.check, Check::UnmeasuredBoot)
+            && let Some(ident) = &node.ident
+            && is_unmeasured_boot_name(&ident.to_string())
+        {
+            self.emit(ident.span());
         }
         syn::visit::visit_field(self, node);
     }
 
     fn visit_fn_arg(&mut self, node: &'ast syn::FnArg) {
-        if matches!(self.check, Check::UnmeasuredBoot) {
-            if let syn::FnArg::Typed(pat_type) = node {
-                if let syn::Pat::Ident(pat_ident) = &*pat_type.pat {
-                    if is_unmeasured_boot_name(&pat_ident.ident.to_string()) {
-                        self.emit(pat_ident.ident.span());
-                    }
-                }
-            }
+        if matches!(self.check, Check::UnmeasuredBoot)
+            && let syn::FnArg::Typed(pat_type) = node
+            && let syn::Pat::Ident(pat_ident) = &*pat_type.pat
+            && is_unmeasured_boot_name(&pat_ident.ident.to_string())
+        {
+            self.emit(pat_ident.ident.span());
         }
         syn::visit::visit_fn_arg(self, node);
     }

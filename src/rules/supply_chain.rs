@@ -142,10 +142,10 @@ fn lockfile_packages(workspace_root: &Path) -> &'static [LockPackage] {
             let mut map = HashMap::new();
             // Errors are intentionally swallowed: a missing or malformed Cargo.lock
             // simply results in an empty package list.
-            if let Ok(source) = std::fs::read_to_string(workspace_root.join("Cargo.lock")) {
-                if let Ok(lockfile) = toml::from_str::<Lockfile>(&source) {
-                    map.insert(workspace_root.to_path_buf(), lockfile.package);
-                }
+            if let Ok(source) = std::fs::read_to_string(workspace_root.join("Cargo.lock"))
+                && let Ok(lockfile) = toml::from_str::<Lockfile>(&source)
+            {
+                map.insert(workspace_root.to_path_buf(), lockfile.package);
             }
             map
         })
@@ -369,14 +369,12 @@ impl Rule for UnmaintainedCryptoDependency {
                     continue;
                 }
                 // The "ring < 0.17" entry should not fire on newer ring versions.
-                if unmaintained.crate_name == "ring" {
-                    if let Ok(version) = semver::Version::parse(&package.version) {
-                        if let Ok(cutoff) = semver::Version::parse("0.17.0") {
-                            if version >= cutoff {
-                                continue;
-                            }
-                        }
-                    }
+                if unmaintained.crate_name == "ring"
+                    && let Ok(version) = semver::Version::parse(&package.version)
+                    && let Ok(cutoff) = semver::Version::parse("0.17.0")
+                    && version >= cutoff
+                {
+                    continue;
                 }
                 findings.push(make_finding(
                     self.id(),

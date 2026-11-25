@@ -1,7 +1,7 @@
 [package]
 name = "weak-hash-md5-fixture"
 version = "0.0.0"
-edition = "2021"
+edition = "2024"
 license = "MIT"
 repository = "https://example.com/weak_hash_md5"
 description = "Weak hash MD5 fixture"

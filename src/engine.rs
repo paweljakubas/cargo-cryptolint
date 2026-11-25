@@ -288,11 +288,11 @@ fn scan_file(
 
         let start = findings.len();
         rule.check(&context, &mut findings);
-        if let Some(configured) = config.rules.get(rule.id()).and_then(RuleEntry::severity) {
-            if let Some(severity) = configured.to_severity() {
-                for finding in &mut findings[start..] {
-                    finding.severity = severity;
-                }
+        if let Some(configured) = config.rules.get(rule.id()).and_then(RuleEntry::severity)
+            && let Some(severity) = configured.to_severity()
+        {
+            for finding in &mut findings[start..] {
+                finding.severity = severity;
             }
         }
         for finding in &mut findings[start..] {

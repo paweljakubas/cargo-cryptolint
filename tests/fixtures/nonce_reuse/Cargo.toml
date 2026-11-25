@@ -1,6 +1,6 @@
 [package]
 name = "nonce-reuse-fixture"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 description = "nonce-reuse fixture"
 readme = false

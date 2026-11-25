@@ -221,12 +221,12 @@ fn is_likely_crypto_function(sig: &Signature) -> bool {
     }
 
     for input in &sig.inputs {
-        if let syn::FnArg::Typed(pat_type) = input {
-            if let syn::Pat::Ident(ident) = &*pat_type.pat {
-                let param = ident.ident.to_string().to_lowercase();
-                if param.contains("key") || param.contains("nonce") || param.contains("secret") {
-                    return true;
-                }
+        if let syn::FnArg::Typed(pat_type) = input
+            && let syn::Pat::Ident(ident) = &*pat_type.pat
+        {
+            let param = ident.ident.to_string().to_lowercase();
+            if param.contains("key") || param.contains("nonce") || param.contains("secret") {
+                return true;
             }
         }
     }

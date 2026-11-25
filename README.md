@@ -52,7 +52,7 @@ Full details, examples, and rationale are in the
 
 ## Quick start
 
-Install from source:
+Install from source (Rust 1.100.0 or newer):
 
 ```console
 cargo install --path .

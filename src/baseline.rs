@@ -43,12 +43,11 @@ fn load_from_sarif(content: &str) -> Result<HashSet<String>> {
     let mut fingerprints = HashSet::new();
     for run in sarif.runs {
         for result in run.results {
-            if let Some(fps) = result.fingerprints {
-                if let Some(value) = fps.get("blake3") {
-                    if let Some(text) = value.as_str() {
-                        fingerprints.insert(text.to_string());
-                    }
-                }
+            if let Some(fps) = result.fingerprints
+                && let Some(value) = fps.get("blake3")
+                && let Some(text) = value.as_str()
+            {
+                fingerprints.insert(text.to_string());
             }
         }
     }

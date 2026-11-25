@@ -132,28 +132,24 @@ impl PredictableNonceVisitor<'_, '_> {
 
 impl<'ast> Visit<'ast> for PredictableNonceVisitor<'_, 'ast> {
     fn visit_local(&mut self, node: &'ast Local) {
-        if let Some(init) = &node.init {
-            if Self::is_all_zero(&init.expr) {
-                if let Pat::Ident(ident) = &node.pat {
-                    if self.is_nonce_name(&ident.ident.to_string()) {
-                        self.emit(node.span());
-                    }
-                }
-            }
+        if let Some(init) = &node.init
+            && Self::is_all_zero(&init.expr)
+            && let Pat::Ident(ident) = &node.pat
+            && self.is_nonce_name(&ident.ident.to_string())
+        {
+            self.emit(node.span());
         }
 
         syn::visit::visit_local(self, node);
     }
 
     fn visit_expr_assign(&mut self, node: &'ast ExprAssign) {
-        if Self::is_all_zero(&node.right) {
-            if let Expr::Path(path) = &*node.left {
-                if let Some(first) = path.path.segments.first() {
-                    if self.is_nonce_name(&first.ident.to_string()) {
-                        self.emit(node.span());
-                    }
-                }
-            }
+        if Self::is_all_zero(&node.right)
+            && let Expr::Path(path) = &*node.left
+            && let Some(first) = path.path.segments.first()
+            && self.is_nonce_name(&first.ident.to_string())
+        {
+            self.emit(node.span());
         }
 
         syn::visit::visit_expr_assign(self, node);
@@ -172,20 +168,18 @@ impl<'ast> Visit<'ast> for PredictableNonceVisitor<'_, 'ast> {
         };
 
         if receiver_is_nonce {
-            if method == "fill" {
-                if let Some(first) = node.args.first() {
-                    if is_zero_literal(first) {
-                        self.emit(node.span());
-                    }
-                }
+            if method == "fill"
+                && let Some(first) = node.args.first()
+                && is_zero_literal(first)
+            {
+                self.emit(node.span());
             }
 
-            if method == "copy_from_slice" {
-                if let Some(first) = node.args.first() {
-                    if Self::is_all_zero(first) {
-                        self.emit(node.span());
-                    }
-                }
+            if method == "copy_from_slice"
+                && let Some(first) = node.args.first()
+                && Self::is_all_zero(first)
+            {
+                self.emit(node.span());
             }
         }
 

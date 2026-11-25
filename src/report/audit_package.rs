@@ -495,13 +495,13 @@ fn rustc_version() -> Option<String> {
 }
 
 fn ci_run_url() -> Option<String> {
-    if let Ok(run_id) = std::env::var("GITHUB_RUN_ID") {
-        if let (Ok(repo), Ok(server_url)) = (
+    if let Ok(run_id) = std::env::var("GITHUB_RUN_ID")
+        && let (Ok(repo), Ok(server_url)) = (
             std::env::var("GITHUB_REPOSITORY"),
             std::env::var("GITHUB_SERVER_URL"),
-        ) {
-            return Some(format!("{server_url}/{repo}/actions/runs/{run_id}"));
-        }
+        )
+    {
+        return Some(format!("{server_url}/{repo}/actions/runs/{run_id}"));
     }
     if let Ok(build_url) = std::env::var("CI_JOB_URL") {
         return Some(build_url);
@@ -528,10 +528,10 @@ fn dependencies_json(dir: &Path) -> String {
 
 fn dependencies(dir: &Path) -> Vec<LockPackage> {
     let lock_path = dir.join("Cargo.lock");
-    if let Ok(source) = fs::read_to_string(&lock_path) {
-        if let Ok(lockfile) = toml::from_str::<Lockfile>(&source) {
-            return lockfile.package;
-        }
+    if let Ok(source) = fs::read_to_string(&lock_path)
+        && let Ok(lockfile) = toml::from_str::<Lockfile>(&source)
+    {
+        return lockfile.package;
     }
     Vec::new()
 }

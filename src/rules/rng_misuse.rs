@@ -107,10 +107,10 @@ impl ThreadRngVisitor<'_, '_> {
     }
 
     fn check_call(&mut self, call: &syn::ExprCall) {
-        if let syn::Expr::Path(func) = &*call.func {
-            if let Some(kind) = self.is_thread_rng_call(&func.path) {
-                self.emit(call.span(), kind);
-            }
+        if let syn::Expr::Path(func) = &*call.func
+            && let Some(kind) = self.is_thread_rng_call(&func.path)
+        {
+            self.emit(call.span(), kind);
         }
     }
 
@@ -164,14 +164,13 @@ impl ThreadRngVisitor<'_, '_> {
 
         if matches!(kind, ThreadRngKind::Unqualified)
             && !self.context.source.contains("use rand::rngs::OsRng")
+            && let Some(insert) = import_insertion_point(self.context.ast, self.context.path)
         {
-            if let Some(insert) = import_insertion_point(self.context.ast, self.context.path) {
-                fixes.push(crate::finding::Fix {
-                    description: "Add use rand::rngs::OsRng".to_string(),
-                    location: insert,
-                    replacement: "use rand::rngs::OsRng;\n".to_string(),
-                });
-            }
+            fixes.push(crate::finding::Fix {
+                description: "Add use rand::rngs::OsRng".to_string(),
+                location: insert,
+                replacement: "use rand::rngs::OsRng;\n".to_string(),
+            });
         }
 
         self.findings.push(Finding {

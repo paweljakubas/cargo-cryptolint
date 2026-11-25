@@ -115,12 +115,11 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
                 | "RefCell"
                 | "Vec"
                 | "Slice"
-        ) {
-            if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
-                return args.args.iter().any(|arg| {
+        ) && let syn::PathArguments::AngleBracketed(args) = &last.arguments
+        {
+            return args.args.iter().any(|arg| {
                     matches!(arg, syn::GenericArgument::Type(inner) if self.is_secret_type(inner))
                 });
-            }
         }
         false
     }
@@ -220,10 +219,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     }
 
     fn expr_has_secret_fields(&self, expr: &Expr) -> bool {
-        if let Some(ty) = self.expr_known_type(expr) {
-            if self.secret_fields.contains_key(&ty) {
-                return true;
-            }
+        if let Some(ty) = self.expr_known_type(expr)
+            && self.secret_fields.contains_key(&ty)
+        {
+            return true;
         }
 
         match expr {
@@ -304,22 +303,20 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
         let field_name = member_name(&field.member);
 
-        if let Some(name) = &field_name {
-            if let Some(ty) = self.expr_known_type(&field.base) {
-                if let Some(fields) = self.secret_fields.get(&ty) {
-                    if fields.contains(name) {
-                        return true;
-                    }
-                }
-            }
+        if let Some(name) = &field_name
+            && let Some(ty) = self.expr_known_type(&field.base)
+            && let Some(fields) = self.secret_fields.get(&ty)
+            && fields.contains(name)
+        {
+            return true;
         }
 
-        if let Expr::Path(path) = field.base.as_ref() {
-            if let Some(base) = path.path.segments.last().map(|s| s.ident.to_string()) {
-                if base == "self" && self.self_is_secret {
-                    return true;
-                }
-            }
+        if let Expr::Path(path) = field.base.as_ref()
+            && let Some(base) = path.path.segments.last().map(|s| s.ident.to_string())
+            && base == "self"
+            && self.self_is_secret
+        {
+            return true;
         }
 
         self.is_secret_expr(&field.base)
@@ -677,10 +674,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         if self.exposing_functions.contains(&method)
             && (arg_carries_secret || receiver_carries_secret)
         {
-            if let Some(current) = self.current_function_name() {
-                if self.direct_sinks.contains(current) {
-                    return;
-                }
+            if let Some(current) = self.current_function_name()
+                && self.direct_sinks.contains(current)
+            {
+                return;
             }
 
             self.emit(
@@ -736,10 +733,10 @@ impl<'a, 'ast> TaintVisitor<'a, 'ast> {
         }
 
         if self.exposing_functions.contains(&name) && has_secret_carrying_arg {
-            if let Some(current) = self.current_function_name() {
-                if self.direct_sinks.contains(current) {
-                    return;
-                }
+            if let Some(current) = self.current_function_name()
+                && self.direct_sinks.contains(current)
+            {
+                return;
             }
 
             self.emit(
@@ -770,10 +767,10 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
             }
         }
 
-        if let ReturnType::Type(_, ty) = &node.sig.output {
-            if self.is_secret_type(ty) {
-                self.secret_returning.insert(node.sig.ident.to_string());
-            }
+        if let ReturnType::Type(_, ty) = &node.sig.output
+            && self.is_secret_type(ty)
+        {
+            self.secret_returning.insert(node.sig.ident.to_string());
         }
 
         self.item_path.push(format!("fn {}", node.sig.ident));
@@ -838,10 +835,10 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
             }
         }
 
-        if let ReturnType::Type(_, ty) = &node.sig.output {
-            if self.is_secret_type(ty) {
-                self.secret_returning.insert(node.sig.ident.to_string());
-            }
+        if let ReturnType::Type(_, ty) = &node.sig.output
+            && self.is_secret_type(ty)
+        {
+            self.secret_returning.insert(node.sig.ident.to_string());
         }
 
         self.item_path.push(format!("fn {}", node.sig.ident));
@@ -887,15 +884,15 @@ impl<'ast> Visit<'ast> for TaintVisitor<'_, 'ast> {
     }
 
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        if let Expr::Path(path) = &*node.left {
-            if let Some(last) = path.path.segments.last() {
-                let name = last.ident.to_string();
-                if self.is_secret_expr(&node.right) {
-                    self.secret_locals.insert(name.clone());
-                }
-                if let Some(ty) = self.expr_known_type(&node.right) {
-                    self.local_types.insert(name, ty);
-                }
+        if let Expr::Path(path) = &*node.left
+            && let Some(last) = path.path.segments.last()
+        {
+            let name = last.ident.to_string();
+            if self.is_secret_expr(&node.right) {
+                self.secret_locals.insert(name.clone());
+            }
+            if let Some(ty) = self.expr_known_type(&node.right) {
+                self.local_types.insert(name, ty);
             }
         }
         syn::visit::visit_expr_assign(self, node);
@@ -994,10 +991,10 @@ fn collect_secret_types(file: &syn::File) -> HashSet<String> {
             _ => None,
         };
 
-        if let Some(name) = name {
-            if is_secret_like(&name) || derives_zeroize(item) {
-                types.insert(name);
-            }
+        if let Some(name) = name
+            && (is_secret_like(&name) || derives_zeroize(item))
+        {
+            types.insert(name);
         }
     }
 
@@ -1085,10 +1082,10 @@ fn collect_secret_typed_field_names(
     };
 
     for field in fields {
-        if is_secret_type_path(&field.ty, secret_types) {
-            if let Some(name) = field.ident.as_ref() {
-                names.insert(name.to_string());
-            }
+        if is_secret_type_path(&field.ty, secret_types)
+            && let Some(name) = field.ident.as_ref()
+        {
+            names.insert(name.to_string());
         }
     }
 }
@@ -1099,20 +1096,19 @@ fn collect_return_types(file: &syn::File) -> HashMap<String, String> {
     for item in &file.items {
         match item {
             syn::Item::Fn(func) => {
-                if let ReturnType::Type(_, ty) = &func.sig.output {
-                    if let Some(name) = type_last_segment(ty) {
-                        types.insert(func.sig.ident.to_string(), name);
-                    }
+                if let ReturnType::Type(_, ty) = &func.sig.output
+                    && let Some(name) = type_last_segment(ty)
+                {
+                    types.insert(func.sig.ident.to_string(), name);
                 }
             }
             syn::Item::Impl(imp) => {
                 for impl_item in &imp.items {
-                    if let syn::ImplItem::Fn(func) = impl_item {
-                        if let ReturnType::Type(_, ty) = &func.sig.output {
-                            if let Some(name) = type_last_segment(ty) {
-                                types.insert(func.sig.ident.to_string(), name);
-                            }
-                        }
+                    if let syn::ImplItem::Fn(func) = impl_item
+                        && let ReturnType::Type(_, ty) = &func.sig.output
+                        && let Some(name) = type_last_segment(ty)
+                    {
+                        types.insert(func.sig.ident.to_string(), name);
                     }
                 }
             }
@@ -1144,24 +1140,21 @@ fn secret_returning_from_sigs(
     for item in &file.items {
         match item {
             syn::Item::Fn(func) => {
-                if let ReturnType::Type(_, ty) = &func.sig.output {
-                    if is_secret_type_path(ty, secret_types)
-                        || type_contains_secret_fields(ty, secret_fields, secret_types)
-                    {
-                        names.insert(func.sig.ident.to_string());
-                    }
+                if let ReturnType::Type(_, ty) = &func.sig.output
+                    && (is_secret_type_path(ty, secret_types)
+                        || type_contains_secret_fields(ty, secret_fields, secret_types))
+                {
+                    names.insert(func.sig.ident.to_string());
                 }
             }
             syn::Item::Impl(imp) => {
                 for impl_item in &imp.items {
-                    if let syn::ImplItem::Fn(func) = impl_item {
-                        if let ReturnType::Type(_, ty) = &func.sig.output {
-                            if is_secret_type_path(ty, secret_types)
-                                || type_contains_secret_fields(ty, secret_fields, secret_types)
-                            {
-                                names.insert(func.sig.ident.to_string());
-                            }
-                        }
+                    if let syn::ImplItem::Fn(func) = impl_item
+                        && let ReturnType::Type(_, ty) = &func.sig.output
+                        && (is_secret_type_path(ty, secret_types)
+                            || type_contains_secret_fields(ty, secret_fields, secret_types))
+                    {
+                        names.insert(func.sig.ident.to_string());
                     }
                 }
             }
@@ -1200,8 +1193,8 @@ fn collect_exposing_functions(
                 let self_is_secret = is_secret_type_path(&imp.self_ty, secret_types);
                 let self_type = type_last_segment(&imp.self_ty);
                 for impl_item in &imp.items {
-                    if let syn::ImplItem::Fn(func) = impl_item {
-                        if let Some(summary) = summarize_function(
+                    if let syn::ImplItem::Fn(func) = impl_item
+                        && let Some(summary) = summarize_function(
                             &func.sig,
                             &func.block,
                             self_is_secret,
@@ -1221,9 +1214,9 @@ fn collect_exposing_functions(
                                 return_types,
                                 secret_returning,
                             )
-                        }) {
-                            summaries.push(summary);
-                        }
+                        })
+                    {
+                        summaries.push(summary);
                     }
                 }
             }
@@ -1493,10 +1486,10 @@ impl ExposureCollector<'_> {
     }
 
     fn expr_has_secret_fields(&self, expr: &Expr) -> bool {
-        if let Some(ty) = self.expr_known_type(expr) {
-            if self.secret_fields.contains_key(&ty) {
-                return true;
-            }
+        if let Some(ty) = self.expr_known_type(expr)
+            && self.secret_fields.contains_key(&ty)
+        {
+            return true;
         }
 
         match expr {
@@ -1544,14 +1537,12 @@ impl ExposureCollector<'_> {
     fn is_secret_field(&self, field: &syn::ExprField) -> bool {
         let field_name = member_name(&field.member);
 
-        if let Some(name) = &field_name {
-            if let Some(ty) = self.expr_known_type(&field.base) {
-                if let Some(fields) = self.secret_fields.get(&ty) {
-                    if fields.contains(name) {
-                        return true;
-                    }
-                }
-            }
+        if let Some(name) = &field_name
+            && let Some(ty) = self.expr_known_type(&field.base)
+            && let Some(fields) = self.secret_fields.get(&ty)
+            && fields.contains(name)
+        {
+            return true;
         }
 
         self.is_secret_expr(&field.base)
@@ -1656,15 +1647,15 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
     }
 
     fn visit_expr_assign(&mut self, node: &'ast syn::ExprAssign) {
-        if let Expr::Path(path) = &*node.left {
-            if let Some(last) = path.path.segments.last() {
-                let name = last.ident.to_string();
-                if self.is_secret_expr(&node.right) {
-                    self.locals.insert(name.clone());
-                }
-                if let Some(ty) = self.expr_known_type(&node.right) {
-                    self.local_types.insert(name, ty);
-                }
+        if let Expr::Path(path) = &*node.left
+            && let Some(last) = path.path.segments.last()
+        {
+            let name = last.ident.to_string();
+            if self.is_secret_expr(&node.right) {
+                self.locals.insert(name.clone());
+            }
+            if let Some(ty) = self.expr_known_type(&node.right) {
+                self.local_types.insert(name, ty);
             }
         }
         syn::visit::visit_expr_assign(self, node);
@@ -1689,43 +1680,43 @@ impl<'ast> Visit<'ast> for ExposureCollector<'_> {
     }
 
     fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if let Expr::Path(func) = &*node.func {
-            if let Some(last) = func.path.segments.last() {
-                let name = last.ident.to_string();
-                let secret_indices: Vec<usize> = node
-                    .args
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, arg)| self.is_secret_expr(arg) || self.expr_has_secret_fields(arg))
-                    .map(|(idx, _)| idx)
-                    .collect();
-                if !secret_indices.is_empty() {
-                    self.calls.push((name.clone(), secret_indices));
-                }
+        if let Expr::Path(func) = &*node.func
+            && let Some(last) = func.path.segments.last()
+        {
+            let name = last.ident.to_string();
+            let secret_indices: Vec<usize> = node
+                .args
+                .iter()
+                .enumerate()
+                .filter(|(_, arg)| self.is_secret_expr(arg) || self.expr_has_secret_fields(arg))
+                .map(|(idx, _)| idx)
+                .collect();
+            if !secret_indices.is_empty() {
+                self.calls.push((name.clone(), secret_indices));
+            }
 
-                let is_sink = matches!(
-                    name.as_str(),
-                    "to_string"
-                        | "format"
-                        | "write"
-                        | "writeln"
-                        | "serialize"
-                        | "to_vec"
-                        | "to_writer"
-                        | "send"
-                        | "get"
-                        | "post"
-                        | "put"
-                        | "patch"
-                        | "delete"
-                        | "request"
-                        | "connect"
-                        | "create"
-                        | "set_var"
-                );
-                if is_sink && node.args.iter().any(|arg| self.is_secret_expr(arg)) {
-                    self.direct_exposure = true;
-                }
+            let is_sink = matches!(
+                name.as_str(),
+                "to_string"
+                    | "format"
+                    | "write"
+                    | "writeln"
+                    | "serialize"
+                    | "to_vec"
+                    | "to_writer"
+                    | "send"
+                    | "get"
+                    | "post"
+                    | "put"
+                    | "patch"
+                    | "delete"
+                    | "request"
+                    | "connect"
+                    | "create"
+                    | "set_var"
+            );
+            if is_sink && node.args.iter().any(|arg| self.is_secret_expr(arg)) {
+                self.direct_exposure = true;
             }
         }
         syn::visit::visit_expr_call(self, node);
@@ -2465,16 +2456,15 @@ fn type_contains_secret_fields(
                     | "RefCell"
                     | "Vec"
                     | "Slice"
-            ) {
-                if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
-                    return args.args.iter().any(|arg| match arg {
-                        syn::GenericArgument::Type(inner) => {
-                            type_contains_secret_fields(inner, secret_fields, secret_types)
-                                || is_secret_type_path(inner, secret_types)
-                        }
-                        _ => false,
-                    });
-                }
+            ) && let syn::PathArguments::AngleBracketed(args) = &last.arguments
+            {
+                return args.args.iter().any(|arg| match arg {
+                    syn::GenericArgument::Type(inner) => {
+                        type_contains_secret_fields(inner, secret_fields, secret_types)
+                            || is_secret_type_path(inner, secret_types)
+                    }
+                    _ => false,
+                });
             }
             false
         }
@@ -2523,12 +2513,11 @@ fn is_secret_type_path(ty: &Type, secret_types: &HashSet<String>) -> bool {
                     | "RefCell"
                     | "Vec"
                     | "Slice"
-            ) {
-                if let syn::PathArguments::AngleBracketed(args) = &last.arguments {
-                    return args.args.iter().any(|arg| {
+            ) && let syn::PathArguments::AngleBracketed(args) = &last.arguments
+            {
+                return args.args.iter().any(|arg| {
                         matches!(arg, syn::GenericArgument::Type(inner) if is_secret_type_path(inner, secret_types))
                     });
-                }
             }
             false
         }

@@ -83,10 +83,10 @@ pub fn discover(
                 continue;
             }
 
-            if let Some(staged) = staged {
-                if !staged.contains(path) {
-                    continue;
-                }
+            if let Some(staged) = staged
+                && !staged.contains(path)
+            {
+                continue;
             }
 
             // Classify relative to the package root: the absolute path may itself

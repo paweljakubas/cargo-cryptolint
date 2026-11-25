@@ -273,55 +273,55 @@ impl CiConfig {
         new: &SeverityCounts,
         has_baseline: bool,
     ) -> Option<String> {
-        if let Some(limit) = self.deny {
-            if active.deny > limit {
-                return Some(format!(
-                    "CI gate breached: {deny} deny-level finding(s) exceed threshold {limit}",
-                    deny = active.deny
-                ));
-            }
+        if let Some(limit) = self.deny
+            && active.deny > limit
+        {
+            return Some(format!(
+                "CI gate breached: {deny} deny-level finding(s) exceed threshold {limit}",
+                deny = active.deny
+            ));
         }
-        if let Some(limit) = self.warn {
-            if active.warn > limit {
-                return Some(format!(
-                    "CI gate breached: {warn} warn-level finding(s) exceed threshold {limit}",
-                    warn = active.warn
-                ));
-            }
+        if let Some(limit) = self.warn
+            && active.warn > limit
+        {
+            return Some(format!(
+                "CI gate breached: {warn} warn-level finding(s) exceed threshold {limit}",
+                warn = active.warn
+            ));
         }
-        if let Some(limit) = self.info {
-            if active.info > limit {
-                return Some(format!(
-                    "CI gate breached: {info} info-level finding(s) exceed threshold {limit}",
-                    info = active.info
-                ));
-            }
+        if let Some(limit) = self.info
+            && active.info > limit
+        {
+            return Some(format!(
+                "CI gate breached: {info} info-level finding(s) exceed threshold {limit}",
+                info = active.info
+            ));
         }
 
         if has_baseline {
-            if let Some(limit) = self.new_deny {
-                if new.deny > limit {
-                    return Some(format!(
-                        "CI gate breached: {deny} new deny-level finding(s) exceed threshold {limit}",
-                        deny = new.deny
-                    ));
-                }
+            if let Some(limit) = self.new_deny
+                && new.deny > limit
+            {
+                return Some(format!(
+                    "CI gate breached: {deny} new deny-level finding(s) exceed threshold {limit}",
+                    deny = new.deny
+                ));
             }
-            if let Some(limit) = self.new_warn {
-                if new.warn > limit {
-                    return Some(format!(
-                        "CI gate breached: {warn} new warn-level finding(s) exceed threshold {limit}",
-                        warn = new.warn
-                    ));
-                }
+            if let Some(limit) = self.new_warn
+                && new.warn > limit
+            {
+                return Some(format!(
+                    "CI gate breached: {warn} new warn-level finding(s) exceed threshold {limit}",
+                    warn = new.warn
+                ));
             }
-            if let Some(limit) = self.new_info {
-                if new.info > limit {
-                    return Some(format!(
-                        "CI gate breached: {info} new info-level finding(s) exceed threshold {limit}",
-                        info = new.info
-                    ));
-                }
+            if let Some(limit) = self.new_info
+                && new.info > limit
+            {
+                return Some(format!(
+                    "CI gate breached: {info} new info-level finding(s) exceed threshold {limit}",
+                    info = new.info
+                ));
             }
         }
 
@@ -404,12 +404,12 @@ impl Config {
             }
         }
 
-        if let Some(manifest) = manifest {
-            if let Some(parent) = manifest.parent() {
-                let candidate = parent.join(FILE_NAME);
-                if candidate.exists() {
-                    return Some(candidate);
-                }
+        if let Some(manifest) = manifest
+            && let Some(parent) = manifest.parent()
+        {
+            let candidate = parent.join(FILE_NAME);
+            if candidate.exists() {
+                return Some(candidate);
             }
         }
 
@@ -571,12 +571,11 @@ impl Config {
                 continue;
             }
 
-            if let Some(expires) = &entry.expires {
-                if let Ok(date) = chrono::NaiveDate::parse_from_str(expires, "%Y-%m-%d") {
-                    if date < today {
-                        continue;
-                    }
-                }
+            if let Some(expires) = &entry.expires
+                && let Ok(date) = chrono::NaiveDate::parse_from_str(expires, "%Y-%m-%d")
+                && date < today
+            {
+                continue;
             }
 
             return Some(entry);
