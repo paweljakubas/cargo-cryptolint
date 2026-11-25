@@ -133,3 +133,18 @@ fn military_builtin_profile_resolves() {
         .success()
         .stdout(contains("error[weak-hash/md5]"));
 }
+
+#[test]
+fn ethereum_pqc_builtin_profile_resolves() {
+    cryptolint()
+        .args([
+            "--manifest-path",
+            FIXTURE,
+            "--policy",
+            "ethereum-pqc",
+            "--no-fail",
+        ])
+        .assert()
+        .success()
+        .stdout(contains("error[weak-hash/md5]"));
+}

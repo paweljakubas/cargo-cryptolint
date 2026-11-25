@@ -592,6 +592,7 @@ fn builtin_policy(name: &str) -> Option<&'static str> {
         "nist-sp-800-131a" => Some(include_str!("../policies/nist-sp-800-131a.toml")),
         "nist-sp-800-57" => Some(include_str!("../policies/nist-sp-800-57.toml")),
         "pqc-ready" => Some(include_str!("../policies/pqc-ready.toml")),
+        "ethereum-pqc" => Some(include_str!("../policies/ethereum-pqc.toml")),
         "bsi" | "bsi-tr02102-2" => Some(include_str!("../policies/bsi.toml")),
         "fips-140-3" => Some(include_str!("../policies/fips-140-3.toml")),
         "cnsa-2.0" => Some(include_str!("../policies/cnsa-2.0.toml")),

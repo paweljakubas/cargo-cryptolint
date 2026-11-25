@@ -98,7 +98,7 @@ cargo-cryptolint --format json --no-fail > report.json
 # SARIF for GitHub Advanced Security
 cargo-cryptolint --format sarif > findings.sarif
 
-# Use a policy profile (nist-sp-800-131a, nist-sp-800-57, bsi, cnsa-2.0, pqc-ready, fips-140-3, aerospace, automotive, military, ...)
+# Use a policy profile (nist-sp-800-131a, nist-sp-800-57, bsi, cnsa-2.0, pqc-ready, ethereum-pqc, fips-140-3, aerospace, automotive, military, ...)
 cargo-cryptolint --policy nist-sp-800-57 --no-fail
 
 # Inventory of cryptographic primitives

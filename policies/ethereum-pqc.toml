@@ -1,0 +1,23 @@
+[recommendations]
+authority = "ethereum-pqc"
+
+[rules]
+"weak-hash/md5" = "deny"
+"weak-hash/sha1" = "deny"
+"weak-cipher/des" = "deny"
+"weak-cipher/rc4" = "deny"
+"weak-rsa/key-size" = "deny"
+"weak-curve/unsafe-curve" = "deny"
+"rng-misuse/predictable-nonce" = "deny"
+"rng-misuse/thread-rng" = "warn"
+"rng-misuse/missing-cryptorng-bound" = "warn"
+"secret-lifecycle/insecure-debug" = "warn"
+"pqc/classical-algorithm" = "warn"
+"rng-misuse/nonce-reuse" = "warn"
+"secret-lifecycle/constant-time" = "warn"
+"primitive-misuse/aes-cbc" = "warn"
+"primitive-misuse/custom-rng" = "warn"
+"primitive-misuse/small-rsa-exponent" = "warn"
+"primitive-misuse/non-approved-ec-curve" = "warn"
+"primitive-misuse/rsa-pkcs1v15" = "warn"
+"primitive-misuse/static-nonce" = "deny"

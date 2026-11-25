@@ -168,6 +168,11 @@ const CATALOG: &[CatalogEntry] = &[
         name: "BLAKE3",
         markers: &["Blake3", "blake3"],
     },
+    CatalogEntry {
+        family: PrimitiveFamily::Hash,
+        name: "Keccak-256",
+        markers: &["Keccak256", "keccak256"],
+    },
     // Authenticated encryption
     CatalogEntry {
         family: PrimitiveFamily::Aead,

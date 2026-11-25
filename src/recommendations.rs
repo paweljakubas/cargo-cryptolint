@@ -114,6 +114,7 @@ impl Catalog {
             "enisa-2024" => Some(enisa_2024()),
             "mozilla-modern" => Some(mozilla_modern()),
             "asd" => Some(asd()),
+            "ethereum-pqc" => Some(ethereum_pqc()),
             _ => None,
         }
     }
@@ -190,6 +191,7 @@ pub const BUILT_IN_AUTHORITIES: &[&str] = &[
     "enisa-2024",
     "mozilla-modern",
     "asd",
+    "ethereum-pqc",
 ];
 
 /// Human-readable descriptions of built-in authorities.
@@ -205,6 +207,10 @@ pub const BUILT_IN_DESCRIPTIONS: &[(&str, &str)] = &[
     (
         "asd",
         "Australian Signals Directorate ISM cryptography guidelines",
+    ),
+    (
+        "ethereum-pqc",
+        "Ethereum Foundation post-quantum hash and signature guidance",
     ),
 ];
 
@@ -345,6 +351,94 @@ const BLAKE_FAMILY: &[CatalogRec] = &[
         Approval::Approved,
         None,
         "BLAKE3 is considered secure and widely used.",
+    ),
+];
+
+const KECCAK: &[CatalogRec] = &[(
+    PrimitiveFamily::Hash,
+    "Keccak-256",
+    Approval::Approved,
+    None,
+    "Keccak-256 is Ethereum's chosen general-purpose hash for the post-quantum roadmap.",
+)];
+
+const ETHEREUM_PQC_OVERRIDES: &[CatalogRec] = &[
+    (
+        PrimitiveFamily::Hash,
+        "SHA-256",
+        Approval::Transitional,
+        Some("Keccak-256"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256 over SHA-256.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-384",
+        Approval::Transitional,
+        Some("Keccak-256 or SHA-3-384"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "SHA-512",
+        Approval::Transitional,
+        Some("Keccak-256 or SHA-3-512"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE2b",
+        Approval::Transitional,
+        Some("Keccak-256"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256 over BLAKE2b.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE2s",
+        Approval::Transitional,
+        Some("Keccak-256"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256 over BLAKE2s.",
+    ),
+    (
+        PrimitiveFamily::Hash,
+        "BLAKE3",
+        Approval::Transitional,
+        Some("Keccak-256"),
+        "Ethereum's post-quantum roadmap prefers Keccak-256 over BLAKE3.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "ECDSA",
+        Approval::Transitional,
+        Some("ML-DSA or hash-based signatures"),
+        "ECDSA is not post-quantum; Ethereum's roadmap replaces it with hash-based signatures.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "RSA",
+        Approval::Transitional,
+        Some("ML-DSA or hash-based signatures"),
+        "RSA is not post-quantum; Ethereum's roadmap replaces it with hash-based signatures.",
+    ),
+    (
+        PrimitiveFamily::Signature,
+        "Ed25519",
+        Approval::Transitional,
+        Some("ML-DSA or hash-based signatures"),
+        "Ed25519 is not post-quantum; Ethereum's roadmap replaces it with hash-based signatures.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "ECDH",
+        Approval::Transitional,
+        Some("ML-KEM"),
+        "ECDH is not post-quantum.",
+    ),
+    (
+        PrimitiveFamily::KemKex,
+        "X25519",
+        Approval::Transitional,
+        Some("ML-KEM"),
+        "X25519 is not post-quantum.",
     ),
 ];
 
@@ -1774,6 +1868,28 @@ fn asd() -> Catalog {
     build_catalog("asd", &recs)
 }
 
+fn ethereum_pqc() -> Catalog {
+    let mut recs: Vec<CatalogRec> = Vec::new();
+    recs.extend_from_slice(HASH_COMMON);
+    recs.extend_from_slice(SHA_EXTRA);
+    recs.extend_from_slice(SHA3_SHAKE);
+    recs.extend_from_slice(KECCAK);
+    recs.extend_from_slice(ETHEREUM_PQC_OVERRIDES);
+    recs.extend_from_slice(CIPHER_COMMON);
+    recs.extend_from_slice(AES_MODES_COMMON);
+    recs.extend_from_slice(SIGNATURE_COMMON);
+    recs.extend_from_slice(SIGNATURE_EXTRA);
+    recs.extend_from_slice(KEM_KEX_COMMON);
+    recs.extend_from_slice(KEM_KEX_EXTRA);
+    recs.extend_from_slice(PQC);
+    recs.extend_from_slice(ETHEREUM_PQC_OVERRIDES);
+    recs.extend_from_slice(KDF_COMMON);
+    recs.extend_from_slice(RNG_COMMON);
+    recs.extend_from_slice(MAC_COMMON);
+    recs.extend_from_slice(MAC_EXTRA);
+    build_catalog("ethereum-pqc", &recs)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1959,6 +2075,54 @@ note = "do not use"
         assert_eq!(
             catalog
                 .recommend(PrimitiveFamily::Signature, "ECDSA P-384")
+                .approval,
+            Approval::Approved
+        );
+    }
+
+    #[test]
+    fn ethereum_pqc_approves_keccak256_and_marks_sha2_transitional() {
+        let catalog = Catalog::builtin("ethereum-pqc").unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Hash, "Keccak-256")
+                .approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog.recommend(PrimitiveFamily::Hash, "SHA-256").approval,
+            Approval::Transitional
+        );
+        assert_eq!(
+            catalog.recommend(PrimitiveFamily::Hash, "BLAKE3").approval,
+            Approval::Transitional
+        );
+    }
+
+    #[test]
+    fn ethereum_pqc_marks_classical_signature_and_kem_transitional() {
+        let catalog = Catalog::builtin("ethereum-pqc").unwrap();
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "ECDSA")
+                .approval,
+            Approval::Transitional
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::KemKex, "X25519")
+                .approval,
+            Approval::Transitional
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::Signature, "ML-DSA")
+                .approval,
+            Approval::Approved
+        );
+        assert_eq!(
+            catalog
+                .recommend(PrimitiveFamily::KemKex, "ML-KEM")
                 .approval,
             Approval::Approved
         );
