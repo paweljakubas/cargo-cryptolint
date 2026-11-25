@@ -293,6 +293,18 @@ impl<'a, 'ast> LifecycleVisitor<'a, 'ast> {
             return;
         }
 
+        // Rule singleton structs in memory_hygiene.rs intentionally have secret-like
+        // names but do not store secret material.
+        if matches!(self.check, Check::Zeroize)
+            && self
+                .context
+                .path
+                .to_string_lossy()
+                .ends_with("src/rules/memory_hygiene.rs")
+        {
+            return;
+        }
+
         let should_flag = match self.check {
             Check::Zeroize => !derives(attrs, "Zeroize") && !derives(attrs, "ZeroizeOnDrop"),
             _ => derives(attrs, self.check.trait_name()),

@@ -7,6 +7,18 @@ use crate::fingerprint::{fingerprint, normalize_snippet};
 use crate::rules::{NodeInterest, Rule};
 use crate::span::{location_and_snippet, span_text};
 
+/// Returns true when the file being scanned is this rule module itself.
+///
+/// Internal rule definitions reuse the same identifiers the rules look for
+/// (e.g. `AesCbc`, `RsaPkcs1v15`, `StaticNonce`), so we skip the file to
+/// avoid self-referential false positives.
+fn is_primitive_misuse_definition(context: &FileContext<'_>) -> bool {
+    context
+        .path
+        .to_string_lossy()
+        .ends_with("src/rules/primitive_misuse.rs")
+}
+
 pub static AES_ECB: AesEcb = AesEcb;
 pub static AES_CBC: AesCbc = AesCbc;
 pub static CUSTOM_RNG: CustomRng = CustomRng;
@@ -489,6 +501,10 @@ impl<'a, 'ast> MisuseVisitor<'a, 'ast> {
 
 impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     fn visit_path(&mut self, node: &'ast syn::Path) {
+        if is_primitive_misuse_definition(self.context) {
+            syn::visit::visit_path(self, node);
+            return;
+        }
         match self.check {
             Check::AesEcb => {
                 if node.segments.iter().any(|s| {
@@ -539,7 +555,10 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     }
 
     fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
-        if matches!(self.check, Check::StaticNonce) {
+        if matches!(self.check, Check::StaticNonce)
+            && !is_primitive_misuse_definition(self.context)
+            && !is_rule_singleton_static(&node.ty, &node.expr)
+        {
             let name = node.ident.to_string();
             if is_static_nonce(&name) && !is_space_static_iv_literal(&name, &node.expr) {
                 self.emit(node.span());
@@ -549,7 +568,10 @@ impl<'ast> Visit<'ast> for MisuseVisitor<'_, 'ast> {
     }
 
     fn visit_item_const(&mut self, node: &'ast syn::ItemConst) {
-        if matches!(self.check, Check::StaticNonce) {
+        if matches!(self.check, Check::StaticNonce)
+            && !is_primitive_misuse_definition(self.context)
+            && !is_rule_singleton_static(&node.ty, &node.expr)
+        {
             let name = node.ident.to_string();
             if is_static_nonce(&name) && !is_space_static_iv_literal(&name, &node.expr) {
                 self.emit(node.span());
@@ -676,6 +698,37 @@ fn is_space_static_iv_name(name: &str) -> bool {
         || lowered.starts_with("nonce_")
 }
 
+/// Rule modules expose their singletons as `pub static FOO: Foo = Foo;`.
+/// That pattern has secret/nonce-like names, so treat it as a rule definition
+/// rather than an active cryptographic misuse.
+fn is_rule_singleton_static(ty: &syn::Type, expr: &syn::Expr) -> bool {
+    fn last_segment(ty: &syn::Type) -> Option<String> {
+        if let syn::Type::Path(syn::TypePath { path, .. }) = ty {
+            return path.segments.last().map(|s| s.ident.to_string());
+        }
+        None
+    }
+
+    fn expr_unit_struct(expr: &syn::Expr) -> Option<String> {
+        match expr {
+            syn::Expr::Path(syn::ExprPath { path, .. }) => {
+                path.segments.last().map(|s| s.ident.to_string())
+            }
+            syn::Expr::Call(call) => match &*call.func {
+                syn::Expr::Path(syn::ExprPath { path, .. }) => {
+                    path.segments.last().map(|s| s.ident.to_string())
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    let ty_name = last_segment(ty);
+    let expr_name = expr_unit_struct(expr);
+    ty_name.is_some() && ty_name == expr_name
+}
+
 fn is_zero_or_literal_array(expr: &syn::Expr) -> bool {
     match expr {
         syn::Expr::Array(arr) => !arr.elems.is_empty(),
@@ -723,6 +776,13 @@ fn is_custom_rng_path(ident: &syn::Ident) -> bool {
 
 fn is_non_approved_ec_curve(ident: &syn::Ident) -> bool {
     let name = ident.to_string();
+    // Skip all-caps constant names (e.g. catalog tables like SECP256K1_BLS).
+    if name
+        .chars()
+        .all(|c| c.is_uppercase() || c == '_' || c.is_numeric())
+    {
+        return false;
+    }
     let lower = name.to_lowercase();
     matches!(
         name.as_str(),

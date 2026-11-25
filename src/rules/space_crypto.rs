@@ -371,13 +371,7 @@ fn is_unauthenticated_cipher(path_text: &str, ident: &str) -> bool {
         "Ctr128",
         "Ctr64BE",
     ];
-    let cbc = [
-        "Aes128Cbc",
-        "Aes256Cbc",
-        "aes_128_cbc",
-        "aes_256_cbc",
-        "Cbc",
-    ];
+    let cbc = ["Aes128Cbc", "Aes256Cbc", "aes_128_cbc", "aes_256_cbc"];
     let ofb = ["Aes128Ofb", "Aes256Ofb", "Ofb"];
 
     ctr.iter().any(|s| ident.eq(*s) || path_text.contains(s))

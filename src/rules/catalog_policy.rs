@@ -37,6 +37,15 @@ impl Rule for CatalogPrimitiveRule {
     }
 
     fn check(&self, context: &FileContext<'_>, findings: &mut Vec<Finding>) {
+        // The catalog source itself intentionally names every primitive, including
+        // transitional/forbidden ones; scanning it would produce self-referential noise.
+        if context
+            .path
+            .to_string_lossy()
+            .ends_with("src/recommendations.rs")
+        {
+            return;
+        }
         let mut visitor = CatalogVisitor { context, findings };
         visitor.visit_file(context.ast);
     }

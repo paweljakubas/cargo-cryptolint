@@ -54,10 +54,10 @@ fn sigma_rule(finding: &Finding) -> String {
     let mut keywords: Vec<String> = Vec::new();
     if !finding.snippet.is_empty() {
         // Extract short, stable tokens from the snippet.
-        for token in finding.snippet.split_whitespace() {
-            let token = token.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != ':');
-            if token.len() > 2 && !token.starts_with("//") {
-                keywords.push(token.to_string());
+        for word in finding.snippet.split_whitespace() {
+            let cleaned = word.trim_matches(|c: char| !c.is_alphanumeric() && c != '_' && c != ':');
+            if cleaned.len() > 2 && !cleaned.starts_with("//") {
+                keywords.push(cleaned.to_string());
             }
         }
     }

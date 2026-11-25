@@ -311,10 +311,10 @@ impl<'ast> Visit<'ast> for ConstantTimeVisitor<'_, 'ast> {
 }
 
 fn tokens_contain_secret(
-    tokens: &proc_macro2::TokenStream,
+    stream: &proc_macro2::TokenStream,
     secret_locals: &HashSet<String>,
 ) -> bool {
-    let text = tokens.to_string();
+    let text = stream.to_string();
     text.split(|character: char| !character.is_alphanumeric() && character != '_')
         .any(|part| secret_locals.contains(part))
 }

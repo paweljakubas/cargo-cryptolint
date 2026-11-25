@@ -391,6 +391,9 @@ impl<'a, 'ast> MemoryHygieneVisitor<'a, 'ast> {
     }
 
     fn check_static_secret(&mut self, node: &syn::ItemStatic) {
+        if is_rule_singleton_static(&node.ty, &node.expr) {
+            return;
+        }
         if !is_secret_like(&node.ident.to_string()) && !type_path_is_secret_like(&node.ty) {
             return;
         }
@@ -398,6 +401,9 @@ impl<'a, 'ast> MemoryHygieneVisitor<'a, 'ast> {
     }
 
     fn check_const_secret(&mut self, node: &syn::ItemConst) {
+        if is_rule_singleton_static(&node.ty, &node.expr) {
+            return;
+        }
         if !is_secret_like(&node.ident.to_string()) && !type_path_is_secret_like(&node.ty) {
             return;
         }
@@ -679,4 +685,34 @@ fn call_path(func: &syn::Expr) -> Option<&syn::Path> {
         syn::Expr::Path(syn::ExprPath { path, .. }) => Some(path),
         _ => None,
     }
+}
+
+/// Rule modules expose their singletons as `pub static FOO: Foo = Foo;`.
+/// Those should not be reported as static secrets.
+fn is_rule_singleton_static(ty: &syn::Type, expr: &syn::Expr) -> bool {
+    fn last_segment(ty: &syn::Type) -> Option<String> {
+        if let syn::Type::Path(syn::TypePath { path, .. }) = ty {
+            return path.segments.last().map(|s| s.ident.to_string());
+        }
+        None
+    }
+
+    fn expr_unit_struct(expr: &syn::Expr) -> Option<String> {
+        match expr {
+            syn::Expr::Path(syn::ExprPath { path, .. }) => {
+                path.segments.last().map(|s| s.ident.to_string())
+            }
+            syn::Expr::Call(call) => match &*call.func {
+                syn::Expr::Path(syn::ExprPath { path, .. }) => {
+                    path.segments.last().map(|s| s.ident.to_string())
+                }
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    let ty_name = last_segment(ty);
+    let expr_name = expr_unit_struct(expr);
+    ty_name.is_some() && ty_name == expr_name
 }

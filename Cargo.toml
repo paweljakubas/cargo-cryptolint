@@ -6,6 +6,7 @@ rust-version = "1.85"
 description = "Source-level cryptographic policy enforcement for Rust"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/paweljakubas/cargo-cryptolint"
+readme = "README.md"
 keywords = ["crypto", "security", "lint", "cargo-subcommand"]
 categories = ["development-tools", "command-line-utilities"]
 exclude = ["fuzz"]
