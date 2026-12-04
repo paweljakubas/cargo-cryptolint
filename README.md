@@ -69,6 +69,26 @@ cargo-cryptolint --no-fail
 Without `--no-fail`, `cargo-cryptolint` exits non-zero when deny-level findings
 are present, which is what you want in CI.
 
+### Advisory-aligned PQC scan
+
+The [NSA/CISA/ONCD Dec 2026 advisory](https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF)
+calls for an immediate transition to post-quantum cryptography and flags 256-bit
+ECC/pairings. For advisory-aligned Rust scans, use **both** flags:
+
+```console
+cargo-cryptolint --policy cnsa-2.0 --recommendations cnsa-2.0 --no-fail
+```
+
+`--policy cnsa-2.0` enforces CNSA 2.0 rule severities: Ed25519, X25519, BLS12-381
+and secp256k1 are forbidden; P-384 is transitional; RSA requires at least 3072 bits.
+`--recommendations cnsa-2.0` switches the primitive catalog so inventory and migration
+reports use the same target: ML-DSA and ML-KEM. RSA-3072/P-384 are interim stopgaps,
+not the target state.
+
+`--policy pqc-ready` alone is discovery-only: it warns on classical algorithms but keeps
+the default NIST SP 800-131A catalog, where Ed25519/X25519 are still “Approved”. Drop
+`--no-fail` in CI once the baseline is set.
+
 Example output:
 
 ```text
