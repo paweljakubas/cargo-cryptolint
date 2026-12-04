@@ -3,57 +3,64 @@
 This document records scans of the author's own repositories to validate the
 tool on real code.
 
+All v0.16.0 scans below were run with `cargo run --quiet -- ...` from this
+checkout; reports identified `version` and `schema_version` as `0.16.0`. The
+globally installed `cargo-cryptolint` binary still reports `0.12.0`.
+
 ## cargo-cryptolint (this repo)
 
 ```console
 cargo run --quiet -- --no-fail
 ```
 
-### Findings summary (v0.14.0)
+### Findings summary (v0.16.0)
 
 | Files scanned | Deny | Warn | Info | Notable rules |
 |---------------|------|------|------|---------------|
-| 75            | 16   | 46   | 6    | `auto-comm/plain-can-frame` (CR061), `secret-lifecycle/taint-exposure` (CR014), `primitive-misuse/rsa-pkcs1v15` (CR028), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/missing-zeroize` (CR013), `crypto-catalog/primitive` (CR021), `primitive-misuse/static-nonce` (CR030), `memory-hygiene/secret-to-growable-buffer` (CR024) |
+| 75            | 0    | 0    | 0    | none — self scan is clean |
 
-### Inventory summary (v0.14.0)
+### Inventory summary (v0.16.0)
 
-- 35 cryptographic primitives detected
-- PQC readiness score: 83% (29 quantum-safe, 6 quantum-vulnerable)
+- 51 cryptographic primitives detected: `cipher` 5, `hash` 17, `rng` 7, `signature` 22
+- Approval breakdown: 17 approved, 27 forbidden, 7 transitional
+- PQC readiness score: 57% (29 quantum-safe, 22 quantum-vulnerable, 0 unknown)
 
 ### Observations
 
-- The 12 `primitive-misuse/rsa-pkcs1v15` findings come from documentation/tests
-  that mention RSA PKCS#1 v1.5 as a deprecated pattern.
-- `secret-lifecycle/taint-exposure` (CR014) fires on `format!` calls used to
-  build diagnostic messages inside the taint-analysis rule itself; these are
-  known false-positive patterns in rule code.
-- Memory-hygiene and missing-zeroize findings are expected on secret-like types
-  used in the test fixtures.
-- The 16 deny findings are domain rules matching rule implementations and
-  tutorial examples in this repository; they are expected in dogfooding.
-- New v0.14.0 purple-team features are validated by the expanded test suite and
-  Part 7 tutorial: threat-actor profiles, attack trees/graphs, D3FEND mapping,
-  red-team procedures and emulation plans, Linux detection-rule packs,
-  purple-team playbooks, KEV/EPSS enrichment, adversarial harnesses, purple-team
-  metrics, and executive risk narrative.
-- New v0.13.0 adversarial-assurance features are validated by the Part 6
+- Self-referential active findings were eliminated in v0.15/v0.16; the old
+  suppression recommendation for `format!` calls in `src/rules/secret_taint.rs`
+  no longer applies.
+- The inventory still sees identifiers inside rule implementations and catalogs;
+  RSA/secp256k1 entries are expected self-referential test data.
+- v0.16.0 PQC readiness additions are validated downstream by
+  `pqc/classical-algorithm` (CR017) findings and `ML-DSA`/`ML-KEM`/`SLH-DSA`
+  inventory support.
+- v0.15 textbook `primitive-misuse` rules are validated by the expanded test
+  suite; `custom-rng` fires on trusted-setup code below.
+- v0.14.0 purple-team features remain validated by the Part 7 tutorial and test
+  suite: threat-actor profiles, attack trees/graphs, D3FEND mapping, red-team
+  procedures and emulation plans, Linux detection-rule packs, purple-team
+  playbooks, KEV/EPSS enrichment, adversarial harnesses, purple-team metrics,
+  and executive risk narrative.
+- v0.13.0 adversarial-assurance features remain validated by the Part 6
   tutorial: adversary metadata, Sigma export, blue-team report, maturity
   scorecard, fix verification, fuzz-harness generation, migration planner, and
   attestation report.
-- New v0.13.0 audit-package artifacts (`ir-summary.md`,
+- v0.13.0 audit-package artifacts (`ir-summary.md`,
   `maturity-scorecard.md`) are produced for every package.
-- New v0.12.0 audit-hardening features (`--audit-notes`, `--pre-commit`,
+- v0.12.0 audit-hardening features (`--audit-notes`, `--pre-commit`,
   `--format compliance`, `--diff-packages`) are validated by the expanded test
   suite and tutorial.
-- New v0.12.0 `rng-misuse/nonce-reuse` (CR043) does not yet fire on this repo
+- v0.12.0 `rng-misuse/nonce-reuse` (CR043) does not yet fire on this repo
   because the codebase does not contain the specific pattern it targets.
 
 ### Recommended action
 
-1. Add suppression annotations to the self-referential `format!` calls in
-   `src/rules/secret_taint.rs` with a justification.
-2. Continue treating fixture-related findings as test data rather than real
+1. Keep the zero-active-findings result as a CI regression baseline.
+2. Treat inventory hits inside rule/catalog code as self-referential data, not
    vulnerabilities.
+3. Document or allowlist protocol-mandated classical primitives in downstream
+   repos rather than blindly replacing them.
 
 ## nova-slim
 
@@ -70,19 +77,23 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-slim/cli/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.14.0)
+### Findings summary (v0.16.0)
 
 | Crate   | Files scanned | Deny | Warn | Info | Notable rules |
 |---------|--------------|------|------|------|---------------|
-| prover  | 19           | 41   | 8    | 0    | `rng-misuse/thread-rng` (CR007), `memory-hygiene/secret-to-growable-buffer` (CR024), `memory-hygiene/static-secret` (CR022), `secret-lifecycle/taint-exposure` (CR014), `supply-chain/sbom-metadata` (CR036) |
-| cli     | 10           | 0    | 3    | 0    | `supply-chain/sbom-metadata` (CR036), `secret-lifecycle/taint-exposure` (CR014) |
+| prover  | 19           | 41   | 465  | 0    | `pqc/classical-algorithm` (CR017, 457), `rng-misuse/thread-rng` (CR007, 41), `memory-hygiene/secret-to-growable-buffer` (CR024, 3), `memory-hygiene/static-secret` (CR022, 2), `secret-lifecycle/taint-exposure` (CR014, 2), `supply-chain/sbom-metadata` (CR036, 1) |
+| cli     | 10           | 0    | 10   | 0    | `pqc/classical-algorithm` (CR017, 8), `supply-chain/sbom-metadata` (CR036, 2) |
 
 ### Observations
 
 - All 41 deny findings are `rand::thread_rng()` calls in the `prover` crate.
-- `supply-chain/sbom-metadata` (CR036) warnings appear because the `prover` and
-  `cli` crates do not set `license` or `repository` in their `Cargo.toml` files.
-- Memory-hygiene and taint-exposure findings are unchanged from v0.10.0.
+- v0.16.0 CR017 warnings dominate: 457 in `prover` and 8 in `cli`; these are
+  classical primitive references in protocol/crypto code and need a documented
+  migration/allowlist decision rather than mechanical replacement.
+- `secret-lifecycle/taint-exposure` (CR014) no longer fires in the default `cli`
+  scan; it remains at two warnings in `prover`.
+- `supply-chain/sbom-metadata` (CR036) warnings appear because the crates do
+  not set `license` or `repository` in their `Cargo.toml` files.
 
 ### Recommended action
 
@@ -90,9 +101,10 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/nova-sl
    be used for real key or nonce generation.
 2. Add `license` and `repository` metadata to `prover/Cargo.toml` and
    `cli/Cargo.toml`.
-3. For benchmark and test-only randomness, either keep `thread_rng()` and add
-   an allowlist entry with `reason`, `expires`, and `ticket`, or switch to
-   `OsRng` anyway for consistency.
+3. Triage CR017 into protocol-mandated, fixture, and replaceable categories;
+   allowlist only with `reason`, `expires`, and `ticket`.
+4. For benchmark and test-only randomness, either keep `thread_rng()` with an
+   allowlist entry or switch to `OsRng` for consistency.
 
 ## bls
 
@@ -110,118 +122,54 @@ cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/cli
 cargo run --quiet -- --manifest-path /home/pawel/Work/cardano-foundation/bls/clis/trusted-setup/macros/Cargo.toml --no-fail
 ```
 
-### Findings summary (v0.14.0)
+### Findings summary (v0.16.0)
 
 | Crate                        | Files scanned | Deny | Warn | Info | Notable rules |
 |------------------------------|--------------|------|------|------|---------------|
-| groth16-prover               | 26           | 1    | 1    | 0    | `rng-misuse/thread-rng` (CR007), `supply-chain/sbom-metadata` (CR036) |
-| clis/trusted-setup           | 21           | 31   | 3    | 0    | `rng-misuse/thread-rng` (CR007), `rng-misuse/missing-cryptorng-bound` (CR008), `supply-chain/sbom-metadata` (CR036) |
-| clis/trusted-setup/macros    | 1            | 0    | 1    | 0    | `supply-chain/sbom-metadata` (CR036) |
+| groth16-prover               | 26           | 1    | 5    | 0    | `pqc/classical-algorithm` (CR017, 4), `supply-chain/sbom-metadata` (CR036, 1), `rng-misuse/thread-rng` (CR007, 1) |
+| clis/trusted-setup           | 21           | 31   | 65   | 0    | `pqc/classical-algorithm` (CR017, 52), `rng-misuse/thread-rng` (CR007, 31), `primitive-misuse/custom-rng` (10), `supply-chain/sbom-metadata` (CR036, 2), `rng-misuse/missing-cryptorng-bound` (CR008, 1) |
+| clis/trusted-setup/macros    | 1            | 0    | 1    | 0    | `supply-chain/sbom-metadata` (CR036, 1) |
 
 ### Observations
 
-- 32 `rng-misuse/thread-rng` (CR007) findings are `rand::thread_rng()` calls.
-- `groth16-prover`: a single call in `src/bin/benchmark_large_circuit.rs`.
-- `trusted-setup`: 31 calls spread across ceremony/phase2 code, especially
-  `src/backend.rs`, `src/ceremony.rs`, `src/phase2.rs`, `src/prover.rs`, and
-  the CLI drivers.
-- `trusted-setup` also has one `rng-misuse/missing-cryptorng-bound` (CR008)
-  warning: a generic RNG parameter that is not bounded by `CryptoRng`.
+- 32 `rng-misuse/thread-rng` (CR007) findings remain: 1 in
+  `groth16-prover/src/bin/benchmark_large_circuit.rs` and 31 across
+  `trusted-setup` ceremony/phase2 code.
+- v0.16.0 CR017 adds 56 warnings (4 in `groth16-prover`, 52 in
+  `trusted-setup`) for classical primitives; most need documentation because
+  the ceremony protocol fixes the underlying primitives.
+- v0.15 `primitive-misuse/custom-rng` (10) now fires in `trusted-setup`, mostly
+  around generic RNG helpers.
+- `rng-misuse/missing-cryptorng-bound` (CR008) remains at one warning.
 - `supply-chain/sbom-metadata` (CR036) warnings appear on all three crates
   because they lack `license` and `repository` metadata.
-- No weak-hash/cipher/RSA/curve findings. `bls` uses modern pairing-friendly
+- No weak-hash/cipher/RSA findings. `bls` uses modern pairing-friendly
   curves (BLS12-381) and SHA-256/BLAKE2b where appropriate.
 
 ### Recommended action
 
-1. Audit `trusted-setup/src/backend.rs`: 11 `thread_rng()` calls in a single
-   file suggests a common helper or repeated pattern that should be centralized
-   on `OsRng`.
-2. Add `license` and `repository` metadata to all three `Cargo.toml` files.
-3. Consider adding an allowlist for test-only RNG usage with a short expiry and
-   ticket reference.
+1. Audit `trusted-setup/src/backend.rs`: repeated `thread_rng()` calls should
+   be centralized on `OsRng` where real secrets or ceremony randomness are
+   involved.
+2. Review the 10 `custom-rng` findings and the single CR008 finding; add
+   `CryptoRng` bounds or document why non-cryptographic generators are safe.
+3. Add `license` and `repository` metadata to all three `Cargo.toml` files.
+4. Document or allowlist classical primitives flagged by CR017 where the
+   protocol requires them.
 
-## amaru
+## Cross-repo totals
 
-Repository: `/tmp/amaru` (cloned from `https://github.com/pragma-org/amaru.git`)
-Remote: `https://github.com/pragma-org/amaru.git`
+| Repository      | Deny | Warn | Info | Version note |
+|-----------------|------|------|------|--------------|
+| cargo-cryptolint| 0    | 0    | 0    | v0.16.0; self scan clean |
+| nova-slim       | 41   | 475  | 0    | v0.16.0; CR017 dominates warnings |
+| bls             | 32   | 71   | 0    | v0.16.0; CR017 and `custom-rng` added |
 
-`amaru` is an open-source Rust implementation of a Cardano node.
+## Tool notes
 
-### Commands
-
-```console
-cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --no-fail
-cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --inventory --no-fail
-cargo run --quiet -- --manifest-path /tmp/amaru/Cargo.toml --recommendations cnsa-2.0 --no-fail
-```
-
-### Findings summary (v0.14.0)
-
-| Authority                  | Files scanned | Deny | Warn | Info | Notable rules |
-|----------------------------|---------------|------|------|------|---------------|
-| nist-sp-800-131a (default) | 820           | 1    | 47   | 11   | `supply-chain/vulnerable-crypto-crate` (CR033), `secret-lifecycle/*`, `memory-hygiene/*`, `primitive-misuse/static-nonce` (CR030), `pqc/classical-algorithm` (CR017), `crypto-catalog/primitive` (CR021) |
-| cnsa-2.0                   | 820           | 292  | 47   | 1    | `crypto-catalog/primitive` (CR021) flags Ed25519/SHA-256 as forbidden, plus the rules above |
-
-### Inventory summary (v0.14.0)
-
-- 460 cryptographic primitives detected:
-  - `cipher`: 204 (AES-CBC/CTR/ECB references in Plutus crypto builtins)
-  - `hash`: 54 (BLAKE2b, SHA-256)
-  - `signature`: 202 (BLS12-381, Ed25519, secp256k1)
-- Approval breakdown under NIST default: 247 approved, 9 transitional, 204 forbidden
-- PQC readiness score: 56% (258 quantum-safe hashes/ciphers, 202 quantum-vulnerable signatures)
-
-### Observations
-
-- `supply-chain/vulnerable-crypto-crate` (CR033) reports a deny-level finding
-  for `rustls 0.21.12` (RUSTSEC-2024-0399).
-- The 47 warnings include:
-  - `primitive-misuse/static-nonce` (CR030): 7 static nonce/IV constants in
-    Plutus builtin and VRF code.
-  - `memory-hygiene/static-secret` (CR022): 5 static/const secret-like values.
-  - `secret-lifecycle/constant-time` (CR020): 7 UI key-code comparisons.
-  - `secret-lifecycle/missing-zeroize` (CR013) on `GenerateRandomSeed`, KES/VRF
-    secret types.
-  - `secret-lifecycle/insecure-debug` (CR010): 2 secret types with derived `Debug`.
-  - `rng-misuse/missing-cryptorng-bound` (CR008) in simulator data generation
-    helpers.
-- `pqc/classical-algorithm` (CR017) warns about `Secp256k1` usage in
-  `src/machine/error.rs` and `src/machine/runtime.rs`.
-- `crypto-catalog/primitive` (CR021) reports info-level findings under the
-  NIST default because `secp256k1` is catalogued as transitional.
-- Under CNSA 2.0, the catalog-driven rule reports 292 deny-level findings
-  because Ed25519, SHA-256, and secp256k1 are forbidden in that profile.
-  Cardano consensus mandates Ed25519, so these would need to be documented or
-  allowlisted rather than replaced.
-
-### Recommended action
-
-1. Review the `rustls` RUSTSEC advisory and upgrade to a fixed version.
-2. Review secret-lifecycle findings in `src/effects/random_effects.rs`,
-   `src/kes/mod.rs`, and `src/vrf/mod.rs`; add `Zeroize`/`ZeroizeOnDrop` where
-   secret bytes are held directly and avoid `Debug`/`Clone` on secret types.
-3. Add `CryptoRng` bounds to simulator RNG helpers or document why
-   non-cryptographic generators are acceptable there.
-4. Document or allowlist Ed25519 usage as protocol-mandated when targeting
-   CNSA 2.0.
-5. Continue monitoring PQC roadmap for Cardano signature schemes.
-
-## Cross-repo totals (v0.14.0)
-
-| Repository      | Deny | Warn | Info | Key v0.14.0 additions |
-|-----------------|------|------|------|-----------------------|
-| cargo-cryptolint| 16   | 46   | 6    | Purple-team feature test coverage; threat-actor profiles, attack trees/graphs, D3FEND mapping, red-team procedures, detection-rule packs, purple-team playbooks, KEV/EPSS enrichment, adversarial harnesses, purple-team metrics, and executive risk narrative |
-| nova-slim       | 41   | 11   | 0    | No change from v0.13.0 |
-| bls             | 32   | 5    | 0    | No change from v0.13.0 |
-| amaru           | 1    | 47   | 11   | No change from v0.13.0 |
-
-Under `--recommendations cnsa-2.0`, `amaru` rises to **292 deny** findings because
-Ed25519, SHA-256, and secp256k1 are forbidden in that profile.
-
-## Tool improvement noted
-
-`cargo-cryptolint` currently excludes files under `tests/` when `--include-tests`
-is not set, but it still scans `#[test]` functions and `#[cfg(test)]` blocks
-inside `src/lib.rs`. A future improvement is to optionally skip `#[cfg(test)]`
-items or `#[test]`-annotated functions when test code is excluded.
+- v0.16.0 dogfooding used `cargo run` because the installed
+  `cargo-cryptolint` binary is older (`0.12.0`).
+- `cargo-cryptolint` currently excludes files under `tests/` when `--include-tests`
+  is not set, but it still scans `#[test]` functions and `#[cfg(test)]` blocks
+  inside `src/lib.rs`. A future improvement is to optionally skip `#[cfg(test)]`
+  items or `#[test]`-annotated functions when test code is excluded.
