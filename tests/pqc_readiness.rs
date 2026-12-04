@@ -22,7 +22,11 @@ fn flags_classical_algorithms_as_warning() {
     assert!(stdout.contains("Ed25519"));
     assert!(stdout.contains("NistP256"));
     assert!(stdout.contains("X25519"));
-    assert!(stdout.contains("4 finding(s): 0 deny, 4 warn, 0 info"));
+    assert!(stdout.contains("Bls12_381"));
+    assert!(stdout.contains("Bn254"));
+    assert!(stdout.contains("Kzg"));
+    assert!(stdout.contains("Groth16"));
+    assert!(stdout.contains("8 finding(s): 0 deny, 8 warn, 0 info"));
     assert!(!stdout.contains("Rsa"));
     assert!(!stdout.contains("MlKem"));
 }

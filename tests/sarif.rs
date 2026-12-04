@@ -29,7 +29,7 @@ fn sarif_output_contains_expected_fields() {
     assert!(stdout.contains("\"standards\""));
     assert!(stdout.contains("\"NIST-SP-800-131A\""));
     assert!(stdout.contains("\"cargoCryptolint\""));
-    assert!(stdout.contains("\"schemaVersion\": \"0.15.0\""));
+    assert!(stdout.contains("\"schemaVersion\": \"0.16.0\""));
 }
 
 #[test]

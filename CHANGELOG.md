@@ -2,7 +2,21 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.14.0] – Unreleased
+## [0.16.0] – Unreleased
+
+### Added
+
+- Advisory-aligned PQC scan guidance in `README.md` using
+  `--policy cnsa-2.0 --recommendations cnsa-2.0`.
+- `SLH-DSA` to the crypto inventory and CNSA 2.0 recommendations catalog.
+- `pqc-readiness` detection for BLS12-381, BN254, KZG, Groth16, and
+  pairing-based code.
+
+### Changed
+
+- PQC inventory now reports ML-DSA, ML-KEM, and SLH-DSA as quantum-safe.
+
+## [0.14.0]
 
 ### Added
 

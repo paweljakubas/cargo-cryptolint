@@ -858,6 +858,13 @@ const PQC: &[CatalogRec] = &[
         None,
         "ML-KEM is the NIST-approved post-quantum key-encapsulation mechanism.",
     ),
+    (
+        PrimitiveFamily::Signature,
+        "SLH-DSA",
+        Approval::Approved,
+        None,
+        "SLH-DSA is the NIST-approved hash-based post-quantum signature algorithm.",
+    ),
 ];
 
 const SECP256K1_BLS: &[CatalogRec] = &[(

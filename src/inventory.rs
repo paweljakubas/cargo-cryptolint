@@ -341,6 +341,11 @@ const CATALOG: &[CatalogEntry] = &[
         name: "ML-DSA",
         markers: &["MlDsa", "ml_dsa", "MlDsa44", "MlDsa65", "MlDsa87"],
     },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "SLH-DSA",
+        markers: &["SlhDsa", "slh_dsa", "SlhDsaSha2", "slhdsa"],
+    },
     // Key encapsulation / key exchange
     CatalogEntry {
         family: PrimitiveFamily::KemKex,
@@ -533,15 +538,13 @@ fn segment_matches(segment: &str, marker: &str) -> bool {
     segment == marker || segment.to_lowercase().starts_with(&marker.to_lowercase())
 }
 
-fn quantum_safety(family: PrimitiveFamily, _name: &str) -> QuantumSafety {
+fn quantum_safety(family: PrimitiveFamily, name: &str) -> QuantumSafety {
     match family {
-        PrimitiveFamily::Hash
-        | PrimitiveFamily::Cipher
-        | PrimitiveFamily::Aead
-        | PrimitiveFamily::Kdf
-        | PrimitiveFamily::Mac
-        | PrimitiveFamily::Rng => QuantumSafety::QuantumSafe,
-        PrimitiveFamily::Signature | PrimitiveFamily::KemKex => QuantumSafety::QuantumVulnerable,
+        PrimitiveFamily::Signature | PrimitiveFamily::KemKex => match name {
+            "ML-DSA" | "ML-KEM" | "SLH-DSA" => QuantumSafety::QuantumSafe,
+            _ => QuantumSafety::QuantumVulnerable,
+        },
+        _ => QuantumSafety::QuantumSafe,
     }
 }
 

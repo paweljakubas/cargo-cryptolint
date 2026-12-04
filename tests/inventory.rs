@@ -48,6 +48,9 @@ fn inventory_json_contains_items_and_summary() {
     assert!(names.contains(&"ChaCha20Poly1305"), "{names:?}");
     assert!(names.contains(&"Ed25519"), "{names:?}");
     assert!(names.contains(&"X25519"), "{names:?}");
+    assert!(names.contains(&"ML-DSA"), "{names:?}");
+    assert!(names.contains(&"ML-KEM"), "{names:?}");
+    assert!(names.contains(&"SLH-DSA"), "{names:?}");
     assert!(names.contains(&"HKDF"), "{names:?}");
     assert!(names.contains(&"OsRng"), "{names:?}");
 
@@ -57,6 +60,10 @@ fn inventory_json_contains_items_and_summary() {
 
     let pqc = &report["pqc_readiness"];
     assert!(pqc["score"].is_number());
+    assert!(
+        pqc["quantum_safe_count"].as_u64().unwrap() >= 3,
+        "ML-DSA, ML-KEM and SLH-DSA should be quantum-safe: {pqc}"
+    );
     assert_eq!(
         pqc["quantum_vulnerable_count"].as_u64().unwrap(),
         2,

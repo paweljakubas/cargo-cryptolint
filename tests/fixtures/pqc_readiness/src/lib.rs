@@ -22,3 +22,10 @@ pub fn use_post_quantum() {
     // Placeholder for ML-KEM / ML-DSA usage.
     let _ = MlKem::default();
 }
+
+pub fn use_pairing_crypto() {
+    let _ = Bls12_381::default();
+    let _ = Bn254::default();
+    let _ = Kzg::default();
+    let _ = Groth16::default();
+}

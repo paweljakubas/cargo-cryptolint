@@ -90,7 +90,7 @@ fn sarif_report_marks_allowed_result_as_suppressed() {
     );
     assert_eq!(
         result["properties"]["cargoCryptolint"]["schemaVersion"].as_str(),
-        Some("0.15.0")
+        Some("0.16.0")
     );
 
     let suppressions = result["suppressions"]
