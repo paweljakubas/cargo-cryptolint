@@ -50,7 +50,7 @@ pub fn default_toml() -> String {
             Severity::Warn => "warn",
             Severity::Info => "info",
         };
-        lines.push(format!("{} = {:?}", rule.id(), severity));
+        lines.push(format!("{:?} = {:?}", rule.id(), severity));
     }
 
     lines.extend([
@@ -644,6 +644,15 @@ fn path_matches(pattern: &str, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_toml_parses() {
+        let config = Config::from_source("default", &default_toml()).unwrap();
+        assert_eq!(
+            config.rules.get("weak-hash/md5").unwrap().severity(),
+            Some(RuleConfig::Deny)
+        );
+    }
 
     #[test]
     fn parse_string_rule_entry() {

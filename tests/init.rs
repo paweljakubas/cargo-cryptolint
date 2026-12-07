@@ -21,7 +21,7 @@ fn init_writes_default_config() {
 
     let content = fs::read_to_string(&config).expect("read config");
     assert!(content.contains("[rules]"));
-    assert!(content.contains("weak-hash/md5 = \"deny\""));
+    assert!(content.contains("\"weak-hash/md5\" = \"deny\""));
     assert!(content.contains("[[allowlist]]"));
     assert!(content.contains("reason = \"Only used in test fixtures\""));
 }
