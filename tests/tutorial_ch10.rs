@@ -38,6 +38,6 @@ fn ch10_textbook_rules() {
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(1));
-    assert_eq!(summary["warn"].as_u64(), Some(6));
+    assert_eq!(summary["warn"].as_u64(), Some(7));
     assert_eq!(summary["info"].as_u64(), Some(1));
 }

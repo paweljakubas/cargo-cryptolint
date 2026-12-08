@@ -363,7 +363,8 @@ cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.t
 ```
 
 You will see `primitive-misuse/rsa-pkcs1v15` (CR028) and
-`pqc/classical-algorithm` (CR017) on `Secp256k1`.
+`pqc/classical-algorithm` (CR017) on `Rsa`, `Pkcs1v15`, `Ecdsa`, and
+`Secp256k1`.
 
 #### Fixed code
 
@@ -557,9 +558,10 @@ authorities.
 
 #### Default scan
 
-Under the default NIST SP 800-131A catalog, the `Secp256k1` curve in the
-`ch09-primitive-misuse` crate is flagged as `pqc/classical-algorithm` because it
-is a pre-quantum elliptic-curve algorithm:
+Under the default NIST SP 800-131A catalog, `Rsa`, `Pkcs1v15`, `Ecdsa`, and
+`Secp256k1` in the `ch09-primitive-misuse` crate are flagged as
+`pqc/classical-algorithm` because they are pre-quantum algorithms, while
+`secp256k1` is also reported as transitional by `crypto-catalog/primitive`:
 
 ```console
 cargo-cryptolint --manifest-path examples/tutorial/ch09-primitive-misuse/Cargo.toml --no-fail \
@@ -642,6 +644,9 @@ total: 4
 PQC readiness
   score: 50%
   quantum-safe: 2, vulnerable: 2, unknown: 0
+  vulnerable items:
+    - Ed25519 (signature) at src/lib.rs:9:13
+    - secp256k1 (signature) at src/lib.rs:10:13
 ```
 
 The summary also includes a PQC readiness score: the percentage of primitives

@@ -432,8 +432,8 @@ The output is a single Markdown page:
 |---|---|
 | Project | `ch36-attestation` |
 | Date | 2026-11-19 ... |
-| Scanner version | 0.14.0 |
-| Schema version | 0.14.0 |
+| Scanner version | 0.17.0 |
+| Schema version | 0.17.0 |
 | Findings | 1 active (1 deny, 0 warn, 0 info) |
 | Maturity grade | Weak |
 | Compliance | fail |

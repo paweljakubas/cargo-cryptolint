@@ -51,6 +51,7 @@ fn primitive_misuse_rules() {
     let summary = report["summary"].as_object().expect("summary object");
     // deny = catalog AES-ECB + primitive-misuse AES-ECB + md5-hmac * 2 + space static-iv * 3
     assert_eq!(summary["deny"].as_u64(), Some(7));
-    assert_eq!(summary["warn"].as_u64(), Some(2));
+    // warn = PQC RSA + primitive-misuse RSA PKCS#1 v1.5 + deterministic ECDSA
+    assert_eq!(summary["warn"].as_u64(), Some(3));
     assert_eq!(summary["info"].as_u64(), Some(2));
 }

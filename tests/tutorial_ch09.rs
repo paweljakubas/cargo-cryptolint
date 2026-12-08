@@ -24,11 +24,11 @@ fn ch09_primitive_misuse_rules() {
     };
 
     assert_eq!(count("primitive-misuse/rsa-pkcs1v15"), 1, "RSA PKCS#1v15");
-    assert_eq!(count("pqc/classical-algorithm"), 1, "classical algorithm");
+    assert_eq!(count("pqc/classical-algorithm"), 4, "classical algorithm");
     assert_eq!(count("crypto-catalog/primitive"), 1, "catalog primitive");
 
     let summary = report["summary"].as_object().expect("summary object");
     assert_eq!(summary["deny"].as_u64(), Some(0));
-    assert_eq!(summary["warn"].as_u64(), Some(3));
+    assert_eq!(summary["warn"].as_u64(), Some(6));
     assert_eq!(summary["info"].as_u64(), Some(1));
 }

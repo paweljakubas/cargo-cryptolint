@@ -1,0 +1,8 @@
+[package]
+name = "inventory-pqc-fixture"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://example.com/inventory-pqc"
+description = "inventory fixture for post-quantum algorithms"
+readme = false

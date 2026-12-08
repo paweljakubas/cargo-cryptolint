@@ -28,8 +28,8 @@ warning[pqc/classical-algorithm]: Classical (pre-quantum) algorithm Secp256k1 ma
    4 |     let _ = k256::Secp256k1::default();
      |             ^^^^^^^^^^^^^^^^^^^^^^^^
      |
-     = attack: Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve DH. NIST recommends migrating to PQC algorithms (ML-KEM, ML-DSA, SLH-DSA) for long-term data.
-     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters.
+     = attack: Quantum computers threaten RSA, ECDSA/EdDSA, finite-field/elliptic-curve DH, and pairing-based assumptions. NIST recommends PQC migration for long-lived confidentiality or signatures.
+     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters. Treat RSA padding names (PKCS1v15/OAEP/PSS) as RSA-dependent.
      = refs: NIST PQC standardization, CWE-1240
      = cwe: CWE-1240
      = exploit scenario: A future quantum adversary can retroactively break signatures and key agreement used today.
@@ -87,8 +87,8 @@ warning[pqc/classical-algorithm]: Classical (pre-quantum) algorithm NistP256 may
   12 |     let _ = p256::NistP256::default();
      |             ^^^^^^^^^^^^^^^^^^^^^^^
      |
-     = attack: Quantum computers threaten RSA, ECDSA, EdDSA, and finite-field/elliptic-curve DH. NIST recommends migrating to PQC algorithms (ML-KEM, ML-DSA, SLH-DSA) for long-term data.
-     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters.
+     = attack: Quantum computers threaten RSA, ECDSA/EdDSA, finite-field/elliptic-curve DH, and pairing-based assumptions. NIST recommends PQC migration for long-lived confidentiality or signatures.
+     = help: Audit usage and plan migration to ML-KEM for key establishment and ML-DSA/SLH-DSA for signatures where the quantum threat matters. Treat RSA padding names (PKCS1v15/OAEP/PSS) as RSA-dependent.
      = refs: NIST PQC standardization, CWE-1240
      = cwe: CWE-1240
      = exploit scenario: A future quantum adversary can retroactively break signatures and key agreement used today.

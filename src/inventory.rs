@@ -343,8 +343,38 @@ const CATALOG: &[CatalogEntry] = &[
     },
     CatalogEntry {
         family: PrimitiveFamily::Signature,
+        name: "Dilithium",
+        markers: &[
+            "Dilithium",
+            "dilithium",
+            "CrystalsDilithium",
+            "crystals_dilithium",
+        ],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "Falcon",
+        markers: &["Falcon", "falcon"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
         name: "SLH-DSA",
         markers: &["SlhDsa", "slh_dsa", "SlhDsaSha2", "slhdsa"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "SPHINCS+",
+        markers: &["Sphincs", "sphincs", "SphincsPlus", "sphincs_plus"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "XMSS",
+        markers: &["Xmss", "xmss"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "LMS",
+        markers: &["Lms", "lms", "Hss", "hss"],
     },
     // Key encapsulation / key exchange
     CatalogEntry {
@@ -381,6 +411,68 @@ const CATALOG: &[CatalogEntry] = &[
         family: PrimitiveFamily::KemKex,
         name: "ML-KEM",
         markers: &["MlKem", "ml_kem", "MlKem512", "MlKem768", "MlKem1024"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "Kyber",
+        markers: &["Kyber", "kyber", "CrystalsKyber", "crystals_kyber"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "HQC",
+        markers: &["Hqc", "hqc"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "Classic McEliece",
+        markers: &[
+            "McEliece",
+            "mceliece",
+            "ClassicMcEliece",
+            "classic_mceliece",
+            "Niederreiter",
+            "niederreiter",
+        ],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "BIKE",
+        markers: &["Bike", "bike"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "NTRU Prime",
+        markers: &["NtruPrime", "ntruprime", "Sntrup", "sntrup"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "NTRU",
+        markers: &["Ntru", "ntru"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "FrodoKEM",
+        markers: &["FrodoKem", "frodo_kem", "Frodokem", "frodokem"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::KemKex,
+        name: "SIKE",
+        markers: &["Sike", "sike", "Sidh", "sidh"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "Rainbow",
+        markers: &["Rainbow", "rainbow"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "GeMSS",
+        markers: &["Gemss", "gemss", "GeMSS"],
+    },
+    CatalogEntry {
+        family: PrimitiveFamily::Signature,
+        name: "Picnic",
+        markers: &["Picnic", "picnic"],
     },
     // Key derivation
     CatalogEntry {
@@ -541,7 +633,10 @@ fn segment_matches(segment: &str, marker: &str) -> bool {
 fn quantum_safety(family: PrimitiveFamily, name: &str) -> QuantumSafety {
     match family {
         PrimitiveFamily::Signature | PrimitiveFamily::KemKex => match name {
-            "ML-DSA" | "ML-KEM" | "SLH-DSA" => QuantumSafety::QuantumSafe,
+            "ML-DSA" | "Dilithium" | "Falcon" | "SLH-DSA" | "SPHINCS+" | "XMSS" | "LMS"
+            | "ML-KEM" | "Kyber" | "HQC" | "Classic McEliece" | "BIKE" | "NTRU" | "NTRU Prime"
+            | "FrodoKEM" => QuantumSafety::QuantumSafe,
+            "SIKE" | "Rainbow" | "GeMSS" | "Picnic" => QuantumSafety::QuantumVulnerable,
             _ => QuantumSafety::QuantumVulnerable,
         },
         _ => QuantumSafety::QuantumSafe,

@@ -2,7 +2,27 @@
 
 All notable changes to `cargo-cryptolint` are documented in this file.
 
-## [0.16.0] – Unreleased
+## [0.17.0] – Unreleased
+
+### Added
+
+- `pqc/broken-algorithm` (CR044, deny) flags broken or discarded PQC candidates:
+  SIKE/SIDH, Rainbow, and GeMSS.
+- `pqc/stateful-hash-signature` (CR045, warn) flags XMSS/LMS/HSS usage that
+  needs explicit state-management review.
+- PQC inventory coverage for NTRU Prime, FrodoKEM, SIKE/SIDH, Rainbow, GeMSS,
+  and Picnic, plus the `Niederreiter` alias for Classic McEliece.
+- PQC recommendations for NTRU Prime, FrodoKEM, Picnic, SIKE, Rainbow, and
+  GeMSS.
+
+### Changed
+
+- Corrected PQC guidance for HQC, Classic McEliece, BIKE, and NTRU status.
+- PQC readiness messages now identify RSA padding dependencies and avoid
+  duplicate names.
+- JSON report `schema_version` is now `0.17.0`.
+
+## [0.16.0] – 2026-12-04
 
 ### Added
 

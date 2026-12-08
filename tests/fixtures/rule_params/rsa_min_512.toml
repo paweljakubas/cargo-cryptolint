@@ -1,2 +1,3 @@
 [rules]
 "weak-rsa/key-size" = { severity = "deny", min_bits = 512 }
+"pqc/classical-algorithm" = "off"

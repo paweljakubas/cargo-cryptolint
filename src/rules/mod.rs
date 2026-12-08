@@ -41,6 +41,8 @@ pub fn short_id_for(rule_id: &str) -> Option<&'static str> {
         "secret-lifecycle/hardcoded-secret" => Some("CR015"),
         "insecure-tls/weak-protocol" => Some("CR016"),
         "pqc/classical-algorithm" => Some("CR017"),
+        "pqc/broken-algorithm" => Some("CR044"),
+        "pqc/stateful-hash-signature" => Some("CR045"),
         "ffi-crypto/openssl-weak-symbol" => Some("CR018"),
         "import-blocklist/banned-crate" => Some("CR019"),
         "secret-lifecycle/constant-time" => Some("CR020"),
@@ -103,6 +105,8 @@ pub fn cwe_for(rule_id: &str) -> Option<&'static str> {
         "secret-lifecycle/hardcoded-secret" => Some("CWE-798"),
         "insecure-tls/weak-protocol" => Some("CWE-326"),
         "pqc/classical-algorithm" => Some("CWE-1240"),
+        "pqc/broken-algorithm" => Some("CWE-327"),
+        "pqc/stateful-hash-signature" => Some("CWE-1240"),
         "ffi-crypto/openssl-weak-symbol" => Some("CWE-327"),
         "memory-hygiene/static-secret" => Some("CWE-316"),
         "memory-hygiene/secret-forgotten" => Some("CWE-316"),
@@ -151,6 +155,8 @@ pub fn standards_for(rule_id: &str) -> &'static [&'static str] {
         "rng-misuse/nonce-reuse" => &["CWE-323", "NIST-SP-800-38A"],
         "secret-lifecycle/insecure-debug" => &["CWE-532", "CWE-319"],
         "pqc/classical-algorithm" => &["NIST-PQC", "CWE-1240"],
+        "pqc/broken-algorithm" => &["NIST-PQC", "CWE-327"],
+        "pqc/stateful-hash-signature" => &["NIST-SP-800-208", "CWE-1240"],
         "ffi-crypto/openssl-weak-symbol" => &["CWE-327", "NIST-SP-800-131A"],
         "secret-lifecycle/insecure-clone" => &["CWE-319"],
         "secret-lifecycle/insecure-display" => &["CWE-532", "CWE-319"],
@@ -287,6 +293,12 @@ pub fn exploit_scenario_for(rule_id: &str) -> &'static str {
         "pqc/classical-algorithm" => {
             "A future quantum adversary can retroactively break signatures and key agreement used today."
         }
+        "pqc/broken-algorithm" => {
+            "An attacker can apply published attacks to recover keys or forge signatures from a broken PQC candidate."
+        }
+        "pqc/stateful-hash-signature" => {
+            "An attacker can exploit a reused one-time hash-signature state to forge signatures."
+        }
         "ffi-crypto/openssl-weak-symbol" => {
             "Calling a deprecated or weak OpenSSL symbol exposes the binary to known cryptographic attacks."
         }
@@ -412,6 +424,8 @@ pub fn mitre_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/constant-time" => &["T1120", "T1003"],
         "insecure-tls/weak-protocol" => &["T1573.001", "T1071"],
         "pqc/classical-algorithm" => &["T1592", "T1552.004"],
+        "pqc/broken-algorithm" => &["T1588.002", "T1573.001"],
+        "pqc/stateful-hash-signature" => &["T1552.004", "T1600.001"],
         "ffi-crypto/openssl-weak-symbol" => &["T1573.001", "T1550"],
         "import-blocklist/banned-crate" => &["T1195.001", "T1588.002"],
         "crypto-catalog/primitive" => &["T1588.002", "T1573.001"],
@@ -533,6 +547,14 @@ pub fn cvss_for(rule_id: &str) -> (f64, &'static str) {
         "pqc/classical-algorithm" => (
             7.5,
             "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N",
+        ),
+        "pqc/broken-algorithm" => (
+            9.1,
+            "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
+        ),
+        "pqc/stateful-hash-signature" => (
+            7.4,
+            "CVSS:4.0/AV:L/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:N/SC:N/SI:N/SA:N",
         ),
         "ffi-crypto/openssl-weak-symbol" => (
             7.3,
@@ -689,6 +711,8 @@ pub fn d3fend_for(rule_id: &str) -> &'static [&'static str] {
         "secret-lifecycle/constant-time" => &["D3-CP", "D3-MAN"],
         "insecure-tls/weak-protocol" => &["D3-MENCR", "D3-SU"],
         "pqc/classical-algorithm" => &["D3-SU", "D3-MAN"],
+        "pqc/broken-algorithm" => &["D3-MAN", "D3-CP"],
+        "pqc/stateful-hash-signature" => &["D3-MAN", "D3-CP"],
         "ffi-crypto/openssl-weak-symbol" => &["D3-SU", "D3-MAN"],
         "import-blocklist/banned-crate" => &["D3-SU", "D3-MAN"],
         "crypto-catalog/primitive" => &["D3-SU", "D3-MAN"],
@@ -769,6 +793,12 @@ pub fn red_team_procedure_for(rule_id: &str) -> &'static str {
         }
         "pqc/classical-algorithm" => {
             "Record today's classical signatures or key exchanges so they can be decrypted or forged once a cryptographically relevant quantum computer is available."
+        }
+        "pqc/broken-algorithm" => {
+            "Target the broken PQC candidate with the published classical attack to recover keys or forge signatures before deployment reaches production."
+        }
+        "pqc/stateful-hash-signature" => {
+            "Force state reuse in an LMS/XMSS deployment through concurrent signing or restored backups, then forge signatures with the exposed one-time key state."
         }
         "ffi-crypto/openssl-weak-symbol" => {
             "Link or replace the weak OpenSSL symbol at load time and exploit the known algorithm weakness against the application."
@@ -902,6 +932,12 @@ pub fn blue_team_for(rule_id: &str) -> &'static str {
         "pqc/classical-algorithm" => {
             "Track PQC migration status per service and report quantum-vulnerable assets."
         }
+        "pqc/broken-algorithm" => {
+            "Alert on broken/discarded PQC identifiers and block deployments that reference them."
+        }
+        "pqc/stateful-hash-signature" => {
+            "Monitor stateful signature deployments for state persistence, backup restores, and concurrent signer misuse."
+        }
         "ffi-crypto/openssl-weak-symbol" => {
             "Audit linked OpenSSL symbols in release binaries against an approved symbol list."
         }
@@ -1021,6 +1057,12 @@ pub fn sdlc_for(rule_id: &str) -> &'static str {
         }
         "pqc/classical-algorithm" => {
             "Add a PQC migration roadmap and pilot ML-KEM and ML-DSA replacements."
+        }
+        "pqc/broken-algorithm" => {
+            "Remove broken PQC candidates and replace with NIST-standardized ML-KEM, ML-DSA, or SLH-DSA."
+        }
+        "pqc/stateful-hash-signature" => {
+            "Implement monotonic persistent state with concurrency controls for LMS/XMSS, or migrate to stateless ML-DSA/SLH-DSA."
         }
         "ffi-crypto/openssl-weak-symbol" => {
             "Maintain an FFI allowlist and review native crypto bindings in code review."
@@ -1184,6 +1226,8 @@ pub fn all() -> &'static [&'static dyn Rule] {
         &hardcoded_secret::HARDCODED_SECRET,
         &weak_tls::WEAK_TLS_PROTOCOL,
         &pqc_readiness::CLASSICAL_ALGORITHM,
+        &pqc_readiness::BROKEN_PQC_ALGORITHM,
+        &pqc_readiness::STATEFUL_HASH_SIGNATURE,
         &ffi_crypto::OPENSSL_FFI,
         &import_blocklist::IMPORT_BLOCKLIST,
         &catalog_policy::PRIMITIVE,
